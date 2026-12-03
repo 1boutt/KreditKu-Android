@@ -84,3 +84,5 @@ jobs:
           if-no-files-found: error
 
 # Rebuild workflow against the latest KreditKu source revision.
+
+# Build includes the Admin dashboard as the initial screen.
