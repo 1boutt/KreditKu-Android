@@ -184,7 +184,14 @@ class _LoginPageState extends State<LoginPage> {
   }
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: brandedBackground(Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    body: Container(
+      decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft,end: Alignment.bottomRight,colors:[Color(0xFF092B72),Color(0xFF1769C2),Color(0xFF713CCB)])),
+      child: Stack(children:[
+        Positioned(right:-55,top:-45,child:Container(width:190,height:190,decoration:BoxDecoration(color:Colors.white.withOpacity(.08),shape:BoxShape.circle))),
+        Positioned(left:-65,bottom:-55,child:Container(width:220,height:220,decoration:BoxDecoration(color:const Color(0xFFFFC247).withOpacity(.13),shape:BoxShape.circle))),
+        Center(child:SingleChildScrollView(padding:const EdgeInsets.all(20),child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:440),child:Card(
+          elevation:18,shadowColor:Colors.black38,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(28)),
+          child:Padding(padding:const EdgeInsets.fromLTRB(22,26,22,22),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       const KreditKuLogo(size: 76),
       const SizedBox(height: 8),
       const Text('Wujudkan Smartphone impian anda bersama kami.', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF145DA0))),
@@ -210,7 +217,9 @@ class _LoginPageState extends State<LoginPage> {
       const Text('Harap pastikan isi seluruh data dengan benar.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
       const SizedBox(height: 22),
       const Text('PT KREDITKU INDO DIGITAL', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 0.7, color: Color(0xFF145DA0))),
-    ]))))),
+    ]))))))),
+      ]),
+    ),
   );
   @override
   void dispose() { email.dispose(); password.dispose(); fullName.dispose(); phone.dispose(); referralCode.dispose(); super.dispose(); }
@@ -326,8 +335,6 @@ class _CustomerPageState extends State<CustomerPage> {
         _homeTile(Icons.fact_check_outlined,'Cek Status','Lihat hasil pengajuan',()=>setState(()=>tab=1)),
         _homeTile(Icons.phone_android,'Pilih Produk','Katalog handphone',()=>setState(()=>tab=2)),
         _homeTile(Icons.account_balance_wallet_outlined,'Bayar / Cicilan','Pengajuan dan pembayaran',()=>setState(()=>tab=3)),
-        _homeTile(Icons.person_outline,'Profil','Data akun pelanggan',()=>setState(()=>tab=4)),
-        _homeTile(Icons.notifications_outlined,'Notifikasi','Info terbaru KreditKu',()=>setState(()=>tab=5)),
       ]),
       const SizedBox(height:16),
       FutureBuilder<Map<String,dynamic>?>(future:verification,builder:(context,snap){
@@ -408,6 +415,15 @@ class _CustomerPageState extends State<CustomerPage> {
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('KreditKu'),actions:[if(tab!=0)IconButton(tooltip:'Beranda',onPressed:()=>setState(()=>tab=0),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Notifikasi',onPressed:()=>setState(()=>tab=5),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
     body:brandedBackground(tab==0?_home():tab==1?_statusPage():tab==2?_productsPage():tab==3?const CustomerHistory():tab==4?const CustomerProfile():const CustomerNotificationsPage()),
+    bottomNavigationBar:NavigationBar(
+      selectedIndex: const [0,4,5].contains(tab) ? [0,4,5].indexOf(tab) : 0,
+      onDestinationSelected:(index)=>setState(()=>tab=[0,4,5][index]),
+      destinations:const [
+        NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:'Beranda'),
+        NavigationDestination(icon:Icon(Icons.person_outline),selectedIcon:Icon(Icons.person),label:'Profil'),
+        NavigationDestination(icon:Icon(Icons.notifications_outlined),selectedIcon:Icon(Icons.notifications),label:'Notifikasi'),
+      ],
+    ),
   );
 }
 
@@ -1521,12 +1537,9 @@ class _AdminPageState extends State<AdminPage> {
     GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:1.25,children:[
       _adminMenu(Icons.assignment_outlined,'Pengajuan','Periksa pesanan',0),
       _adminMenu(Icons.phone_android,'Produk HP','Katalog dan stok',1),
-      _adminMenu(Icons.account_balance,'Metode Bayar','Rekening dan QRIS',7),
       _adminMenu(Icons.payments_outlined,'Konfirmasi Uang Muka','Verifikasi pembayaran',3),
       _adminMenu(Icons.verified_user_outlined,'Verifikasi','Data pelanggan',6),
       _adminMenu(Icons.chat_bubble_outline,'Live Chat','Pesan pelanggan',4),
-      _adminMenu(Icons.manage_accounts_outlined,'Akun CS','Kelola akun',5),
-      _adminMenu(Icons.receipt_long,'Pembayaran','Riwayat pembayaran',2),
     ]),
     const SizedBox(height:8),Card(child:ListTile(leading:const Icon(Icons.refresh),title:const Text('Muat ulang data'),onTap:refresh)),
   ]);
@@ -1639,7 +1652,16 @@ class _AdminPageState extends State<AdminPage> {
         ))).toList())),
       ]);
     })),
-
+    bottomNavigationBar:NavigationBar(
+      selectedIndex: const [8,7,5,2].contains(tab) ? [8,7,5,2].indexOf(tab) : 0,
+      onDestinationSelected:(index)=>setState(()=>tab=[8,7,5,2][index]),
+      destinations:const [
+        NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:'Beranda'),
+        NavigationDestination(icon:Icon(Icons.account_balance_outlined),selectedIcon:Icon(Icons.account_balance),label:'Metode Bayar'),
+        NavigationDestination(icon:Icon(Icons.manage_accounts_outlined),selectedIcon:Icon(Icons.manage_accounts),label:'Akun CS'),
+        NavigationDestination(icon:Icon(Icons.receipt_long_outlined),selectedIcon:Icon(Icons.receipt_long),label:'Pembayaran'),
+      ],
+    ),
   );
 }
 
