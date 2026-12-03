@@ -281,12 +281,14 @@ class _CustomerPageState extends State<CustomerPage> {
   int tab=0;
   late Future<List<Map<String,dynamic>>> products;
   late Future<Map<String,dynamic>?> verification;
+  late Future<bool> hasOpenCredit;
   String selectedBrand='SEMUA';
+  bool customerProductsGridView=false;
   static const brands=['SEMUA','IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO','HUAWEI','INFINIX','HONOR','TECNO','REALME','MOTOROLA','IQOO','ASUS','ZTE'];
   RealtimeChannel? notificationChannel;
   @override void initState(){
     super.initState();
-    products=loadProducts(); verification=loadVerification();
+    products=loadProducts(); verification=loadVerification(); hasOpenCredit=loadOpenCredit();
     final uid=supabase.auth.currentUser!.id;
     notificationChannel=supabase.channel('customer-floating-notifications-$uid')
       .onPostgresChanges(event:PostgresChangeEvent.insert,schema:'public',table:'customer_notifications',
@@ -296,6 +298,17 @@ class _CustomerPageState extends State<CustomerPage> {
   @override void dispose(){final ch=notificationChannel;if(ch!=null)supabase.removeChannel(ch);super.dispose();}
   Future<List<Map<String,dynamic>>> loadProducts() async=>List<Map<String,dynamic>>.from(await supabase.from('products').select().eq('is_active',true).gt('stock',0).order('brand'));
   Future<Map<String,dynamic>?> loadVerification() async=>await supabase.from('customer_verifications').select().eq('customer_id',supabase.auth.currentUser!.id).maybeSingle();
+  Future<bool> loadOpenCredit() async {
+    final uid=supabase.auth.currentUser!.id;
+    final pending=await supabase.from('credit_applications').select('id').eq('customer_id',uid).inFilter('status',['submitted','reviewing']).limit(1);
+    if((pending as List).isNotEmpty)return true;
+    final contracts=List<Map<String,dynamic>>.from(await supabase.from('credit_contracts').select('id,installments(amount_due,amount_paid)').eq('customer_id',uid));
+    for(final contract in contracts){
+      final installments=List<Map<String,dynamic>>.from(contract['installments']??[]);
+      if(installments.any((i)=>((i['amount_paid'] as num?)??0)<((i['amount_due'] as num?)??0)))return true;
+    }
+    return false;
+  }
   Future<void> refresh() async{setState((){products=loadProducts();verification=loadVerification();});await Future.wait([products,verification]);}
   Widget _home(){
     return ListView(padding:const EdgeInsets.all(16),children:[
@@ -340,17 +353,41 @@ class _CustomerPageState extends State<CustomerPage> {
     if(snap.hasError)return Center(child:TextButton(onPressed:()=>setState(()=>products=loadProducts()),child:const Text('Muat ulang katalog')));
     final rows=snap.data??[];
     final filtered=selectedBrand=='SEMUA'?rows:rows.where((p)=>(p['brand']??'').toString().toUpperCase()==selectedBrand).toList();
-    return FutureBuilder<Map<String,dynamic>?>(future:verification,builder:(context,vs){
+    return FutureBuilder<List<Object>>(future:Future.wait([verification,hasOpenCredit]),builder:(context,vs){
       if(vs.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
-      if(vs.data?['status']!='approved')return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.lock_outline,size:48),const Text('Katalog produk akan terbuka setelah verifikasi data disetujui Admin.',textAlign:TextAlign.center),const SizedBox(height:10),FilledButton(onPressed:()=>setState(()=>tab=1),child:const Text('Cek Status Verifikasi'))])));
-      return RefreshIndicator(onRefresh:refresh,child:ListView(padding:const EdgeInsets.all(16),children:[
-        const PromoBanner(),const SizedBox(height:12),const Text('Pilih produk handphone',style:TextStyle(fontSize:21,fontWeight:FontWeight.bold)),
+      final v=vs.data?[0] as Map<String,dynamic>?;
+      final verified=v?['status']=='approved';
+      final locked=vs.data?[1] as bool? ?? false;
+      return RefreshIndicator(onRefresh:refresh,child:ListView(padding:const EdgeInsets.all(14),children:[
+        const PromoBanner(),const SizedBox(height:12),
+        Row(children:[const Expanded(child:Text('Katalog handphone',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),IconButton.filledTonal(tooltip:customerProductsGridView?'Tampilan daftar':'Tampilan dua kolom',onPressed:()=>setState(()=>customerProductsGridView=!customerProductsGridView),icon:Icon(customerProductsGridView?Icons.view_list:Icons.grid_view))]),
+        Text(verified?'Lihat referensi produk dan pilih handphone yang Anda inginkan.':'Katalog dapat dilihat sebagai referensi. Pengajuan aktif setelah verifikasi awal disetujui.',style:const TextStyle(color:Colors.black54)),
+        if(locked)const Card(child:ListTile(leading:Icon(Icons.lock_clock,color:Colors.orange),title:Text('Pengajuan sedang berjalan'),subtitle:Text('Pengajuan baru terbuka kembali setelah seluruh cicilan sebelumnya lunas.'))),
+        const SizedBox(height:8),
         DropdownButtonFormField<String>(value:selectedBrand,decoration:const InputDecoration(labelText:'Kategori merek HP',border:OutlineInputBorder()),items:brands.map((b)=>DropdownMenuItem(value:b,child:Text(b=='SEMUA'?'Semua merek':b))).toList(),onChanged:(v)=>setState(()=>selectedBrand=v??'SEMUA')),
+        const SizedBox(height:10),
         if(filtered.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Text('Belum ada produk tersedia.',textAlign:TextAlign.center)),
-        ...filtered.map((p)=>Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          if((p['image_path']??'').toString().isNotEmpty)Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),height:170,width:double.infinity,fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image,size:48)),
-          Text('${p['brand']} ${p['model']}',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:17)),Text('Harga: '+money(p['cash_price'])+' • Stok: ${p['stock']}'),Text('DP awal: '+money(p['down_payment'])+' • Bunga flat: ${p['monthly_flat_interest']}%'),
-          const SizedBox(height:8),FilledButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:p))).then((_)=>setState(()=>products=loadProducts())),child:const Text('Pilih produk & lanjutkan')),
+        if(customerProductsGridView)
+          GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),itemCount:filtered.length,gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:.66),itemBuilder:(context,index){
+            final p=filtered[index];
+            return Card(clipBehavior:Clip.antiAlias,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+              Expanded(child:(p['image_path']??'').toString().isEmpty?const Icon(Icons.phone_android,size:54):Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image,size:40))),
+              Padding(padding:const EdgeInsets.all(9),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text('${p['brand']} ${p['model']}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold)),
+                Text(money(p['cash_price']),style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.bold)),
+                Text('DP mulai ${money(p['down_payment'])}',style:const TextStyle(fontSize:11)),
+                const SizedBox(height:5),
+                SizedBox(width:double.infinity,child:FilledButton(onPressed:!verified||locked?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:p))).then((_)=>refresh()),child:Text(!verified?'Verifikasi dahulu':locked?'Cicilan berjalan':'Ajukan'))),
+              ]))
+            ]));
+          })
+        else ...filtered.map((p)=>Card(clipBehavior:Clip.antiAlias,child:Padding(padding:const EdgeInsets.all(12),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          SizedBox(width:105,height:120,child:(p['image_path']??'').toString().isEmpty?const Icon(Icons.phone_android,size:52):Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image))),
+          const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text('${p['brand']} ${p['model']}',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
+            Text('Harga: ${money(p['cash_price'])}'),Text('DP awal: ${money(p['down_payment'])} • Bunga flat: ${p['monthly_flat_interest']}%'),
+            const SizedBox(height:8),SizedBox(width:double.infinity,child:FilledButton(onPressed:!verified||locked?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:p))).then((_)=>refresh()),child:Text(!verified?'Verifikasi dahulu':locked?'Cicilan berjalan':'Pilih produk & ajukan'))),
+          ]))
         ])))),
       ]));
     });
