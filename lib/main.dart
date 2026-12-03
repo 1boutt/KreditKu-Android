@@ -332,7 +332,28 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
         if(snap.hasError)return const Center(child:Text('Data cicilan belum dapat dimuat.'));
         final rows=snap.data??[];
-        if(rows.isEmpty)return const Center(child:Text('Belum ada kontrak cicilan disetujui.'));
+        if(rows.isEmpty)return FutureBuilder<List<Map<String,dynamic>>>(
+          future:supabase.from('down_payment_submissions').select('*, credit_applications(proposed_down_payment, products(brand,model))').order('created_at',ascending:false).then((v)=>List<Map<String,dynamic>>.from(v)),
+          builder:(context,paymentSnap){
+            if(paymentSnap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+            if(paymentSnap.hasError)return const Center(child:Text('Data pembayaran belum dapat dimuat. Tarik layar ke bawah untuk mencoba lagi.'));
+            final payments=paymentSnap.data??[];
+            if(payments.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Belum ada jadwal cicilan. Setelah pengajuan disetujui Admin dan pembayaran DP diverifikasi, jadwal cicilan akan tampil di sini.',textAlign:TextAlign.center)));
+            return ListView(padding:const EdgeInsets.all(16),children:[
+              const Text('Status pembayaran DP',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+              ...payments.map((p){
+                final app=p['credit_applications']??{};
+                final product=app['products']??{};
+                final status=p['status']=='verified'?'DP terverifikasi':p['status']=='rejected'?'Pembayaran perlu diperiksa':'Menunggu verifikasi Admin';
+                return Card(child:ListTile(
+                  leading:Icon(p['status']=='verified'?Icons.check_circle:p['status']=='rejected'?Icons.error_outline:Icons.hourglass_top,color:p['status']=='verified'?Colors.green:null),
+                  title:Text('${product['brand']??'HP'} ${product['model']??''}'),
+                  subtitle:Text('DP: ${money(app['proposed_down_payment'])}\\nMetode: ${p['payment_method']}\\n$status'),
+                ));
+              }),
+            ]);
+          },
+        );
         return ListView(padding:const EdgeInsets.all(12),children:rows.map((c) {
           final installments=List<Map<String,dynamic>>.from(c['installments']??[])..sort((x,y)=>(x['installment_number'] as int).compareTo(y['installment_number'] as int));
           return Card(child:ExpansionTile(title:Text((c['products']?['brand']??'').toString()+' '+(c['products']?['model']??'').toString()),subtitle:Text(money(c['monthly_installment'])+' per bulan'),children:[
@@ -431,6 +452,7 @@ class _ApplyPageState extends State<ApplyPage> {
         'emergency_contact_name': emergencyName.text.trim(), 'emergency_contact_phone': emergencyPhone.text.trim(),
         'shipping_street':shipStreet.text.trim(),'shipping_house_number':shipHouse.text.trim(),'shipping_rt_rw':shipRtRw.text.trim(),
         'shipping_kelurahan':shipKelurahan.text.trim(),'shipping_kecamatan':shipKecamatan.text.trim(),'shipping_city':shipCity.text.trim(),'shipping_postal_code':shipPostal.text.trim(),
+        'terms_accepted': true,
         'status': 'submitted',
       }).select('id').single();
       await supabase.from('private_documents').insert(paths.entries.map((e)=>{'customer_id':uid,'application_id':application['id'],'storage_object_path':e.value,'document_type':e.key}).toList());
