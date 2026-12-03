@@ -735,98 +735,70 @@ Future<XFile?> pickApplicationPhoto(BuildContext context) async {
 
 class ApplyPage extends StatefulWidget {
   final Map<String,dynamic> product;
-  const ApplyPage({super.key, required this.product});
-  @override
-  State<ApplyPage> createState() => _ApplyPageState();
+  const ApplyPage({super.key,required this.product});
+  @override State<ApplyPage> createState()=>_ApplyPageState();
 }
-class _ApplyPageState extends State<ApplyPage> {
+class _ApplyPageState extends State<ApplyPage>{
   late final TextEditingController dp;
-  final note = TextEditingController();
-  XFile? ktpImage, familyCardImage, salarySlipImage;
-  final address = TextEditingController(), domicileRtRw=TextEditingController(), domicileKelurahan=TextEditingController(), domicileKecamatan=TextEditingController(), domicileCity=TextEditingController(), domicilePostal=TextEditingController(), occupation = TextEditingController(), salary = TextEditingController(), emergencyName = TextEditingController(), emergencyPhone = TextEditingController();
-  final shipStreet=TextEditingController(), shipHouse=TextEditingController(), shipRtRw=TextEditingController(), shipKelurahan=TextEditingController(), shipKecamatan=TextEditingController(), shipCity=TextEditingController(), shipPostal=TextEditingController();
-  int tenor = 12;
-  String? shippingMethod;
-  static const shippingMethods = ['JNE (Reguler)', 'JNT (Reguler)', 'Lion parcel'];
-  bool busy = false;
-  bool agreedTerms = false;
-  bool shippingInsurance = false;
-  String? error;
-  List<int> get tenors => List<int>.from(widget.product['available_tenors'] ?? [3,6,9,12,18,24]);
-  double get cash => (widget.product['cash_price'] as num).toDouble();
-  double get dpPercent => double.tryParse(dp.text) ?? 20;
-  double get down => cash * dpPercent / 100;
-  double get principal => (cash - down).clamp(0, double.infinity);
-  double get interest => principal * ((widget.product['monthly_flat_interest'] as num).toDouble() / 100) * tenor;
-  double get monthly => (principal + interest) / tenor;
-  @override
-  void initState() { super.initState(); dp = TextEditingController(text: ((widget.product['down_payment'] as num).toDouble() / (widget.product['cash_price'] as num).toDouble() * 100).clamp(0,100).toStringAsFixed(0)); tenor = tenors.contains(12) ? 12 : tenors.first; dp.addListener(() { if (mounted) setState(() {}); }); }
-  Future<void> send() async {
-    if (!agreedTerms) { setState(() => error = 'Centang persetujuan syarat dan ketentuan terlebih dahulu.'); return; }
-    final selectedShippingMethod = shippingMethod;
-    if (selectedShippingMethod == null) { setState(() => error = 'Pilih ekspedisi pengiriman terlebih dahulu.'); return; }
-    if (!shippingInsurance) { setState(() => error = 'Asuransi pengiriman wajib dicentang.'); return; }
-    if (dpPercent < 1 || dpPercent > 100) { setState(() => error = 'DP harus antara 1 sampai 100 persen.'); return; }
-    setState(() { busy = true; error = null; });
-    try {
-      final uid = supabase.auth.currentUser!.id;
-
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Aplikasi pengajuan anda telah kami terima dan tim kami akan melakukan verifikasi.')));
+  final note=TextEditingController();
+  final shipStreet=TextEditingController(),shipHouse=TextEditingController(),shipRtRw=TextEditingController(),shipKelurahan=TextEditingController(),shipKecamatan=TextEditingController(),shipCity=TextEditingController(),shipPostal=TextEditingController();
+  int tenor=12;String? shippingMethod;bool busy=false,agreedTerms=false,shippingInsurance=false;String? error;
+  static const shippingMethods=['JNE (Reguler)','JNT (Reguler)','Lion parcel'];
+  List<int> get tenors=>List<int>.from(widget.product['available_tenors']??[3,6,9,12,18,24]);
+  double get cash=>(widget.product['cash_price'] as num).toDouble();
+  double get dpPercent=>double.tryParse(dp.text)??20;
+  double get down=>cash*dpPercent/100;
+  double get principal=>(cash-down).clamp(0,double.infinity);
+  double get interest=>principal*((widget.product['monthly_flat_interest'] as num).toDouble()/100)*tenor;
+  double get monthly=>(principal+interest)/tenor;
+  @override void initState(){super.initState();final initial=cash<=0?20:((widget.product['down_payment'] as num).toDouble()/cash*100).clamp(1,100);dp=TextEditingController(text:initial.toStringAsFixed(0));tenor=tenors.contains(12)?12:tenors.first;dp.addListener(()=>{if(mounted)setState((){})});}
+  Future<void> send()async{
+    if(!agreedTerms){setState(()=>error='Setujui syarat dan ketentuan terlebih dahulu.');return;}
+    if(shippingMethod==null){setState(()=>error='Pilih ekspedisi pengiriman terlebih dahulu.');return;}
+    if(!shippingInsurance){setState(()=>error='Asuransi pengiriman wajib dicentang.');return;}
+    if(dpPercent<1||dpPercent>100){setState(()=>error='DP harus antara 1 sampai 100 persen.');return;}
+    if([shipStreet,shipHouse,shipRtRw,shipKelurahan,shipKecamatan,shipCity,shipPostal].any((x)=>x.text.trim().isEmpty)){setState(()=>error='Lengkapi seluruh alamat pengiriman.');return;}
+    setState(()=>{busy=true;error=null});
+    try{
+      final uid=supabase.auth.currentUser!.id;
+      final app=await supabase.from('credit_applications').insert({
+        'customer_id':uid,'product_id':widget.product['id'],'tenor_months':tenor,'proposed_down_payment':down,
+        'customer_note':note.text.trim(),'shipping_street':shipStreet.text.trim(),'shipping_house_number':shipHouse.text.trim(),
+        'shipping_rt_rw':shipRtRw.text.trim(),'shipping_kelurahan':shipKelurahan.text.trim(),'shipping_kecamatan':shipKecamatan.text.trim(),
+        'shipping_city':shipCity.text.trim(),'shipping_postal_code':shipPostal.text.trim(),'shipping_method':shippingMethod,
+        'shipping_insurance':shippingInsurance,'shipping_status':'Di proses','terms_accepted':true,'status':'submitted'
+      }).select('order_number').single();
+      if(!mounted)return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pengajuan pembelian berhasil dikirim. Nomor pesanan: ${app['order_number']}')));
       Navigator.pop(context);
-    } on PostgrestException catch (e) { if (mounted) setState(() => error = 'Pengajuan atau penyimpanan KTP gagal: ' + e.message); }
-    catch (_) { if (mounted) setState(() => error = 'Pengajuan gagal. Pastikan bucket private-documents dan kebijakan Storage sudah aktif.'); }
-    if (mounted) setState(() => busy = false);
+    }on PostgrestException catch(e){if(mounted)setState(()=>error='Pengajuan gagal: ${e.message}');}
+    catch(_){if(mounted)setState(()=>error='Pengajuan belum berhasil dikirim. Periksa koneksi internet.');}
+    if(mounted)setState(()=>busy=false);
   }
-  @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Simulasi cicilan')), body: ListView(padding: const EdgeInsets.all(20), children: [
-    Text((widget.product['brand'] ?? '').toString() + ' ' + (widget.product['model'] ?? '').toString(), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
-    Text('Harga HP: ' + money(widget.product['cash_price'])),
-    const SizedBox(height: 14),
-    TextField(controller: dp, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Uang muka / DP (%)', helperText: 'Masukkan persentase DP dari harga HP', border: OutlineInputBorder())),
-    const SizedBox(height: 12),
+  Widget _field(TextEditingController c,String label,{TextInputType type=TextInputType.text})=>Padding(padding:const EdgeInsets.only(bottom:9),child:TextField(controller:c,keyboardType:type,decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Detail Pembelian')),body:ListView(padding:const EdgeInsets.all(18),children:[
+    Text('${widget.product['brand']} ${widget.product['model']}',style:const TextStyle(fontSize:21,fontWeight:FontWeight.bold)),
+    Text('Harga HP: '+money(widget.product['cash_price'])),
     const SizedBox(height:12),
-    const Text('Alamat pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-,style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    const Text('Alamat lengkap pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    TextField(controller:shipStreet,decoration:const InputDecoration(labelText:'Nama jalan',border:OutlineInputBorder())),const SizedBox(height:9),
-    TextField(controller:shipHouse,decoration:const InputDecoration(labelText:'No rumah',border:OutlineInputBorder())),const SizedBox(height:9),
-    TextField(controller:shipRtRw,decoration:const InputDecoration(labelText:'RT/RW',border:OutlineInputBorder())),const SizedBox(height:9),
-    TextField(controller:shipKelurahan,decoration:const InputDecoration(labelText:'Kelurahan',border:OutlineInputBorder())),const SizedBox(height:9),
-    TextField(controller:shipKecamatan,decoration:const InputDecoration(labelText:'Kecamatan',border:OutlineInputBorder())),const SizedBox(height:9),
-    TextField(controller:shipCity,decoration:const InputDecoration(labelText:'Kota/Kabupaten',border:OutlineInputBorder())),const SizedBox(height:9),
-    TextField(controller:shipPostal,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Kode Pos',border:OutlineInputBorder())),const SizedBox(height:10),
+    TextField(controller:dp,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Uang muka / DP (%)',helperText:'Masukkan persentase DP dari harga HP',border:OutlineInputBorder())),
+    const SizedBox(height:8),Text('Nominal DP: '+money(down)),Text('Sisa pokok: '+money(principal)),
+    const SizedBox(height:16),const Text('Alamat lengkap pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    _field(shipStreet,'Nama jalan'),_field(shipHouse,'Nomor rumah'),_field(shipRtRw,'RT/RW'),_field(shipKelurahan,'Kelurahan'),_field(shipKecamatan,'Kecamatan'),_field(shipCity,'Kota/Kabupaten'),_field(shipPostal,'Kode Pos',type:TextInputType.number),
     DropdownButtonFormField<String>(value:shippingMethod,decoration:const InputDecoration(labelText:'Metode pengiriman',border:OutlineInputBorder()),items:shippingMethods.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:busy?null:(v)=>setState(()=>shippingMethod=v)),
-    if (shippingMethod != null) ...[
-      const SizedBox(height:6),
-      const Row(children:[Icon(Icons.local_shipping_outlined,color:Colors.green,size:18),SizedBox(width:6),Expanded(child:Text('Pengiriman ini Gratis Ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold)))]),
-    ],
-    const SizedBox(height:8),
-    CheckboxListTile(contentPadding:EdgeInsets.zero,value:shippingInsurance,onChanged:busy?null:(v)=>setState(()=>shippingInsurance=v??false),controlAffinity:ListTileControlAffinity.leading,title:const Text('Asuransi pengiriman (Wajib)'),subtitle:const Text('Centang untuk menyertakan asuransi pada pengiriman.'),),
-    const SizedBox(height: 12),
-    DropdownButtonFormField<int>(value: tenor, decoration: const InputDecoration(labelText: 'Tenor', border: OutlineInputBorder()), items: tenors.map((v) => DropdownMenuItem(value: v, child: Text(v.toString() + ' bulan'))).toList(), onChanged: (v) => setState(() => tenor = v ?? tenor)),
-    const SizedBox(height: 12),
-    TextField(controller: note, maxLines: 3, decoration: const InputDecoration(labelText: 'Catatan (opsional)', border: OutlineInputBorder())),
-    const SizedBox(height: 16),
-    Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Perkiraan cicilan', style: TextStyle(fontWeight: FontWeight.bold)),
-      Text('Pokok setelah DP: ' + money(principal)),
-      Text('Total bunga flat: ' + money(interest)),
-      Text('Total pembayaran: ' + money(principal + interest)),
-      const Divider(),
-      Text(money(monthly) + ' / bulan', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
-      const Text('Nilai akhir mengikuti persetujuan dan kontrak Admin.', style: TextStyle(fontSize: 11)),
+    if(shippingMethod!=null)const Padding(padding:EdgeInsets.only(top:6),child:Text('Pengiriman ini Gratis Ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
+    CheckboxListTile(contentPadding:EdgeInsets.zero,value:shippingInsurance,onChanged:busy?null:(v)=>setState(()=>shippingInsurance=v??false),controlAffinity:ListTileControlAffinity.leading,title:const Text('Asuransi pengiriman (Wajib)')),
+    const SizedBox(height:10),
+    DropdownButtonFormField<int>(value:tenor,decoration:const InputDecoration(labelText:'Tenor cicilan',border:OutlineInputBorder()),items:tenors.map((v)=>DropdownMenuItem(value:v,child:Text('$v bulan'))).toList(),onChanged:busy?null:(v)=>setState(()=>tenor=v??tenor)),
+    const SizedBox(height:12),Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Text('Simulasi cicilan',style:TextStyle(fontWeight:FontWeight.bold)),Text('Total bunga flat: '+money(interest)),Text('Total pembayaran: '+money(principal+interest)),const Divider(),Text(money(monthly)+' / bulan',style:const TextStyle(fontSize:21,fontWeight:FontWeight.bold)),
     ]))),
-    const SizedBox(height: 12),
-    CheckboxListTile(contentPadding: EdgeInsets.zero, value: agreedTerms, onChanged: busy ? null : (v) => setState(() => agreedTerms = v ?? false), controlAffinity: ListTileControlAffinity.leading, title: const Text('Saya menyetujui syarat dan ketentuan yang berlaku')),
-    if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
-    const SizedBox(height: 12),
-    FilledButton(onPressed: busy ? null : send, child: Text(busy ? 'Mengirim...' : 'Kirim pengajuan')),
+    TextField(controller:note,maxLines:3,decoration:const InputDecoration(labelText:'Catatan (opsional)',border:OutlineInputBorder())),
+    CheckboxListTile(contentPadding:EdgeInsets.zero,value:agreedTerms,onChanged:busy?null:(v)=>setState(()=>agreedTerms=v??false),controlAffinity:ListTileControlAffinity.leading,title:const Text('Saya menyetujui syarat dan ketentuan yang berlaku')),
+    if(error!=null)Text(error!,style:const TextStyle(color:Colors.red)),
+    FilledButton(onPressed:busy?null:send,child:Text(busy?'Mengirim...':'Kirim pengajuan pembelian')),
   ]));
-  @override
-  void dispose() { dp.dispose(); note.dispose(); address.dispose(); domicileRtRw.dispose(); domicileKelurahan.dispose(); domicileKecamatan.dispose(); domicileCity.dispose(); domicilePostal.dispose(); occupation.dispose(); salary.dispose(); emergencyName.dispose(); emergencyPhone.dispose(); for(final c in [shipStreet,shipHouse,shipRtRw,shipKelurahan,shipKecamatan,shipCity,shipPostal]){c.dispose();} super.dispose(); }
+  @override void dispose(){dp.dispose();note.dispose();for(final x in [shipStreet,shipHouse,shipRtRw,shipKelurahan,shipKecamatan,shipCity,shipPostal]){x.dispose();}super.dispose();}
 }
-
 
 class CustomerPaymentMethods extends StatefulWidget {
   const CustomerPaymentMethods({super.key});
@@ -1540,7 +1512,7 @@ class _AdminPageState extends State<AdminPage> {
           ]),
         ))).toList())),
       ]);
-    :tab==6 ? FutureBuilder<List<Map<String,dynamic>>>(future:verifications,builder:(context,snap){
+    }) : tab==6 ? FutureBuilder<List<Map<String,dynamic>>>(future:verifications,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return const Center(child:Text('Data verifikasi gagal dimuat.'));
       final rows=snap.data??[];
@@ -1559,7 +1531,7 @@ class _AdminPageState extends State<AdminPage> {
           if(status=='pending'||status=='reviewing')Row(children:[Expanded(child:OutlinedButton(onPressed:()=>reviewVerification(r,'rejected'),child:const Text('Perlu Perbaikan'))),const SizedBox(width:8),Expanded(child:FilledButton(onPressed:()=>reviewVerification(r,'approved'),child:const Text('Setujui Data')))]),
         ])));
       }).toList()));
-    })})),
+    }),
     bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const[
       NavigationDestination(icon:Icon(Icons.fact_check),label:'Pengajuan'),
       NavigationDestination(icon:Icon(Icons.inventory_2),label:'Produk HP'),
