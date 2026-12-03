@@ -1512,7 +1512,7 @@ class _AdminPageState extends State<AdminPage> {
           if(status=='pending'||status=='reviewing')Row(children:[Expanded(child:OutlinedButton(onPressed:()=>reviewVerification(r,'rejected'),child:const Text('Perlu Perbaikan'))),const SizedBox(width:8),Expanded(child:FilledButton(onPressed:()=>reviewVerification(r,'approved'),child:const Text('Setujui Data')))]),
         ])));
       }).toList()));
-    }), : FutureBuilder<List<Map<String,dynamic>>>(future:paymentMethods,builder:(context,snap){
+    }) : FutureBuilder<List<Map<String,dynamic>>>(future:paymentMethods,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return const Center(child:Text('Metode pembayaran gagal dimuat.'));
       final rows=snap.data??[];
