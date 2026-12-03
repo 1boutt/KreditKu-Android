@@ -354,7 +354,7 @@ class _CustomerPageState extends State<CustomerPage> {
     if(snap.hasError)return Center(child:TextButton(onPressed:()=>setState(()=>products=loadProducts()),child:const Text('Muat ulang katalog')));
     final rows=snap.data??[];
     final filtered=selectedBrand=='SEMUA'?rows:rows.where((p)=>(p['brand']??'').toString().toUpperCase()==selectedBrand).toList();
-    return FutureBuilder<List<Object>>(future:Future.wait([verification,hasOpenCredit]),builder:(context,vs){
+    return FutureBuilder<List<dynamic>>(future:Future.wait<dynamic>([verification,hasOpenCredit]),builder:(context,vs){
       if(vs.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       final v=vs.data?[0] as Map<String,dynamic>?;
       final verified=v?['status']=='approved';
