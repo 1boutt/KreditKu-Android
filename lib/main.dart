@@ -638,6 +638,17 @@ class _CustomerProfileState extends State<CustomerProfile> {
   });
 }
 
+
+Future<XFile?> pickApplicationPhoto(BuildContext context) async {
+  final source = await showModalBottomSheet<ImageSource>(context: context, builder: (ctx) => SafeArea(child: Wrap(children: [
+    ListTile(leading: const Icon(Icons.camera_alt), title: const Text('Ambil foto dengan kamera'), onTap: () => Navigator.pop(ctx, ImageSource.camera)),
+    ListTile(leading: const Icon(Icons.photo_library), title: const Text('Upload dari galeri'), onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
+  ])));
+  if (source == null) return null;
+  try { return await ImagePicker().pickImage(source: source, imageQuality: 85); }
+  catch (_) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Foto tidak dapat dibuka. Periksa izin kamera atau galeri pada HP Anda.'))); return null; }
+}
+
 class ApplyPage extends StatefulWidget {
   final Map<String,dynamic> product;
   const ApplyPage({super.key, required this.product});
@@ -651,10 +662,11 @@ class _ApplyPageState extends State<ApplyPage> {
   final address = TextEditingController(), domicileRtRw=TextEditingController(), domicileKelurahan=TextEditingController(), domicileKecamatan=TextEditingController(), domicileCity=TextEditingController(), domicilePostal=TextEditingController(), occupation = TextEditingController(), salary = TextEditingController(), emergencyName = TextEditingController(), emergencyPhone = TextEditingController();
   final shipStreet=TextEditingController(), shipHouse=TextEditingController(), shipRtRw=TextEditingController(), shipKelurahan=TextEditingController(), shipKecamatan=TextEditingController(), shipCity=TextEditingController(), shipPostal=TextEditingController();
   int tenor = 12;
-  String shippingMethod = 'JNE (Reguler)';
+  String? shippingMethod;
   static const shippingMethods = ['JNE (Reguler)', 'JNT (Reguler)', 'Lion parcel'];
   bool busy = false;
   bool agreedTerms = false;
+  bool shippingInsurance = false;
   String? error;
   List<int> get tenors => List<int>.from(widget.product['available_tenors'] ?? [3,6,9,12,18,24]);
   double get cash => (widget.product['cash_price'] as num).toDouble();
@@ -666,6 +678,9 @@ class _ApplyPageState extends State<ApplyPage> {
   void initState() { super.initState(); dp = TextEditingController(text: widget.product['down_payment'].toString()); tenor = tenors.contains(12) ? 12 : tenors.first; dp.addListener(() { if (mounted) setState(() {}); }); }
   Future<void> send() async {
     if (!agreedTerms) { setState(() => error = 'Centang persetujuan syarat dan ketentuan terlebih dahulu.'); return; }
+    final selectedShippingMethod = shippingMethod;
+    if (selectedShippingMethod == null) { setState(() => error = 'Pilih ekspedisi pengiriman terlebih dahulu.'); return; }
+    if (!shippingInsurance) { setState(() => error = 'Asuransi pengiriman wajib dicentang.'); return; }
     if (down < 0 || down > cash) { setState(() => error = 'DP tidak valid.'); return; }
     if (ktpImage == null || familyCardImage == null || salarySlipImage == null) { setState(() => error = 'Foto KTP, Kartu Keluarga, dan slip gaji wajib diunggah.'); return; }
     if ([address.text,domicileRtRw.text,domicileKelurahan.text,domicileKecamatan.text,domicileCity.text,domicilePostal.text,occupation.text,salary.text,emergencyName.text,emergencyPhone.text,shipStreet.text,shipHouse.text,shipRtRw.text,shipKelurahan.text,shipKecamatan.text,shipCity.text,shipPostal.text].any((v)=>v.trim().isEmpty)) { setState(() => error = 'Lengkapi alamat domisili, pekerjaan, gaji, kontak darurat, dan seluruh alamat pengiriman.'); return; }
@@ -688,7 +703,7 @@ class _ApplyPageState extends State<ApplyPage> {
         'emergency_contact_name': emergencyName.text.trim(), 'emergency_contact_phone': emergencyPhone.text.trim(),
         'shipping_street':shipStreet.text.trim(),'shipping_house_number':shipHouse.text.trim(),'shipping_rt_rw':shipRtRw.text.trim(),
         'shipping_kelurahan':shipKelurahan.text.trim(),'shipping_kecamatan':shipKecamatan.text.trim(),'shipping_city':shipCity.text.trim(),'shipping_postal_code':shipPostal.text.trim(),
-        'shipping_method': shippingMethod, 'shipping_status': 'Di proses',
+        'shipping_method': selectedShippingMethod, 'shipping_insurance': shippingInsurance, 'shipping_status': 'Di proses',
         'terms_accepted': true,
         'status': 'submitted',
       }).select('id').single();
@@ -707,10 +722,10 @@ class _ApplyPageState extends State<ApplyPage> {
     const SizedBox(height: 14),
     TextField(controller: dp, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Uang muka / DP (Rp)', border: OutlineInputBorder())),
     const SizedBox(height: 12),
-    OutlinedButton.icon(onPressed: busy ? null : () async { final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85); if (picked != null && mounted) setState(() => ktpImage = picked); }, icon: const Icon(Icons.badge), label: Text(ktpImage == null ? 'Pilih foto KTP (wajib)' : 'Foto KTP dipilih: ' + ktpImage!.name)),
+    OutlinedButton.icon(onPressed: busy ? null : () async { final picked = await pickApplicationPhoto(context); if (picked != null && mounted) setState(() => ktpImage = picked); }, icon: const Icon(Icons.badge), label: Text(ktpImage == null ? 'Ambil / upload foto KTP (wajib)' : 'Foto KTP dipilih: ' + ktpImage!.name)),
     const SizedBox(height: 12),
-    OutlinedButton.icon(onPressed:busy?null:() async {final p=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:85);if(p!=null&&mounted)setState(()=>familyCardImage=p);},icon:const Icon(Icons.family_restroom),label:Text(familyCardImage==null?'Pilih foto Kartu Keluarga (wajib)':'KK dipilih: '+familyCardImage!.name)),
-    OutlinedButton.icon(onPressed:busy?null:() async {final p=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:85);if(p!=null&&mounted)setState(()=>salarySlipImage=p);},icon:const Icon(Icons.receipt_long),label:Text(salarySlipImage==null?'Pilih foto slip gaji (wajib)':'Slip gaji dipilih: '+salarySlipImage!.name)),
+    OutlinedButton.icon(onPressed:busy?null:() async {final p=await pickApplicationPhoto(context);if(p!=null&&mounted)setState(()=>familyCardImage=p);},icon:const Icon(Icons.family_restroom),label:Text(familyCardImage==null?'Ambil / upload foto Kartu Keluarga (wajib)':'KK dipilih: '+familyCardImage!.name)),
+    OutlinedButton.icon(onPressed:busy?null:() async {final p=await pickApplicationPhoto(context);if(p!=null&&mounted)setState(()=>salarySlipImage=p);},icon:const Icon(Icons.receipt_long),label:Text(salarySlipImage==null?'Ambil / upload foto slip gaji (wajib)':'Slip gaji dipilih: '+salarySlipImage!.name)),
     const SizedBox(height:12),
     const Text('Alamat domisili',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     TextField(controller:address,maxLines:2,decoration:const InputDecoration(labelText:'Nama jalan, nomor rumah, atau patokan',border:OutlineInputBorder())),const SizedBox(height:9),
@@ -729,9 +744,13 @@ class _ApplyPageState extends State<ApplyPage> {
     TextField(controller:shipKecamatan,decoration:const InputDecoration(labelText:'Kecamatan',border:OutlineInputBorder())),const SizedBox(height:9),
     TextField(controller:shipCity,decoration:const InputDecoration(labelText:'Kota/Kabupaten',border:OutlineInputBorder())),const SizedBox(height:9),
     TextField(controller:shipPostal,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Kode Pos',border:OutlineInputBorder())),const SizedBox(height:10),
-    DropdownButtonFormField<String>(value:shippingMethod,decoration:const InputDecoration(labelText:'Metode pengiriman',border:OutlineInputBorder()),items:shippingMethods.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:busy?null:(v)=>setState(()=>shippingMethod=v??shippingMethod)),
-    const SizedBox(height:6),
-    const Row(children:[Icon(Icons.local_shipping_outlined,color:Colors.green,size:18),SizedBox(width:6),Expanded(child:Text('Pengiriman ini Gratis Ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold)))]),
+    DropdownButtonFormField<String>(value:shippingMethod,decoration:const InputDecoration(labelText:'Metode pengiriman',border:OutlineInputBorder()),items:shippingMethods.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:busy?null:(v)=>setState(()=>shippingMethod=v)),
+    if (shippingMethod != null) ...[
+      const SizedBox(height:6),
+      const Row(children:[Icon(Icons.local_shipping_outlined,color:Colors.green,size:18),SizedBox(width:6),Expanded(child:Text('Pengiriman ini Gratis Ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold)))]),
+    ],
+    const SizedBox(height:8),
+    CheckboxListTile(contentPadding:EdgeInsets.zero,value:shippingInsurance,onChanged:busy?null:(v)=>setState(()=>shippingInsurance=v??false),controlAffinity:ListTileControlAffinity.leading,title:const Text('Asuransi pengiriman (Wajib)'),subtitle:const Text('Centang untuk menyertakan asuransi pada pengiriman.'),),
     const SizedBox(height:10),
     const Text('Kontak darurat',style:TextStyle(fontWeight:FontWeight.bold)),
     TextField(controller:emergencyName,decoration:const InputDecoration(labelText:'Nama saudara',border:OutlineInputBorder())),const SizedBox(height:10),
