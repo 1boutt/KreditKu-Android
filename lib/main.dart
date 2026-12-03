@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:intl/intl.dart';
+import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -8,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 const supabaseUrl = 'https://ghrutmazeuygkfmzjwtf.supabase.co';
 const supabaseAnonKey = 'sb_publishable_UDVIAsB2DsrYDwWuyvXXwg_W7pnm_sb';
+const emailVerificationRedirect = 'kreditku://auth-callback';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,17 +30,66 @@ class KreditKuApp extends StatelessWidget {
   );
 }
 
-class AuthGate extends StatelessWidget {
+class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+class _AuthGateState extends State<AuthGate> {
+  final AppLinks _appLinks = AppLinks();
+  StreamSubscription<Uri>? _linkSubscription;
+  StreamSubscription<AuthState>? _authSubscription;
+  bool _verificationPending = false;
+  bool _emailVerified = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _authSubscription = supabase.auth.onAuthStateChange.listen((state) async {
+      if (_verificationPending && state.event == AuthChangeEvent.signedIn) {
+        try { await supabase.auth.signOut(); } catch (_) {}
+        if (mounted) setState(() => _emailVerified = true);
+      }
+    });
+    _linkSubscription = _appLinks.uriLinkStream.listen(_handleAuthLink);
+    _checkInitialLink();
+  }
+
+  Future<void> _checkInitialLink() async {
+    try {
+      final uri = await _appLinks.getInitialLink();
+      if (uri != null) await _handleAuthLink(uri);
+    } catch (_) {}
+  }
+
+  Future<void> _handleAuthLink(Uri uri) async {
+    if (uri.scheme != 'kreditku' || uri.host != 'auth-callback') return;
+    _verificationPending = true;
+    if (supabase.auth.currentSession != null) {
+      try { await supabase.auth.signOut(); } catch (_) {}
+      if (mounted) setState(() => _emailVerified = true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _linkSubscription?.cancel();
+    _authSubscription?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => StreamBuilder<AuthState>(
     stream: supabase.auth.onAuthStateChange,
-    builder: (context, snapshot) => supabase.auth.currentSession == null ? const LoginPage() : const HomeRouter(),
+    builder: (context, snapshot) => supabase.auth.currentSession == null
+      ? LoginPage(successMessage: _emailVerified ? 'Email berhasil diverifikasi. Silakan login.' : null)
+      : const HomeRouter(),
   );
 }
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  final String? successMessage;
+  const LoginPage({super.key, this.successMessage});
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
@@ -65,9 +116,15 @@ class _LoginPageState extends State<LoginPage> {
     }
     setState(() { busy = true; error = null; });
     try {
-      final response = await supabase.auth.signUp(email: email.text.trim(), password: password.text,
-        data: {'full_name': fullName.text.trim(), 'phone': phone.text.trim(), 'referral_code': referralCode.text.trim().toUpperCase()});
-      if (mounted && response.session == null) setState(() => error = 'Akun berhasil dibuat, tetapi server masih mewajibkan verifikasi email. Setelah email diverifikasi, masuk untuk membuka dashboard.');
+      final response = await supabase.auth.signUp(
+        email: email.text.trim(),
+        password: password.text,
+        emailRedirectTo: emailVerificationRedirect,
+        data: {'full_name': fullName.text.trim(), 'phone': phone.text.trim(), 'referral_code': referralCode.text.trim().toUpperCase()},
+      );
+      if (mounted && response.session == null) {
+        setState(() { registering = false; error = null; });
+      }
     } on AuthException catch (e) {
       if (mounted) {
         final message = e.message.toLowerCase();
@@ -100,6 +157,7 @@ class _LoginPageState extends State<LoginPage> {
       TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder())),
       const SizedBox(height: 12),
       TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Kata sandi minimal 6 karakter', border: OutlineInputBorder())),
+      if (widget.successMessage != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(widget.successMessage!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.green, fontWeight: FontWeight.w600))),
       if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.red))),
       const SizedBox(height: 18),
       FilledButton(onPressed: busy ? null : (registering ? register : login), child: Text(busy ? 'Memproses...' : registering ? 'Buat akun pelanggan' : 'Masuk')),
