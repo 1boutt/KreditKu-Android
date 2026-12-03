@@ -167,7 +167,7 @@ class _CustomerPageState extends State<CustomerPage> {
           FilledButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ApplyPage(product: p))).then((_) => refresh()), child: const Text('Simulasi & ajukan cicilan')),
         ])))),
       ]));
-    }) : tab == 1 ? CustomerHistory(onPay: () => setState(() => tab = 2)) : tab == 2 ? const CustomerPaymentMethods() : const CustomerProfile(),
+    }) : tab == 1 ? const CustomerHistory() : tab == 2 ? const CustomerPaymentMethods() : const CustomerProfile(),
     bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [
       NavigationDestination(icon: Icon(Icons.phone_iphone), label: 'Pilih HP'),
       NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Pengajuan & cicilan'),
@@ -178,8 +178,7 @@ class _CustomerPageState extends State<CustomerPage> {
 }
 
 class CustomerHistory extends StatefulWidget {
-  final VoidCallback onPay;
-  const CustomerHistory({super.key, required this.onPay});
+  const CustomerHistory({super.key});
   @override
   State<CustomerHistory> createState() => _CustomerHistoryState();
 }
@@ -282,7 +281,23 @@ class _CustomerHistoryState extends State<CustomerHistory> {
           final submissions=List<Map<String,dynamic>>.from(r['down_payment_submissions']??[]);
           final submission=submissions.isEmpty?null:submissions.first;
           final approved=r['status']=='approved';
-          return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          return Card(child:InkWell(
+            borderRadius:BorderRadius.circular(12),
+            onTap:()=>showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+              title:Text(productName),
+              content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text('Status pengajuan: ${statusLabel(r['status'])}'),
+                Text('DP: ${money(r['proposed_down_payment'])}'),
+                Text('Tenor: ${r['tenor_months']} bulan'),
+                const Divider(),
+                const Text('Alamat pengiriman',style:TextStyle(fontWeight:FontWeight.bold)),
+                Text('${r['shipping_street']??'-'} No. ${r['shipping_house_number']??'-'}, RT/RW ${r['shipping_rt_rw']??'-'}'),
+                Text('Kel. ${r['shipping_kelurahan']??'-'}, Kec. ${r['shipping_kecamatan']??'-'}'),
+                Text('${r['shipping_city']??'-'} ${r['shipping_postal_code']??''}'),
+              ])),
+              actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))],
+            )),
+            child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(productName,style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
             const SizedBox(height:5),Text('DP ${money(r['proposed_down_payment'])} • ${r['tenor_months']} bulan'),
             Text('Status pengajuan: ${statusLabel(r['status'])}',style:const TextStyle(fontWeight:FontWeight.w600)),
@@ -300,7 +315,8 @@ class _CustomerHistoryState extends State<CustomerHistory> {
                 Text(submission['status']=='verified'?'DP telah diverifikasi Admin':submission['status']=='rejected'?'Pembayaran DP perlu diperiksa kembali':'Konfirmasi DP terkirim • Menunggu verifikasi Admin',style:const TextStyle(fontWeight:FontWeight.w600)),
               ],
             ] else Text(statusLabel(r['status'])),
-          ])));
+          ]))),
+          );
         }).toList()));
       }),
       FutureBuilder<List<Map<String,dynamic>>>(future: contracts(), builder:(context,snap) {
