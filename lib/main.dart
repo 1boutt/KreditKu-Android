@@ -296,6 +296,20 @@ class _AdminPageState extends State<AdminPage> {
       if (mounted) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Status pengajuan diperbarui.'))); refresh(); }
     } catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal memperbarui. Periksa izin database.'))); }
   }
+  Future<void> viewKtp(Map<String,dynamic> row) async {
+    try {
+      final doc = await supabase.from('private_documents').select('storage_object_path').eq('application_id', row['id']).eq('document_type','ktp').maybeSingle();
+      if (doc == null) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Foto KTP belum tersedia.')));
+        return;
+      }
+      final url = await supabase.storage.from('private-documents').createSignedUrl(doc['storage_object_path'].toString(), 120);
+      if (!mounted) return;
+      showDialog(context:context,builder:(ctx)=>AlertDialog(title:const Text('Foto KTP pelanggan'),content:Image.network(url,fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Text('Foto tidak dapat ditampilkan.')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))]));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('KTP tidak dapat dibuka. Periksa bucket dan kebijakan Storage.')));
+    }
+  }
   Future<void> approve(Map<String,dynamic> row) async {
     String? createdContractId;
     try {
@@ -369,6 +383,7 @@ class _AdminPageState extends State<AdminPage> {
         Text('Status: '+r['status'].toString()),
         Row(children:[
           TextButton(onPressed:()=>setStatus(r,'reviewing'),child:const Text('Periksa')),
+          TextButton(onPressed:()=>viewKtp(r),child:const Text('Lihat KTP')),
           TextButton(onPressed:()=>approve(r),child:const Text('Setujui')),
           TextButton(onPressed:()=>setStatus(r,'rejected'),child:const Text('Tolak')),
         ]),
