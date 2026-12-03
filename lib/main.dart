@@ -309,7 +309,7 @@ class _CustomerPageState extends State<CustomerPage> {
     products=loadProducts(); verification=loadVerification(); hasOpenCredit=loadOpenCredit(); hasApprovedProductApplication=loadApprovedProductApplication(); approvedApplication=loadActiveApprovedApplication();
     final uid=supabase.auth.currentUser!.id;
     applicationChannel=supabase.channel('customer-applications-live-$uid')
-      .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'credit_applications',filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'customer_id',value:uid),callback:(_){if(!mounted)return;setState(()=>{hasOpenCredit=loadOpenCredit();hasApprovedProductApplication=loadApprovedProductApplication();approvedApplication=loadActiveApprovedApplication();});}).subscribe();
+      .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'credit_applications',filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'customer_id',value:uid),callback:(_){if(!mounted)return;setState(() {hasOpenCredit=loadOpenCredit();hasApprovedProductApplication=loadApprovedProductApplication();approvedApplication=loadActiveApprovedApplication();});}).subscribe();
     notificationChannel=supabase.channel('customer-floating-notifications-$uid')
       .onPostgresChanges(event:PostgresChangeEvent.insert,schema:'public',table:'customer_notifications',
         filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'customer_id',value:uid),
