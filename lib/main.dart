@@ -167,17 +167,19 @@ class _CustomerPageState extends State<CustomerPage> {
           FilledButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ApplyPage(product: p))).then((_) => refresh()), child: const Text('Simulasi & ajukan cicilan')),
         ])))),
       ]));
-    }) : tab == 1 ? const CustomerHistory() : const CustomerPaymentMethods(),
+    }) : tab == 1 ? CustomerHistory(onPay: () => setState(() => tab = 2)) : tab == 2 ? const CustomerPaymentMethods() : const CustomerProfile(),
     bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [
       NavigationDestination(icon: Icon(Icons.phone_iphone), label: 'Pilih HP'),
       NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Pengajuan & cicilan'),
       NavigationDestination(icon: Icon(Icons.account_balance), label: 'Metode bayar'),
+      NavigationDestination(icon: Icon(Icons.person), label: 'Profil'),
     ]),
   );
 }
 
 class CustomerHistory extends StatelessWidget {
-  const CustomerHistory({super.key});
+  final VoidCallback onPay;
+  const CustomerHistory({super.key, required this.onPay});
   Future<List<Map<String,dynamic>>> applications() async => List<Map<String,dynamic>>.from(await supabase.from('credit_applications').select('*, products(brand,model)').order('created_at', ascending: false));
   Future<List<Map<String,dynamic>>> contracts() async => List<Map<String,dynamic>>.from(await supabase.from('credit_contracts').select('*, products(brand,model), installments(*)').order('approved_at', ascending: false));
   @override
@@ -192,7 +194,7 @@ class CustomerHistory extends StatelessWidget {
         return ListView(padding:const EdgeInsets.all(12),children:rows.map((r)=>Card(child:ListTile(
           title:Text((r['products']?['brand']??'').toString()+' '+(r['products']?['model']??'').toString()),
           subtitle:Text('DP '+money(r['proposed_down_payment'])+' • '+r['tenor_months'].toString()+' bulan'),
-          trailing:Text(r['status'].toString()),
+          trailing: r['status'] == 'approved' ? FilledButton(onPressed: onPay, child: const Text('Bayar')) : Text(r['status'].toString()),
         ))).toList());
       }),
       FutureBuilder<List<Map<String,dynamic>>>(future: contracts(), builder:(context,snap) {
@@ -212,6 +214,21 @@ class CustomerHistory extends StatelessWidget {
   ]));
 }
 
+class CustomerProfile extends StatelessWidget {
+  const CustomerProfile({super.key});
+  Future<Map<String,dynamic>?> load() async => await supabase.from('profiles').select('full_name,phone,role,created_at').eq('id',supabase.auth.currentUser!.id).maybeSingle();
+  @override Widget build(BuildContext context) => FutureBuilder<Map<String,dynamic>?>(future:load(),builder:(context,snap){
+    if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+    if(snap.hasError || snap.data==null)return const Center(child:Text('Profil belum dapat dimuat.'));
+    final p=snap.data!; final user=supabase.auth.currentUser;
+    return ListView(padding:const EdgeInsets.all(20),children:[
+      const CircleAvatar(radius:38,child:Icon(Icons.person,size:42)),const SizedBox(height:14),
+      Text((p['full_name']??'Customer').toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
+      const SizedBox(height:18),Card(child:Column(children:[ListTile(leading:const Icon(Icons.person),title:const Text('Nama lengkap'),subtitle:Text((p['full_name']??'-').toString())),ListTile(leading:const Icon(Icons.phone),title:const Text('Nomor HP'),subtitle:Text((p['phone']??'-').toString())),ListTile(leading:const Icon(Icons.email),title:const Text('Email'),subtitle:Text(user?.email??'-')),ListTile(leading:const Icon(Icons.verified_user),title:const Text('Jenis akun'),subtitle:Text((p['role']??'customer').toString()=='admin'?'Admin':'Customer'))])),
+    ]);
+  });
+}
+
 class ApplyPage extends StatefulWidget {
   final Map<String,dynamic> product;
   const ApplyPage({super.key, required this.product});
@@ -221,7 +238,8 @@ class ApplyPage extends StatefulWidget {
 class _ApplyPageState extends State<ApplyPage> {
   late final TextEditingController dp;
   final note = TextEditingController();
-  XFile? ktpImage;
+  XFile? ktpImage, familyCardImage, salarySlipImage;
+  final address = TextEditingController(), occupation = TextEditingController(), salary = TextEditingController(), emergencyName = TextEditingController(), emergencyPhone = TextEditingController();
   int tenor = 12;
   bool busy = false;
   String? error;
@@ -235,21 +253,28 @@ class _ApplyPageState extends State<ApplyPage> {
   void initState() { super.initState(); dp = TextEditingController(text: widget.product['down_payment'].toString()); tenor = tenors.contains(12) ? 12 : tenors.first; dp.addListener(() { if (mounted) setState(() {}); }); }
   Future<void> send() async {
     if (down < 0 || down > cash) { setState(() => error = 'DP tidak valid.'); return; }
-    if (ktpImage == null) { setState(() => error = 'Foto KTP wajib dipilih untuk pengajuan.'); return; }
+    if (ktpImage == null || familyCardImage == null || salarySlipImage == null) { setState(() => error = 'Foto KTP, Kartu Keluarga, dan slip gaji wajib diunggah.'); return; }
+    if ([address.text,occupation.text,salary.text,emergencyName.text,emergencyPhone.text].any((v)=>v.trim().isEmpty)) { setState(() => error = 'Lengkapi alamat, pekerjaan, gaji, dan kontak darurat.'); return; }
+    if ((double.tryParse(salary.text.replaceAll('.','').replaceAll(',','')) ?? 0) <= 0) { setState(() => error = 'Nominal gaji harus lebih dari 0.'); return; }
     setState(() { busy = true; error = null; });
     try {
       final uid = supabase.auth.currentUser!.id;
-      final path = uid + '/ktp_' + DateTime.now().millisecondsSinceEpoch.toString() + '.jpg';
-      await supabase.storage.from('private-documents').upload(path, File(ktpImage!.path), fileOptions: const FileOptions(contentType: 'image/jpeg'));
+      final stamp = DateTime.now().millisecondsSinceEpoch.toString();
+      final docs = <String,XFile>{'ktp':ktpImage!,'family_card':familyCardImage!,'salary_slip':salarySlipImage!};
+      final paths = <String,String>{};
+      for (final entry in docs.entries) { final path = '$uid/${entry.key}_$stamp.jpg'; await supabase.storage.from('private-documents').upload(path,File(entry.value.path),fileOptions:const FileOptions(contentType:'image/jpeg')); paths[entry.key]=path; }
       final application = await supabase.from('credit_applications').insert({
         'customer_id': supabase.auth.currentUser!.id,
         'product_id': widget.product['id'],
         'tenor_months': tenor,
         'proposed_down_payment': down,
         'customer_note': note.text.trim(),
+        'residential_address': address.text.trim(), 'occupation': occupation.text.trim(),
+        'monthly_salary': double.parse(salary.text.replaceAll('.','').replaceAll(',','')),
+        'emergency_contact_name': emergencyName.text.trim(), 'emergency_contact_phone': emergencyPhone.text.trim(),
         'status': 'submitted',
       }).select('id').single();
-      await supabase.from('private_documents').insert({'customer_id': uid, 'application_id': application['id'], 'storage_object_path': path, 'document_type': 'ktp'});
+      await supabase.from('private_documents').insert(paths.entries.map((e)=>{'customer_id':uid,'application_id':application['id'],'storage_object_path':e.value,'document_type':e.key}).toList());
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pengajuan berhasil dikirim. Menunggu pemeriksaan Admin.')));
       Navigator.pop(context);
@@ -265,6 +290,16 @@ class _ApplyPageState extends State<ApplyPage> {
     TextField(controller: dp, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Uang muka / DP (Rp)', border: OutlineInputBorder())),
     const SizedBox(height: 12),
     OutlinedButton.icon(onPressed: busy ? null : () async { final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85); if (picked != null && mounted) setState(() => ktpImage = picked); }, icon: const Icon(Icons.badge), label: Text(ktpImage == null ? 'Pilih foto KTP (wajib)' : 'Foto KTP dipilih: ' + ktpImage!.name)),
+    const SizedBox(height: 12),
+    OutlinedButton.icon(onPressed:busy?null:() async {final p=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:85);if(p!=null&&mounted)setState(()=>familyCardImage=p);},icon:const Icon(Icons.family_restroom),label:Text(familyCardImage==null?'Pilih foto Kartu Keluarga (wajib)':'KK dipilih: '+familyCardImage!.name)),
+    OutlinedButton.icon(onPressed:busy?null:() async {final p=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:85);if(p!=null&&mounted)setState(()=>salarySlipImage=p);},icon:const Icon(Icons.receipt_long),label:Text(salarySlipImage==null?'Pilih foto slip gaji (wajib)':'Slip gaji dipilih: '+salarySlipImage!.name)),
+    const SizedBox(height:12),
+    TextField(controller:address,maxLines:3,decoration:const InputDecoration(labelText:'Alamat domisili',border:OutlineInputBorder())),const SizedBox(height:10),
+    TextField(controller:occupation,decoration:const InputDecoration(labelText:'Pekerjaan',border:OutlineInputBorder())),const SizedBox(height:10),
+    TextField(controller:salary,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nominal gaji per bulan (Rp)',border:OutlineInputBorder())),const SizedBox(height:10),
+    const Text('Kontak darurat',style:TextStyle(fontWeight:FontWeight.bold)),
+    TextField(controller:emergencyName,decoration:const InputDecoration(labelText:'Nama saudara',border:OutlineInputBorder())),const SizedBox(height:10),
+    TextField(controller:emergencyPhone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'Nomor saudara',border:OutlineInputBorder())),
     const SizedBox(height: 12),
     DropdownButtonFormField<int>(value: tenor, decoration: const InputDecoration(labelText: 'Tenor', border: OutlineInputBorder()), items: tenors.map((v) => DropdownMenuItem(value: v, child: Text(v.toString() + ' bulan'))).toList(), onChanged: (v) => setState(() => tenor = v ?? tenor)),
     const SizedBox(height: 12),
@@ -284,7 +319,7 @@ class _ApplyPageState extends State<ApplyPage> {
     FilledButton(onPressed: busy ? null : send, child: Text(busy ? 'Mengirim...' : 'Kirim pengajuan')),
   ]));
   @override
-  void dispose() { dp.dispose(); note.dispose(); super.dispose(); }
+  void dispose() { dp.dispose(); note.dispose(); address.dispose(); occupation.dispose(); salary.dispose(); emergencyName.dispose(); emergencyPhone.dispose(); super.dispose(); }
 }
 
 
@@ -337,16 +372,17 @@ class _AdminPageState extends State<AdminPage> {
       if (mounted) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Status pengajuan diperbarui.'))); refresh(); }
     } catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal memperbarui. Periksa izin database.'))); }
   }
-  Future<void> viewKtp(Map<String,dynamic> row) async {
+  Future<void> viewKtp(Map<String,dynamic> row) async => viewDocument(row,'ktp');
+  Future<void> viewDocument(Map<String,dynamic> row,String type) async {
     try {
-      final doc = await supabase.from('private_documents').select('storage_object_path').eq('application_id', row['id']).eq('document_type','ktp').maybeSingle();
+      final doc = await supabase.from('private_documents').select('storage_object_path').eq('application_id', row['id']).eq('document_type',type).maybeSingle();
       if (doc == null) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Foto KTP belum tersedia.')));
         return;
       }
       final url = await supabase.storage.from('private-documents').createSignedUrl(doc['storage_object_path'].toString(), 120);
       if (!mounted) return;
-      showDialog(context:context,builder:(ctx)=>AlertDialog(title:const Text('Foto KTP pelanggan'),content:Image.network(url,fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Text('Foto tidak dapat ditampilkan.')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))]));
+      showDialog(context:context,builder:(ctx)=>AlertDialog(title:Text(type=='ktp'?'Foto KTP pelanggan':type=='family_card'?'Foto Kartu Keluarga':'Foto Slip Gaji'),content:Image.network(url,fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Text('Foto tidak dapat ditampilkan.')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))]));
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('KTP tidak dapat dibuka. Periksa bucket dan kebijakan Storage.')));
     }
@@ -471,7 +507,7 @@ class _AdminPageState extends State<AdminPage> {
     }
     for(final c in [brand,model,price,dp,rate,stock]) { c.dispose(); }
   }
-  Widget field(TextEditingController c,String label)=>Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:c,keyboardType:TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
+  Widget field(TextEditingController c,String label)=>Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:c,keyboardType: (label=='Merek' || label=='Model') ? TextInputType.text : const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
   @override
   Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('KreditKu - Admin'),actions:[IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
@@ -484,9 +520,12 @@ class _AdminPageState extends State<AdminPage> {
         Text((r['products']?['brand']??'').toString()+' '+(r['products']?['model']??'').toString(),style:const TextStyle(fontWeight:FontWeight.bold,fontSize:17)),
         Text('DP: '+money(r['proposed_down_payment'])+' • '+r['tenor_months'].toString()+' bulan'),
         Text('Status: '+r['status'].toString()),
+        Text('Alamat: '+(r['residential_address']??'-').toString()),
+        Text('Pekerjaan: '+(r['occupation']??'-').toString()+' • Gaji: '+money(r['monthly_salary'])),
+        Text('Kontak darurat: '+(r['emergency_contact_name']??'-').toString()+' ('+(r['emergency_contact_phone']??'-').toString()+')'),
         Row(children:[
           TextButton(onPressed:()=>setStatus(r,'reviewing'),child:const Text('Periksa')),
-          TextButton(onPressed:()=>viewKtp(r),child:const Text('Lihat KTP')),
+          TextButton(onPressed:()=>viewKtp(r),child:const Text('Lihat KTP')),TextButton(onPressed:()=>viewDocument(r,'family_card'),child:const Text('Lihat KK')),TextButton(onPressed:()=>viewDocument(r,'salary_slip'),child:const Text('Lihat Slip Gaji')),
           TextButton(onPressed:()=>approve(r),child:const Text('Setujui')),
           TextButton(onPressed:()=>setStatus(r,'rejected'),child:const Text('Tolak')),
         ]),
