@@ -190,6 +190,13 @@ class _CustomerHistoryState extends State<CustomerHistory> {
   final Map<String,String> previousStatuses = {};
   Future<List<Map<String,dynamic>>> applications() async => List<Map<String,dynamic>>.from(await supabase.from('credit_applications').select('*, products(brand,model), down_payment_submissions(*)').order('created_at', ascending: false));
   Future<List<Map<String,dynamic>>> contracts() async => List<Map<String,dynamic>>.from(await supabase.from('credit_contracts').select('*, products(brand,model), installments(*)').order('approved_at', ascending: false));
+  Future<Map<String,dynamic>> _loadCicilanData() async {
+    final result=await Future.wait([
+      contracts(),
+      supabase.from('down_payment_submissions').select().order('created_at',ascending:false),
+    ]);
+    return {'contracts':List<Map<String,dynamic>>.from(result[0] as List),'payments':List<Map<String,dynamic>>.from(result[1] as List)};
+  }
   @override
   void initState() {
     super.initState();
@@ -325,38 +332,37 @@ class _CustomerHistoryState extends State<CustomerHistory> {
           );
         }).toList()));
       }),
-      FutureBuilder<List<Map<String,dynamic>>>(future: contracts(), builder:(context,snap) {
+      FutureBuilder<Map<String,dynamic>>(future: _loadCicilanData(), builder:(context,snap) {
         if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
-        if(snap.hasError)return const Center(child:Text('Data cicilan belum dapat dimuat.'));
-        final rows=snap.data??[];
-        if(rows.isEmpty)return FutureBuilder<List<Map<String,dynamic>>>(
-          future:supabase.from('down_payment_submissions').select().order('created_at',ascending:false).then((v)=>List<Map<String,dynamic>>.from(v)),
-          builder:(context,paymentSnap){
-            if(paymentSnap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
-            if(paymentSnap.hasError)return const Center(child:Text('Data pembayaran belum dapat dimuat. Tarik layar ke bawah untuk mencoba lagi.'));
-            final payments=paymentSnap.data??[];
-            if(payments.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Belum ada jadwal cicilan atau konfirmasi pembayaran DP. Setelah Anda menekan Saya Sudah Membayar, status pembayaran akan muncul di sini.',textAlign:TextAlign.center)));
-            return ListView(padding:const EdgeInsets.all(16),children:[
-              const Text('Status pembayaran DP',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-              ...payments.map((p){
-                final status=p['status']=='verified'?'DP terverifikasi':p['status']=='rejected'?'Pembayaran perlu diperiksa':'Menunggu verifikasi Admin';
-                final date=DateTime.tryParse((p['created_at']??'').toString());
-                return Card(child:ListTile(
-                  leading:Icon(p['status']=='verified'?Icons.check_circle:p['status']=='rejected'?Icons.error_outline:Icons.hourglass_top,color:p['status']=='verified'?Colors.green:null),
-                  title:Text('Konfirmasi pembayaran DP'),
-                  subtitle:Text('Nomor pengajuan: ${(p['application_id']??'-').toString()}\\nMetode: ${p['payment_method']??'-'}\\nTanggal: ${date==null?'-':DateFormat('dd-MM-yyyy HH:mm').format(date)}\\n$status'),
-                ));
-              }),
-            ]);
-          },
-        );
-        return ListView(padding:const EdgeInsets.all(12),children:rows.map((c) {
-          final installments=List<Map<String,dynamic>>.from(c['installments']??[])..sort((x,y)=>(x['installment_number'] as int).compareTo(y['installment_number'] as int));
-          return Card(child:ExpansionTile(title:Text((c['products']?['brand']??'').toString()+' '+(c['products']?['model']??'').toString()),subtitle:Text(money(c['monthly_installment'])+' per bulan'),children:[
-            ListTile(title:Text('Total: '+money(c['total_payable'])),subtitle:Text('DP: '+money(c['down_payment'])+' • Tenor '+c['tenor_months'].toString()+' bulan')),
-            ...installments.map((i)=>ListTile(dense:true,title:Text('Cicilan '+i['installment_number'].toString()+' • Jatuh tempo '+i['due_date'].toString()),subtitle:Text('Tagihan '+money(i['amount_due'])+' • Dibayar '+money(i['amount_paid'])))),
-          ]));
-        }).toList());
+        if(snap.hasError)return const Center(child:Text('Data cicilan dan pembayaran belum dapat dimuat. Tarik layar ke bawah untuk mencoba lagi.'));
+        final data=snap.data??{};
+        final contracts=List<Map<String,dynamic>>.from(data['contracts']??[]);
+        final payments=List<Map<String,dynamic>>.from(data['payments']??[]);
+        if(contracts.isEmpty&&payments.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Belum ada jadwal cicilan atau konfirmasi pembayaran DP.',textAlign:TextAlign.center)));
+        return RefreshIndicator(onRefresh:() async {setState(()=>apps=applications());},child:ListView(padding:const EdgeInsets.all(12),children:[
+          if(payments.isNotEmpty) ...[
+            const Padding(padding:EdgeInsets.all(4),child:Text('Status pembayaran DP',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
+            ...payments.map((p){
+              final status=p['status']=='verified'?'DP terverifikasi':p['status']=='rejected'?'Pembayaran perlu diperiksa kembali':'Menunggu verifikasi Admin';
+              final date=DateTime.tryParse((p['created_at']??'').toString());
+              return Card(child:ListTile(
+                leading:Icon(p['status']=='verified'?Icons.check_circle:p['status']=='rejected'?Icons.error_outline:Icons.hourglass_top,color:p['status']=='verified'?Colors.green:null),
+                title:const Text('Konfirmasi pembayaran DP'),
+                subtitle:Text('Nomor pengajuan: '+(p['application_id']??'-').toString()+'\nMetode: '+(p['payment_method']??'-').toString()+'\nTanggal: '+(date==null?'-':DateFormat('dd-MM-yyyy HH:mm').format(date))+'\n'+status),
+              ));
+            }),
+          ],
+          if(contracts.isNotEmpty) ...[
+            const Padding(padding:EdgeInsets.fromLTRB(4,12,4,8),child:Text('Jadwal cicilan',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
+            ...contracts.map((c) {
+              final installments=List<Map<String,dynamic>>.from(c['installments']??[])..sort((x,y)=>(x['installment_number'] as int).compareTo(y['installment_number'] as int));
+              return Card(child:ExpansionTile(title:Text((c['products']?['brand']??'').toString()+' '+(c['products']?['model']??'').toString()),subtitle:Text(money(c['monthly_installment'])+' per bulan'),children:[
+                ListTile(title:Text('Total: '+money(c['total_payable'])),subtitle:Text('DP: '+money(c['down_payment'])+' • Tenor '+c['tenor_months'].toString()+' bulan')),
+                ...installments.map((i)=>ListTile(dense:true,title:Text('Cicilan '+i['installment_number'].toString()+' • Jatuh tempo '+i['due_date'].toString()),subtitle:Text('Tagihan '+money(i['amount_due'])+' • Dibayar '+money(i['amount_paid'])))),
+              ]));
+            }),
+          ],
+        ]));
       }),
     ])),
   ]));
