@@ -1100,7 +1100,7 @@ class _PromoBannerState extends State<PromoBanner> {
     super.initState();
     timer=Timer.periodic(const Duration(seconds:4),(_){
       if(!mounted||!controller.hasClients)return;
-      page=(page+1)%4;
+      page=(page+1)%5;
       controller.animateToPage(page,duration:const Duration(milliseconds:450),curve:Curves.easeInOut);
     });
   }
@@ -1134,9 +1134,10 @@ class _PromoBannerState extends State<PromoBanner> {
       _slide(eyebrow:'Belanja lebih tenang',title:'Toko terverifikasi dan terpercaya',detail:'Pilih handphone dari katalog KreditKu dan periksa rincian harga serta cicilan sebelum mengajukan.',icon:Icons.verified,marks:['Katalog HP','Layanan Customer']),
       _slide(eyebrow:'Pembayaran praktis',title:'Berbagai metode pembayaran',detail:'Pilih metode pembayaran yang tersedia di aplikasi sesuai instruksi Admin.',icon:Icons.account_balance,marks:['BCA','BRI','BNI','Mandiri','QRIS']),
       _slide(eyebrow:'Pengiriman pilihan',title:'Dan berbagai metode pengiriman',detail:'Pilih kurir yang tersedia dan pantau perkembangan status pengiriman melalui aplikasi.',icon:Icons.local_shipping,marks:['JNE','J&T','Lion Parcel']),
+      _slide(eyebrow:'KreditKu by Amartha',title:'Punya HP impian sekarang lebih mudah',detail:'Proses mudah dan cicilan terjangkau. Pilih handphone dan ajukan cicilan langsung melalui KreditKu.',icon:Icons.phone_android,marks:['Proses mudah','Cicilan terjangkau']),
     ])),
     const SizedBox(height:8),
-    Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(4,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8)))),
+    Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(5,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8)))),
   ]);
 }
 
