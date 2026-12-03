@@ -296,7 +296,7 @@ class _CustomerPageState extends State<CustomerPage> {
       }),
     ]);
   }
-  Widget _homeTile(IconData icon,String title,String subtitle,VoidCallback action)=>Card(child:InkWell(borderRadius:BorderRadius.circular(14),onTap:action,child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:29,color:const Color(0xFF145DA0)),const SizedBox(height:9),Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),Text(subtitle,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
+  Widget _homeTile(IconData icon,String title,String subtitle,VoidCallback action)=>Card(clipBehavior:Clip.antiAlias,elevation:2,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:action,child:Container(decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFFEAF4FF),Color(0xFFFFFFFF)])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Container(width:44,height:44,decoration:BoxDecoration(color:const Color(0xFF145DA0),borderRadius:BorderRadius.circular(13)),child:Icon(icon,size:25,color:Colors.white)),const SizedBox(height:10),Text(title,style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF12345A))),Text(subtitle,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
   Widget _statusPage()=>FutureBuilder<Map<String,dynamic>?>(future:verification,builder:(context,snap){
     if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
     if(snap.hasError)return const Center(child:Text('Status belum dapat dimuat. Periksa koneksi lalu coba lagi.'));
@@ -1079,6 +1079,7 @@ class _AdminPageState extends State<AdminPage> {
   int tab = 0;
   bool showArchivedApplications=false;
   String selectedAdminBrand='SEMUA';
+  bool productsGridView=false;
   RealtimeChannel? applicationChannel;
   RealtimeChannel? downPaymentChannel;
   @override
@@ -1471,14 +1472,32 @@ class _AdminPageState extends State<AdminPage> {
       final rows=snap.data??[];
       final filteredProducts=selectedAdminBrand=='SEMUA'?rows:rows.where((p)=>(p['brand']??'').toString().toUpperCase()==selectedAdminBrand).toList();
       return Column(children:[
-        Padding(padding:const EdgeInsets.all(12),child:Column(children:[Row(children:[const Expanded(child:Text('Katalog HP',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),FilledButton.icon(onPressed:addProduct,icon:const Icon(Icons.add),label:const Text('Tambah'))]),const SizedBox(height:8),DropdownButtonFormField<String>(value:selectedAdminBrand,decoration:const InputDecoration(labelText:'Filter kategori',border:OutlineInputBorder()),items:['SEMUA','IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO','HUAWEI','INFINIX','HONOR','TECNO','REALME','MOTOROLA','IQOO','ASUS','ZTE'].map((v)=>DropdownMenuItem(value:v,child:Text(v=='SEMUA'?'Semua merek':v))).toList(),onChanged:(v)=>setState(()=>selectedAdminBrand=v??'SEMUA'))])),
-        Expanded(child:ListView(padding:const EdgeInsets.symmetric(horizontal:12),children:filteredProducts.map((p)=>Card(child:ListTile(
-          leading:(p['image_path']??'').toString().isEmpty?const CircleAvatar(child:Icon(Icons.phone_android)):ClipRRect(borderRadius:BorderRadius.circular(8),child:Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),width:64,height:64,fit:BoxFit.cover,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image))),
-          title:Text((p['brand']??'').toString()+' '+(p['model']??'').toString()),
-          subtitle:Text(money(p['cash_price'])+' • Stok '+p['stock'].toString()+' • Bunga '+p['monthly_flat_interest'].toString()+'% • ${p['is_active']==true?'Aktif':'Nonaktif'}'),
-          trailing:IconButton(tooltip:'Edit seluruh data produk',icon:const Icon(Icons.edit),onPressed:()=>addProduct(p)),
-          onTap:()=>addProduct(p),
-        ))).toList())),
+        Padding(padding:const EdgeInsets.all(12),child:Column(children:[
+          Row(children:[const Expanded(child:Text('Katalog HP',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),IconButton.filledTonal(tooltip:productsGridView?'Tampilan daftar':'Tampilan grid',onPressed:()=>setState(()=>productsGridView=!productsGridView),icon:Icon(productsGridView?Icons.view_list:Icons.grid_view)),const SizedBox(width:6),FilledButton.icon(onPressed:addProduct,icon:const Icon(Icons.add),label:const Text('Tambah'))]),
+          Align(alignment:Alignment.centerLeft,child:Text(productsGridView?'Tampilan: dua produk berjajar':'Tampilan: daftar ke bawah',style:const TextStyle(fontSize:12,color:Colors.black54))),
+          const SizedBox(height:8),
+          DropdownButtonFormField<String>(value:selectedAdminBrand,decoration:const InputDecoration(labelText:'Filter kategori',border:OutlineInputBorder()),items:['SEMUA','IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO','HUAWEI','INFINIX','HONOR','TECNO','REALME','MOTOROLA','IQOO','ASUS','ZTE'].map((v)=>DropdownMenuItem(value:v,child:Text(v=='SEMUA'?'Semua merek':v))).toList(),onChanged:(v)=>setState(()=>selectedAdminBrand=v??'SEMUA'))
+        ])),
+        Expanded(child:productsGridView
+          ? GridView.builder(padding:const EdgeInsets.all(10),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:.72),itemCount:filteredProducts.length,itemBuilder:(context,index){
+              final p=filteredProducts[index];
+              return Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>addProduct(p),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+                Expanded(child:(p['image_path']??'').toString().isEmpty?const Center(child:Icon(Icons.phone_android,size:52)):Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image,size:42))),
+                Padding(padding:const EdgeInsets.all(9),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                  Text('${p['brand']??''} ${p['model']??''}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold)),
+                  const SizedBox(height:4),Text(money(p['cash_price']),style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.bold)),
+                  Text('Stok ${p['stock']} • ${p['is_active']==true?'Aktif':'Nonaktif'}',style:const TextStyle(fontSize:11,color:Colors.black54)),
+                  Align(alignment:Alignment.centerRight,child:IconButton(visualDensity:VisualDensity.compact,onPressed:()=>addProduct(p),icon:const Icon(Icons.edit_outlined)))
+                ]))
+              ])));
+            })
+          : ListView(padding:const EdgeInsets.symmetric(horizontal:12),children:filteredProducts.map((p)=>Card(child:ListTile(
+              leading:(p['image_path']??'').toString().isEmpty?const CircleAvatar(child:Icon(Icons.phone_android)):ClipRRect(borderRadius:BorderRadius.circular(8),child:Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),width:64,height:64,fit:BoxFit.cover,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image))),
+              title:Text((p['brand']??'').toString()+' '+(p['model']??'').toString()),
+              subtitle:Text(money(p['cash_price'])+' • Stok '+p['stock'].toString()+' • Bunga '+p['monthly_flat_interest'].toString()+'% • ${p['is_active']==true?'Aktif':'Nonaktif'}'),
+              trailing:IconButton(tooltip:'Edit seluruh data produk',icon:const Icon(Icons.edit),onPressed:()=>addProduct(p)),
+              onTap:()=>addProduct(p),
+            ))).toList())),
       ]);
     }):tab==3 ? FutureBuilder<List<Map<String,dynamic>>>(future:downPayments,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
@@ -1535,7 +1554,7 @@ class _AdminPageState extends State<AdminPage> {
           ]),
         ))).toList())),
       ]);
-    }),
+    })),
     bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const[
       NavigationDestination(icon:Icon(Icons.fact_check),label:'Pengajuan'),
       NavigationDestination(icon:Icon(Icons.inventory_2),label:'Produk HP'),
