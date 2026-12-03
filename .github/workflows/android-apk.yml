@@ -58,7 +58,7 @@ jobs:
               activity_end = text.find("</activity>")
               if activity_end < 0:
                   raise SystemExit("Main Android activity not found")
-              text = text[:activity_end] + deep_link_filter + "\\n" + text[activity_end:]
+              text = text[:activity_end] + deep_link_filter + chr(10) + text[activity_end:]
               manifest.write_text(text)
           if 'android:scheme="kreditku"' not in manifest.read_text():
               raise SystemExit("KreditKu email verification deep link missing")
