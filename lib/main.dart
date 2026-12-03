@@ -315,7 +315,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     Expanded(child: TabBarView(children: [
       FutureBuilder<List<Map<String,dynamic>>>(future: apps, builder:(context,snap) {
         if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
-        if(snap.hasError)return const Center(child:Text('Riwayat pengajuan belum dapat dimuat.'));
+        if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off,size:42),const Text('Data pengajuan belum dapat dimuat.'),Text(snap.error.toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:11,color:Colors.red)),TextButton.icon(onPressed:()=>setState(()=>apps=applications()),icon:const Icon(Icons.refresh),label:const Text('Muat ulang'))])));
         final rows=snap.data??[];
         if(rows.isEmpty)return const Center(child:Text('Belum ada pengajuan.'));
         for (final r in rows) { previousStatuses[r['id'].toString()] = (r['status'] ?? '').toString(); }
