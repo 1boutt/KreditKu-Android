@@ -751,7 +751,7 @@ class _ApplyPageState extends State<ApplyPage>{
   double get principal=>(cash-down).clamp(0,double.infinity);
   double get interest=>principal*((widget.product['monthly_flat_interest'] as num).toDouble()/100)*tenor;
   double get monthly=>(principal+interest)/tenor;
-  @override void initState(){super.initState();final initial=cash<=0?20:((widget.product['down_payment'] as num).toDouble()/cash*100).clamp(1,100);dp=TextEditingController(text:initial.toStringAsFixed(0));tenor=tenors.contains(12)?12:tenors.first;dp.addListener(()=>{if(mounted)setState((){})});}
+  @override void initState(){super.initState();final initial=cash<=0?20:((widget.product['down_payment'] as num).toDouble()/cash*100).clamp(1,100);dp=TextEditingController(text:initial.toStringAsFixed(0));tenor=tenors.contains(12)?12:tenors.first;dp.addListener(() { if (mounted) setState(() {}); });}
   Future<void> send()async{
     if(!agreedTerms){setState(()=>error='Setujui syarat dan ketentuan terlebih dahulu.');return;}
     if(shippingMethod==null){setState(()=>error='Pilih ekspedisi pengiriman terlebih dahulu.');return;}
