@@ -754,44 +754,23 @@ class _ApplyPageState extends State<ApplyPage> {
   String? error;
   List<int> get tenors => List<int>.from(widget.product['available_tenors'] ?? [3,6,9,12,18,24]);
   double get cash => (widget.product['cash_price'] as num).toDouble();
-  double get down => double.tryParse(dp.text) ?? (widget.product['down_payment'] as num).toDouble();
+  double get dpPercent => double.tryParse(dp.text) ?? 20;
+  double get down => cash * dpPercent / 100;
   double get principal => (cash - down).clamp(0, double.infinity);
   double get interest => principal * ((widget.product['monthly_flat_interest'] as num).toDouble() / 100) * tenor;
   double get monthly => (principal + interest) / tenor;
   @override
-  void initState() { super.initState(); dp = TextEditingController(text: widget.product['down_payment'].toString()); tenor = tenors.contains(12) ? 12 : tenors.first; dp.addListener(() { if (mounted) setState(() {}); }); }
+  void initState() { super.initState(); dp = TextEditingController(text: ((widget.product['down_payment'] as num).toDouble() / (widget.product['cash_price'] as num).toDouble() * 100).clamp(0,100).toStringAsFixed(0)); tenor = tenors.contains(12) ? 12 : tenors.first; dp.addListener(() { if (mounted) setState(() {}); }); }
   Future<void> send() async {
     if (!agreedTerms) { setState(() => error = 'Centang persetujuan syarat dan ketentuan terlebih dahulu.'); return; }
     final selectedShippingMethod = shippingMethod;
     if (selectedShippingMethod == null) { setState(() => error = 'Pilih ekspedisi pengiriman terlebih dahulu.'); return; }
     if (!shippingInsurance) { setState(() => error = 'Asuransi pengiriman wajib dicentang.'); return; }
-    if (down < 0 || down > cash) { setState(() => error = 'DP tidak valid.'); return; }
-    if (ktpImage == null || familyCardImage == null || salarySlipImage == null) { setState(() => error = 'Foto KTP, Kartu Keluarga, dan slip gaji wajib diunggah.'); return; }
-    if ([address.text,domicileRtRw.text,domicileKelurahan.text,domicileKecamatan.text,domicileCity.text,domicilePostal.text,occupation.text,salary.text,emergencyName.text,emergencyPhone.text,shipStreet.text,shipHouse.text,shipRtRw.text,shipKelurahan.text,shipKecamatan.text,shipCity.text,shipPostal.text].any((v)=>v.trim().isEmpty)) { setState(() => error = 'Lengkapi alamat domisili, pekerjaan, gaji, kontak darurat, dan seluruh alamat pengiriman.'); return; }
-    if ((double.tryParse(salary.text.replaceAll('.','').replaceAll(',','')) ?? 0) <= 0) { setState(() => error = 'Nominal gaji harus lebih dari 0.'); return; }
+    if (dpPercent < 1 || dpPercent > 100) { setState(() => error = 'DP harus antara 1 sampai 100 persen.'); return; }
     setState(() { busy = true; error = null; });
     try {
       final uid = supabase.auth.currentUser!.id;
-      final stamp = DateTime.now().millisecondsSinceEpoch.toString();
-      final docs = <String,XFile>{'ktp':ktpImage!,'family_card':familyCardImage!,'salary_slip':salarySlipImage!};
-      final paths = <String,String>{};
-      for (final entry in docs.entries) { final path = '$uid/${entry.key}_$stamp.jpg'; await supabase.storage.from('private-documents').upload(path,File(entry.value.path),fileOptions:const FileOptions(contentType:'image/jpeg')); paths[entry.key]=path; }
-      final application = await supabase.from('credit_applications').insert({
-        'customer_id': supabase.auth.currentUser!.id,
-        'product_id': widget.product['id'],
-        'tenor_months': tenor,
-        'proposed_down_payment': down,
-        'customer_note': note.text.trim(),
-        'residential_address': '${address.text.trim()}, RT/RW ${domicileRtRw.text.trim()}, Kel. ${domicileKelurahan.text.trim()}, Kec. ${domicileKecamatan.text.trim()}, ${domicileCity.text.trim()}, Kode Pos ${domicilePostal.text.trim()}', 'occupation': occupation.text.trim(),
-        'monthly_salary': double.parse(salary.text.replaceAll('.','').replaceAll(',','')),
-        'emergency_contact_name': emergencyName.text.trim(), 'emergency_contact_phone': emergencyPhone.text.trim(),
-        'shipping_street':shipStreet.text.trim(),'shipping_house_number':shipHouse.text.trim(),'shipping_rt_rw':shipRtRw.text.trim(),
-        'shipping_kelurahan':shipKelurahan.text.trim(),'shipping_kecamatan':shipKecamatan.text.trim(),'shipping_city':shipCity.text.trim(),'shipping_postal_code':shipPostal.text.trim(),
-        'shipping_method': selectedShippingMethod, 'shipping_insurance': shippingInsurance, 'shipping_status': 'Di proses',
-        'terms_accepted': true,
-        'status': 'submitted',
-      }).select('id,order_number').single();
-      await supabase.from('private_documents').insert(paths.entries.map((e)=>{'customer_id':uid,'application_id':application['id'],'storage_object_path':e.value,'document_type':e.key}).toList());
+
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Aplikasi pengajuan anda telah kami terima dan tim kami akan melakukan verifikasi.')));
       Navigator.pop(context);
@@ -804,23 +783,12 @@ class _ApplyPageState extends State<ApplyPage> {
     Text((widget.product['brand'] ?? '').toString() + ' ' + (widget.product['model'] ?? '').toString(), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
     Text('Harga HP: ' + money(widget.product['cash_price'])),
     const SizedBox(height: 14),
-    TextField(controller: dp, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Uang muka / DP (Rp)', border: OutlineInputBorder())),
+    TextField(controller: dp, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Uang muka / DP (%)', helperText: 'Masukkan persentase DP dari harga HP', border: OutlineInputBorder())),
     const SizedBox(height: 12),
-    OutlinedButton.icon(onPressed: busy ? null : () async { final picked = await pickApplicationPhoto(context); if (picked != null && mounted) setState(() => ktpImage = picked); }, icon: const Icon(Icons.badge), label: Text(ktpImage == null ? 'Ambil / upload foto KTP (wajib)' : 'Foto KTP dipilih: ' + ktpImage!.name)),
-    const SizedBox(height: 12),
-    OutlinedButton.icon(onPressed:busy?null:() async {final p=await pickApplicationPhoto(context);if(p!=null&&mounted)setState(()=>familyCardImage=p);},icon:const Icon(Icons.family_restroom),label:Text(familyCardImage==null?'Ambil / upload foto Kartu Keluarga (wajib)':'KK dipilih: '+familyCardImage!.name)),
-    OutlinedButton.icon(onPressed:busy?null:() async {final p=await pickApplicationPhoto(context);if(p!=null&&mounted)setState(()=>salarySlipImage=p);},icon:const Icon(Icons.receipt_long),label:Text(salarySlipImage==null?'Ambil / upload foto slip gaji (wajib)':'Slip gaji dipilih: '+salarySlipImage!.name)),
     const SizedBox(height:12),
-    const Text('Alamat domisili',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    TextField(controller:address,maxLines:2,decoration:const InputDecoration(labelText:'Nama jalan, nomor rumah, atau patokan',border:OutlineInputBorder())),const SizedBox(height:9),
-    TextField(controller:domicileRtRw,decoration:const InputDecoration(labelText:'RT/RW',border:OutlineInputBorder())),const SizedBox(height:9),
-    TextField(controller:domicileKelurahan,decoration:const InputDecoration(labelText:'Kelurahan',border:OutlineInputBorder())),const SizedBox(height:9),
-    TextField(controller:domicileKecamatan,decoration:const InputDecoration(labelText:'Kecamatan',border:OutlineInputBorder())),const SizedBox(height:9),
-    TextField(controller:domicileCity,decoration:const InputDecoration(labelText:'Kota/Kabupaten',border:OutlineInputBorder())),const SizedBox(height:9),
-    TextField(controller:domicilePostal,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Kode Pos',border:OutlineInputBorder())),const SizedBox(height:10),
-    TextField(controller:occupation,decoration:const InputDecoration(labelText:'Pekerjaan',border:OutlineInputBorder())),const SizedBox(height:10),
-    TextField(controller:salary,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nominal gaji per bulan (Rp)',border:OutlineInputBorder())),const SizedBox(height:10),
-    const Divider(height:28),const Text('Alamat lengkap pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const Text('Alamat pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+,style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const Text('Alamat lengkap pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     TextField(controller:shipStreet,decoration:const InputDecoration(labelText:'Nama jalan',border:OutlineInputBorder())),const SizedBox(height:9),
     TextField(controller:shipHouse,decoration:const InputDecoration(labelText:'No rumah',border:OutlineInputBorder())),const SizedBox(height:9),
     TextField(controller:shipRtRw,decoration:const InputDecoration(labelText:'RT/RW',border:OutlineInputBorder())),const SizedBox(height:9),
@@ -835,10 +803,6 @@ class _ApplyPageState extends State<ApplyPage> {
     ],
     const SizedBox(height:8),
     CheckboxListTile(contentPadding:EdgeInsets.zero,value:shippingInsurance,onChanged:busy?null:(v)=>setState(()=>shippingInsurance=v??false),controlAffinity:ListTileControlAffinity.leading,title:const Text('Asuransi pengiriman (Wajib)'),subtitle:const Text('Centang untuk menyertakan asuransi pada pengiriman.'),),
-    const SizedBox(height:10),
-    const Text('Kontak darurat',style:TextStyle(fontWeight:FontWeight.bold)),
-    TextField(controller:emergencyName,decoration:const InputDecoration(labelText:'Nama saudara',border:OutlineInputBorder())),const SizedBox(height:10),
-    TextField(controller:emergencyPhone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'Nomor saudara',border:OutlineInputBorder())),
     const SizedBox(height: 12),
     DropdownButtonFormField<int>(value: tenor, decoration: const InputDecoration(labelText: 'Tenor', border: OutlineInputBorder()), items: tenors.map((v) => DropdownMenuItem(value: v, child: Text(v.toString() + ' bulan'))).toList(), onChanged: (v) => setState(() => tenor = v ?? tenor)),
     const SizedBox(height: 12),
