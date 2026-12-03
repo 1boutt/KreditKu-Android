@@ -345,6 +345,7 @@ class _CustomerPageState extends State<CustomerPage> {
       ListTile(title:const Text('Nomor HP'),subtitle:Text(row['phone'].toString())),
       ListTile(title:const Text('Status'),subtitle:Text(status.toUpperCase())),
       if(approved)FilledButton.icon(onPressed:()=>setState(()=>tab=2),icon:const Icon(Icons.phone_android),label:const Text('Pilih Produk')),
+      if(approved)FilledButton.icon(onPressed:()=>setState(()=>tab=3),icon:const Icon(Icons.payment),label:const Text('Cek Pengajuan / Bayar Sekarang')),
       if(rejected)OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),child:const Text('Perbaiki Data')),
     ]);
   });
@@ -394,12 +395,12 @@ class _CustomerPageState extends State<CustomerPage> {
   });
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('KreditKu'),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>setState(()=>tab=5),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
-    body:brandedBackground(tab==0?_home():tab==1?_statusPage():tab==2?_productsPage():tab==3?const CustomerPaymentMethods():tab==4?const CustomerProfile():const CustomerNotificationsPage()),
+    body:brandedBackground(tab==0?_home():tab==1?_statusPage():tab==2?_productsPage():tab==3?const CustomerHistory():tab==4?const CustomerProfile():const CustomerNotificationsPage()),
     bottomNavigationBar:NavigationBar(selectedIndex:tab>4?0:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const[
       NavigationDestination(icon:Icon(Icons.home_outlined),label:'Beranda'),
       NavigationDestination(icon:Icon(Icons.fact_check_outlined),label:'Cek Status'),
       NavigationDestination(icon:Icon(Icons.phone_android),label:'Produk'),
-      NavigationDestination(icon:Icon(Icons.account_balance_wallet_outlined),label:'Bayar'),
+      NavigationDestination(icon:Icon(Icons.payment_outlined),label:'Bayar / Cicilan'),
       NavigationDestination(icon:Icon(Icons.person_outline),label:'Profil'),
     ]),
   );
@@ -1525,7 +1526,7 @@ class _AdminPageState extends State<AdminPage> {
   Widget _adminMenu(IconData icon,String title,String detail,int target)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>setState(()=>tab=target),child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF4FF),Colors.white])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:30,color:const Color(0xFF145DA0)),const SizedBox(height:8),Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),Text(detail,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(showArchivedApplications?'KreditKu - Arsip':'KreditKu - Admin'),actions:[if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
+    appBar:AppBar(title:Text(tab==8?'KreditKu - Beranda Admin':showArchivedApplications?'KreditKu - Arsip':'KreditKu - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
     body:brandedBackground(tab==8 ? _adminDashboard() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off,size:42),const Text('Data pengajuan belum dapat dimuat.'),Text(snap.error.toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:11,color:Colors.red)),TextButton.icon(onPressed:refresh,icon:const Icon(Icons.refresh),label:const Text('Muat ulang'))])));
