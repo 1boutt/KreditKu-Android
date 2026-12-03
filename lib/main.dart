@@ -246,6 +246,7 @@ class _AdminPageState extends State<AdminPage> {
     } catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal memperbarui. Periksa izin database.'))); }
   }
   Future<void> approve(Map<String,dynamic> row) async {
+    String? createdContractId;
     try {
       final product = await supabase.from('products').select().eq('id', row['product_id']).single();
       final cash = (product['cash_price'] as num).toDouble();
@@ -263,6 +264,7 @@ class _AdminPageState extends State<AdminPage> {
         'tenor_months': tenor, 'total_interest': interest,
         'total_payable': total, 'monthly_installment': monthly,
       }).select('id').single();
+      createdContractId = contract['id'].toString();
       final now = DateTime.now();
       final schedule = <Map<String,dynamic>>[];
       for (var n = 1; n <= tenor; n++) {
@@ -282,7 +284,10 @@ class _AdminPageState extends State<AdminPage> {
         refresh();
       }
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Persetujuan gagal. Periksa izin tabel kontrak dan cicilan.')));
+      if (createdContractId != null) {
+        try { await supabase.from('credit_contracts').delete().eq('id', createdContractId!); } catch (_) {}
+      }
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Persetujuan gagal. Kontrak sementara dibatalkan; periksa izin tabel kontrak dan cicilan.')));
     }
   }
   Future<void> addProduct() async {
