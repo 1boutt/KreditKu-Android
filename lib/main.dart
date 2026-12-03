@@ -1493,26 +1493,7 @@ class _AdminPageState extends State<AdminPage> {
           trailing:Row(mainAxisSize:MainAxisSize.min,children:[if(pending)FilledButton(onPressed:()=>verifyDownPayment(r),child:const Text('Verifikasi'))else const Icon(Icons.check_circle,color:Colors.green),PopupMenuButton<String>(tooltip:'Kelola konfirmasi DP',onSelected:(_)=>deleteDownPayment(r),itemBuilder:(_)=>const[PopupMenuItem(value:'delete',child:Text('Hapus konfirmasi DP'))])]),
         ));
       }).toList()));
-    }):tab==4 ? const AdminLiveChatPage() : tab==5 ? const AdminAccountsPage() : FutureBuilder<List<Map<String,dynamic>>>(future:paymentMethods,builder:(context,snap){
-      if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
-      if(snap.hasError)return const Center(child:Text('Metode pembayaran gagal dimuat.'));
-      final rows=snap.data??[];
-      return Column(children:[
-        Padding(padding:const EdgeInsets.all(12),child:Row(children:[const Expanded(child:Text('Metode pembayaran',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),FilledButton.icon(onPressed:()=>addPaymentMethod(),icon:const Icon(Icons.add),label:const Text('Tambah'))])),
-        Expanded(child:ListView(children:rows.map((m)=>Card(child:ListTile(
-          title:Text((m['name']??'').toString()),
-          leading:(m['logo_path']??'').toString().isEmpty?const CircleAvatar(child:Icon(Icons.account_balance)):ClipRRect(borderRadius:BorderRadius.circular(6),child:Image.network(supabase.storage.from('product-images').getPublicUrl(m['logo_path'].toString()),width:52,height:52,fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.account_balance))),
-          subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(((m['account_name']??'').toString().isNotEmpty?'Atas nama: ${m['account_name']} • ':'')+(m['account_number']??'').toString()+' • '+((m['is_active']==true)?'Aktif':'Nonaktif')),if((m['qr_image_path']??'').toString().isNotEmpty)const Text('Kode QRIS terpasang'),if((m['payment_url']??'').toString().trim().isNotEmpty)const Text('Tautan pembayaran langsung tersedia',style:TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w600))]),
-          isThreeLine:true,
-          trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')addPaymentMethod(m);if(v=='toggle')togglePaymentMethod(m);if(v=='send')sendPaymentMethod(m);if(v=='delete')deletePaymentMethod(m);},itemBuilder:(ctx)=>const[
-            PopupMenuItem(value:'send',child:Text('Kirim ke customer (WhatsApp)')),
-            PopupMenuItem(value:'edit',child:Text('Ubah rekening / foto')),
-            PopupMenuItem(value:'toggle',child:Text('Aktif / nonaktif')),
-            PopupMenuItem(value:'delete',child:Text('Hapus metode pembayaran')),
-          ]),
-        ))).toList())),
-      ]);
-    }) : tab==6 ? FutureBuilder<List<Map<String,dynamic>>>(future:verifications,builder:(context,snap){
+    }):tab==4 ? const AdminLiveChatPage() : tab==5 ? const AdminAccountsPage() : tab==6 ? FutureBuilder<List<Map<String,dynamic>>>(future:verifications,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return const Center(child:Text('Data verifikasi gagal dimuat.'));
       final rows=snap.data??[];
@@ -1531,7 +1512,26 @@ class _AdminPageState extends State<AdminPage> {
           if(status=='pending'||status=='reviewing')Row(children:[Expanded(child:OutlinedButton(onPressed:()=>reviewVerification(r,'rejected'),child:const Text('Perlu Perbaikan'))),const SizedBox(width:8),Expanded(child:FilledButton(onPressed:()=>reviewVerification(r,'approved'),child:const Text('Setujui Data')))]),
         ])));
       }).toList()));
-    }),
+    }), : FutureBuilder<List<Map<String,dynamic>>>(future:paymentMethods,builder:(context,snap){
+      if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+      if(snap.hasError)return const Center(child:Text('Metode pembayaran gagal dimuat.'));
+      final rows=snap.data??[];
+      return Column(children:[
+        Padding(padding:const EdgeInsets.all(12),child:Row(children:[const Expanded(child:Text('Metode pembayaran',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),FilledButton.icon(onPressed:()=>addPaymentMethod(),icon:const Icon(Icons.add),label:const Text('Tambah'))])),
+        Expanded(child:ListView(children:rows.map((m)=>Card(child:ListTile(
+          title:Text((m['name']??'').toString()),
+          leading:(m['logo_path']??'').toString().isEmpty?const CircleAvatar(child:Icon(Icons.account_balance)):ClipRRect(borderRadius:BorderRadius.circular(6),child:Image.network(supabase.storage.from('product-images').getPublicUrl(m['logo_path'].toString()),width:52,height:52,fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.account_balance))),
+          subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(((m['account_name']??'').toString().isNotEmpty?'Atas nama: ${m['account_name']} • ':'')+(m['account_number']??'').toString()+' • '+((m['is_active']==true)?'Aktif':'Nonaktif')),if((m['qr_image_path']??'').toString().isNotEmpty)const Text('Kode QRIS terpasang'),if((m['payment_url']??'').toString().trim().isNotEmpty)const Text('Tautan pembayaran langsung tersedia',style:TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w600))]),
+          isThreeLine:true,
+          trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')addPaymentMethod(m);if(v=='toggle')togglePaymentMethod(m);if(v=='send')sendPaymentMethod(m);if(v=='delete')deletePaymentMethod(m);},itemBuilder:(ctx)=>const[
+            PopupMenuItem(value:'send',child:Text('Kirim ke customer (WhatsApp)')),
+            PopupMenuItem(value:'edit',child:Text('Ubah rekening / foto')),
+            PopupMenuItem(value:'toggle',child:Text('Aktif / nonaktif')),
+            PopupMenuItem(value:'delete',child:Text('Hapus metode pembayaran')),
+          ]),
+        ))).toList())),
+      ]);
+    }) 
     bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const[
       NavigationDestination(icon:Icon(Icons.fact_check),label:'Pengajuan'),
       NavigationDestination(icon:Icon(Icons.inventory_2),label:'Produk HP'),
