@@ -1343,7 +1343,7 @@ class _AdminPageState extends State<AdminPage> {
             OutlinedButton(onPressed:()=>setShippingStatus(row,'Telah sampai tujuan'),child:const Text('Telah sampai tujuan')),
           ]),
           const Divider(),
-          Text('DP: ${money(row['proposed_down_payment'])}'),
+          Text('Uang muka: ${money(row['proposed_down_payment'])}'),
           Text('Tenor: ${row['tenor_months']} bulan'),
           Text('Alamat domisili: ${row['residential_address']??'-'}'),
           const SizedBox(height:8),const Text('Alamat lengkap pengiriman',style:TextStyle(fontWeight:FontWeight.bold)),
