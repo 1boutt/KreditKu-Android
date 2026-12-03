@@ -194,8 +194,14 @@ class _LoginPageState extends State<LoginPage> {
           child:Padding(padding:const EdgeInsets.fromLTRB(22,26,22,22),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       const KreditKuLogo(size: 76),
       const SizedBox(height: 8),
-      const Text('Wujudkan Smartphone impian anda bersama kami.', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF145DA0))),
-      const SizedBox(height: 28),
+      const Text('Wujudkan Smartphone impian anda bersama kami.', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF145DA0),fontSize:15)),
+      const SizedBox(height: 16),
+      ClipRRect(borderRadius:BorderRadius.circular(18),child:SizedBox(height:116,width:double.infinity,child:Stack(fit:StackFit.expand,children:[
+        Image.network('https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?auto=format&fit=crop&w=1200&q=85',fit:BoxFit.cover,errorBuilder:(c,e,s)=>Container(color:const Color(0xFF145DA0))),
+        Container(decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.centerLeft,end:Alignment.centerRight,colors:[Color(0xDD082D69),Color(0x332B72C7)]))),
+        const Padding(padding:EdgeInsets.all(14),child:Align(alignment:Alignment.centerLeft,child:Text('Upgrade smartphone\nimpian Anda bersama KreditKu',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:17,height:1.2)))),
+      ]))),
+      const SizedBox(height: 22),
       if (registering) ...[
         TextField(controller: fullName, decoration: const InputDecoration(labelText: 'Nama lengkap', border: OutlineInputBorder())),
         const SizedBox(height: 12),
