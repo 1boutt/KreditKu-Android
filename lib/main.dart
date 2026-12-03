@@ -1141,7 +1141,7 @@ class _AdminPageState extends State<AdminPage> {
   late Future<List<Map<String,dynamic>>> paymentMethods;
   late Future<List<Map<String,dynamic>>> downPayments;
   late Future<List<Map<String,dynamic>>> verifications;
-  int tab = 0;
+  int tab = 8;
   bool showArchivedApplications=false;
   String selectedAdminBrand='SEMUA';
   bool productsGridView=false;
