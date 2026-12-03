@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -42,10 +44,12 @@ class _AuthGateState extends State<AuthGate> {
   bool _verificationPending = false;
   bool _emailVerified = false;
   bool _recoveringPassword = false;
+  bool _permissionPromptStarted = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _requestFirstInstallPermissions());
     _authSubscription = supabase.auth.onAuthStateChange.listen((state) async {
       if (state.event == AuthChangeEvent.passwordRecovery) {
         if(mounted) setState(()=>_recoveringPassword=true);
@@ -57,6 +61,24 @@ class _AuthGateState extends State<AuthGate> {
     });
     _linkSubscription = _appLinks.uriLinkStream.listen(_handleAuthLink);
     _checkInitialLink();
+  }
+
+
+  Future<void> _requestFirstInstallPermissions() async {
+    if (_permissionPromptStarted) return;
+    _permissionPromptStarted = true;
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool('first_install_permissions_asked') == true || !mounted) return;
+    await showDialog<void>(context: context, barrierDismissible: false, builder: (ctx) => AlertDialog(
+      title: const Text('Izin untuk menggunakan KreditKu'),
+      content: const Text('Lokasi membantu alamat/pengiriman, foto digunakan untuk dokumen pengajuan, dan kontak membantu memilih kontak darurat. Anda dapat menyetujui atau menolak setiap izin.'),
+      actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Lanjutkan'))],
+    ));
+    if (!mounted) return;
+    await Permission.locationWhenInUse.request();
+    await Permission.photos.request();
+    await Permission.contacts.request();
+    await prefs.setBool('first_install_permissions_asked', true);
   }
 
   Future<void> _checkInitialLink() async {
