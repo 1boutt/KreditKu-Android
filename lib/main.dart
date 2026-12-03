@@ -40,23 +40,30 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final email = TextEditingController();
   final password = TextEditingController();
-  bool busy = false;
+  final fullName = TextEditingController();
+  final phone = TextEditingController();
+  bool busy = false, registering = false;
   String? error;
   Future<void> login() async {
     setState(() { busy = true; error = null; });
     try {
       await supabase.auth.signInWithPassword(email: email.text.trim(), password: password.text);
-    } on AuthException catch (e) { setState(() => error = e.message); }
-    catch (e) { setState(() => error = 'Tidak dapat masuk. Periksa koneksi internet.'); }
+    } on AuthException catch (e) { if (mounted) setState(() => error = e.message); }
+    catch (_) { if (mounted) setState(() => error = 'Tidak dapat masuk. Periksa koneksi internet.'); }
     if (mounted) setState(() => busy = false);
   }
   Future<void> register() async {
+    if (fullName.text.trim().isEmpty || password.text.length < 6) {
+      setState(() => error = 'Isi nama lengkap dan gunakan kata sandi minimal 6 karakter.');
+      return;
+    }
     setState(() { busy = true; error = null; });
     try {
-      await supabase.auth.signUp(email: email.text.trim(), password: password.text);
+      await supabase.auth.signUp(email: email.text.trim(), password: password.text,
+        data: {'full_name': fullName.text.trim(), 'phone': phone.text.trim()});
       if (mounted) setState(() => error = 'Pendaftaran dikirim. Periksa email untuk verifikasi bila diminta.');
-    } on AuthException catch (e) { setState(() => error = e.message); }
-    catch (_) { setState(() => error = 'Pendaftaran gagal. Coba kembali.'); }
+    } on AuthException catch (e) { if (mounted) setState(() => error = e.message); }
+    catch (_) { if (mounted) setState(() => error = 'Pendaftaran gagal. Coba kembali.'); }
     if (mounted) setState(() => busy = false);
   }
   @override
@@ -67,19 +74,25 @@ class _LoginPageState extends State<LoginPage> {
       const Text('KreditKu', textAlign: TextAlign.center, style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold)),
       const Text('Solusi cicilan handphone', textAlign: TextAlign.center),
       const SizedBox(height: 28),
+      if (registering) ...[
+        TextField(controller: fullName, decoration: const InputDecoration(labelText: 'Nama lengkap', border: OutlineInputBorder())),
+        const SizedBox(height: 12),
+        TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Nomor HP', border: OutlineInputBorder())),
+        const SizedBox(height: 12),
+      ],
       TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder())),
       const SizedBox(height: 12),
-      TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Kata sandi', border: OutlineInputBorder())),
+      TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Kata sandi minimal 6 karakter', border: OutlineInputBorder())),
       if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.red))),
       const SizedBox(height: 18),
-      FilledButton(onPressed: busy ? null : login, child: Text(busy ? 'Memproses...' : 'Masuk')),
-      TextButton(onPressed: busy ? null : register, child: const Text('Daftar sebagai pelanggan')),
+      FilledButton(onPressed: busy ? null : (registering ? register : login), child: Text(busy ? 'Memproses...' : registering ? 'Buat akun pelanggan' : 'Masuk')),
+      TextButton(onPressed: busy ? null : () => setState(() { registering = !registering; error = null; }), child: Text(registering ? 'Sudah punya akun? Masuk' : 'Daftar sebagai pelanggan')),
       const SizedBox(height: 8),
-      const Text('Akses Admin hanya untuk akun yang telah diberi peran admin oleh sistem.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
+      const Text('Pendaftaran hanya membuat akun Customer. Peran Admin tidak dapat dipilih pelanggan.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
     ])))),
   );
   @override
-  void dispose() { email.dispose(); password.dispose(); super.dispose(); }
+  void dispose() { email.dispose(); password.dispose(); fullName.dispose(); phone.dispose(); super.dispose(); }
 }
 
 class HomeRouter extends StatefulWidget {
