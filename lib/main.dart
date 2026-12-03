@@ -160,6 +160,7 @@ class _CustomerPageState extends State<CustomerPage> {
         const Text('Pilih handphone', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
         ...rows.map((p) => Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if ((p['image_path'] ?? '').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(bottom:10),child:ClipRRect(borderRadius:BorderRadius.circular(10),child:Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),height:190,width:double.infinity,fit:BoxFit.contain,errorBuilder:(c,e,s)=>const SizedBox(height:100,child:Center(child:Icon(Icons.broken_image,size:40)))))) else const SizedBox(height:8),
           Text((p['brand'] ?? '').toString() + ' ' + (p['model'] ?? '').toString(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           Text('Harga: ' + money(p['cash_price']) + ' • Stok: ' + (p['stock'] ?? 0).toString()),
           Text('DP awal: ' + money(p['down_payment']) + ' • Bunga flat: ' + (p['monthly_flat_interest'] ?? 0).toString() + '% per bulan'),
@@ -241,31 +242,39 @@ class _CustomerHistoryState extends State<CustomerHistory> {
       final methods=List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select().eq('is_active',true).order('created_at'));
       if(!mounted)return;
       if(methods.isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Metode pembayaran belum tersedia. Hubungi Admin.')));return;}
-      final selected=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>AlertDialog(
-        title:const Text('Pembayaran Down Payment'),
+      Map<String,dynamic>? chosen;
+      final selected=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialogState)=>AlertDialog(
+        title:const Text('Bayar Down Payment'),
         content:SizedBox(width:380,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('Nominal DP: ${money(row['proposed_down_payment'])}',style:const TextStyle(fontWeight:FontWeight.bold)),
-          const SizedBox(height:10),
-          ...methods.map((m)=>Card(child:ListTile(
+          const SizedBox(height:8),
+          const Text('Pilih rekening atau metode pembayaran:'),
+          const SizedBox(height:6),
+          ...methods.map((m)=>Card(child:RadioListTile<String>(
+            value:m['id'].toString(),
+            groupValue:chosen?['id']?.toString(),
+            onChanged:(v)=>setDialogState(()=>chosen=m),
             title:Text((m['name']??'').toString()),
-            subtitle:Text([if((m['account_name']??'').toString().isNotEmpty)'Atas nama: ${m['account_name']}',if((m['account_number']??'').toString().isNotEmpty)'Nomor/ID: ${m['account_number']}',if((m['instructions']??'').toString().isNotEmpty)m['instructions'].toString()].join('\\n')),
-            onTap:()=>Navigator.pop(ctx,m),
+            subtitle:Text([if((m['account_name']??'').toString().isNotEmpty)'Atas nama: ${m['account_name']}',if((m['account_number']??'').toString().isNotEmpty)'Nomor/ID: ${m['account_number']}',if((m['instructions']??'').toString().isNotEmpty)m['instructions'].toString()].join('\n')),
           ))),
         ]))),
-        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))],
-      ));
+        actions:[
+          TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup')),
+          FilledButton.icon(onPressed:chosen==null?null:()=>Navigator.pop(ctx,chosen),icon:const Icon(Icons.check),label:const Text('Saya Sudah Membayar')),
+        ],
+      )));
       if(selected==null)return;
-      final confirm=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-        title:const Text('Konfirmasi pembayaran'),
-        content:Text('Pastikan Anda telah mengirim ${money(row['proposed_down_payment'])} melalui ${selected['name']}. Setelah menekan tombol, Admin akan memeriksa pembayaran.'),
-        actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Belum')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Saya Sudah Membayar'))],
-      ));
-      if(confirm!=true)return;
       await supabase.from('down_payment_submissions').insert({'application_id':row['id'],'customer_id':supabase.auth.currentUser!.id,'payment_method':selected['name'],'status':'pending_review'});
-      if(mounted){setState(()=>apps=applications());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Konfirmasi pembayaran terkirim. Menunggu verifikasi Admin.')));}
-    } on PostgrestException catch(e) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Konfirmasi belum terkirim: ${e.message}'))); }
-    catch (_) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Konfirmasi pembayaran gagal dikirim.'))); }
+      if(!mounted)return;
+      setState(()=>apps=applications());
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Konfirmasi pembayaran terkirim. Menunggu verifikasi Admin.')));
+    } on PostgrestException catch(e) {
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Konfirmasi belum terkirim: ${e.message}')));
+    } catch (_) {
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Konfirmasi pembayaran gagal dikirim. Silakan coba lagi.')));
+    }
   }
+
   @override
   Widget build(BuildContext context) => DefaultTabController(length: 2, child: Column(children: [
     const TabBar(tabs: [Tab(text:'Pengajuan'), Tab(text:'Cicilan')]),
@@ -359,6 +368,16 @@ class CustomerProfile extends StatelessWidget {
       Text((p['full_name']??'Customer').toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
       const SizedBox(height:18),Card(child:Column(children:[ListTile(leading:const Icon(Icons.person),title:const Text('Nama lengkap'),subtitle:Text((p['full_name']??'-').toString())),ListTile(leading:const Icon(Icons.phone),title:const Text('Nomor HP'),subtitle:Text((p['phone']??'-').toString())),ListTile(leading:const Icon(Icons.email),title:const Text('Email'),subtitle:Text(user?.email??'-')),ListTile(leading:const Icon(Icons.verified_user),title:const Text('Jenis akun'),subtitle:Text((p['role']??'customer').toString()=='admin'?'Admin':'Customer'))])),
       const SizedBox(height:12),
+      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        const Text('Syarat dan ketentuan pembayaran',style:TextStyle(fontWeight:FontWeight.bold,fontSize:17)),
+        const SizedBox(height:8),
+        const Text('Harap selalu bayar cicilan anda tepat waktu jatuh tempo.'),
+        const SizedBox(height:6),
+        const Text('Keterlambatan pembayaran akan di kenakan denda 0.3 % dari nominal cicilan.'),
+        const SizedBox(height:6),
+        const Text('Segala bentuk peralihan aset yang masih dalam masa kredit adalah tindakan yang di larang dan melawan hukum yang berlaku di indonesia.'),
+      ]))),
+      const SizedBox(height:12),
       Card(child:ListTile(leading:const Icon(Icons.support_agent,color:Color(0xFF229ED9)),title:const Text('Live Chat Customer Service'),subtitle:const Text('Hubungi CS KreditKu melalui Telegram @CsLiveKrdt'),trailing:const Icon(Icons.open_in_new),onTap:() async {final uri=Uri.parse('https://t.me/CsLiveKrdt');if(!await launchUrl(uri,mode:LaunchMode.externalApplication) && context.mounted){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Telegram tidak dapat dibuka.')));}})),
     ]);
   });
@@ -378,6 +397,7 @@ class _ApplyPageState extends State<ApplyPage> {
   final shipStreet=TextEditingController(), shipHouse=TextEditingController(), shipRtRw=TextEditingController(), shipKelurahan=TextEditingController(), shipKecamatan=TextEditingController(), shipCity=TextEditingController(), shipPostal=TextEditingController();
   int tenor = 12;
   bool busy = false;
+  bool agreedTerms = false;
   String? error;
   List<int> get tenors => List<int>.from(widget.product['available_tenors'] ?? [3,6,9,12,18,24]);
   double get cash => (widget.product['cash_price'] as num).toDouble();
@@ -388,6 +408,7 @@ class _ApplyPageState extends State<ApplyPage> {
   @override
   void initState() { super.initState(); dp = TextEditingController(text: widget.product['down_payment'].toString()); tenor = tenors.contains(12) ? 12 : tenors.first; dp.addListener(() { if (mounted) setState(() {}); }); }
   Future<void> send() async {
+    if (!agreedTerms) { setState(() => error = 'Centang persetujuan syarat dan ketentuan terlebih dahulu.'); return; }
     if (down < 0 || down > cash) { setState(() => error = 'DP tidak valid.'); return; }
     if (ktpImage == null || familyCardImage == null || salarySlipImage == null) { setState(() => error = 'Foto KTP, Kartu Keluarga, dan slip gaji wajib diunggah.'); return; }
     if ([address.text,occupation.text,salary.text,emergencyName.text,emergencyPhone.text,shipStreet.text,shipHouse.text,shipRtRw.text,shipKelurahan.text,shipKecamatan.text,shipCity.text,shipPostal.text].any((v)=>v.trim().isEmpty)) { setState(() => error = 'Lengkapi alamat domisili, pekerjaan, gaji, kontak darurat, dan seluruh alamat pengiriman.'); return; }
@@ -460,6 +481,8 @@ class _ApplyPageState extends State<ApplyPage> {
       Text(money(monthly) + ' / bulan', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
       const Text('Nilai akhir mengikuti persetujuan dan kontrak Admin.', style: TextStyle(fontSize: 11)),
     ]))),
+    const SizedBox(height: 12),
+    CheckboxListTile(contentPadding: EdgeInsets.zero, value: agreedTerms, onChanged: busy ? null : (v) => setState(() => agreedTerms = v ?? false), controlAffinity: ListTileControlAffinity.leading, title: const Text('Saya menyetujui syarat dan ketentuan yang berlaku')),
     if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
     const SizedBox(height: 12),
     FilledButton(onPressed: busy ? null : send, child: Text(busy ? 'Mengirim...' : 'Kirim pengajuan')),
@@ -708,31 +731,40 @@ class _AdminPageState extends State<AdminPage> {
     } catch (_) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Gagal mengambil data pelanggan.'))); }
   }
 
-  Future<void> addProduct() async {
-    final brand=TextEditingController(), model=TextEditingController(), price=TextEditingController(), dp=TextEditingController(text:'0'), rate=TextEditingController(text:'0'), stock=TextEditingController(text:'0');
+  Future<void> addProduct([Map<String,dynamic>? existing]) async {
+    final brand=TextEditingController(text:(existing?['brand']??'').toString());
+    final model=TextEditingController(text:(existing?['model']??'').toString());
+    final price=TextEditingController(text:(existing?['cash_price']??'').toString());
+    final dp=TextEditingController(text:(existing?['down_payment']??0).toString());
+    final rate=TextEditingController(text:(existing?['monthly_flat_interest']??0).toString());
+    final stock=TextEditingController(text:(existing?['stock']??0).toString());
     XFile? photo;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialogState)=>AlertDialog(
-      title:const Text('Tambah HP'),
+      title:Text(existing==null?'Tambah HP':'Edit seluruh data produk'),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        OutlinedButton.icon(onPressed:() async { final picked=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:85); if(picked!=null)setDialogState(()=>photo=picked); },icon:const Icon(Icons.add_a_photo),label:Text(photo==null?'Pilih foto produk':'Foto dipilih: ${photo!.name}')),
-        if(photo!=null) Padding(padding:const EdgeInsets.only(bottom:10),child:ClipRRect(borderRadius:BorderRadius.circular(10),child:Image.file(File(photo!.path),height:130,fit:BoxFit.contain))),
+        OutlinedButton.icon(onPressed:() async {final picked=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:85);if(picked!=null)setDialogState(()=>photo=picked);},icon:const Icon(Icons.add_a_photo),label:Text(photo==null?'Pilih / ganti foto produk':'Foto dipilih: ${photo!.name}')),
+        if(photo!=null) Padding(padding:const EdgeInsets.only(bottom:10),child:ClipRRect(borderRadius:BorderRadius.circular(10),child:Image.file(File(photo!.path),height:130,fit:BoxFit.contain)))
+        else if((existing?['image_path']??'').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(bottom:10),child:Image.network(supabase.storage.from('product-images').getPublicUrl(existing!['image_path'].toString()),height:130,fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image))),
         field(brand,'Merek'),field(model,'Model'),field(price,'Harga tunai'),field(dp,'DP standar'),field(rate,'Bunga flat per bulan (%)'),field(stock,'Stok'),
       ])),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Simpan'))],
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(existing==null?'Simpan produk':'Simpan perubahan'))],
     )));
     if(ok==true) {
       try {
-        String? imagePath;
+        String? imagePath=existing?['image_path']?.toString();
         if(photo!=null) {
           final ext=photo!.name.toLowerCase().endsWith('.png')?'png':photo!.name.toLowerCase().endsWith('.webp')?'webp':'jpg';
           imagePath='${supabase.auth.currentUser!.id}/${DateTime.now().millisecondsSinceEpoch}.$ext';
           await supabase.storage.from('product-images').upload(imagePath,File(photo!.path),fileOptions:FileOptions(contentType:ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg'));
         }
-        await supabase.from('products').insert({'brand':brand.text.trim(),'model':model.text.trim(),'cash_price':double.parse(price.text),'down_payment':double.parse(dp.text),'monthly_flat_interest':double.parse(rate.text),'stock':int.parse(stock.text),'is_active':true,'image_path':imagePath});
-        if(mounted){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Produk berhasil ditambahkan.')));setState(()=>products=loadProducts());}
-      } catch(e) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Gagal menyimpan produk/foto. Periksa isian dan izin penyimpanan.'))); }
+        final data={'brand':brand.text.trim(),'model':model.text.trim(),'cash_price':double.parse(price.text),'down_payment':double.parse(dp.text),'monthly_flat_interest':double.parse(rate.text),'stock':int.parse(stock.text),'image_path':imagePath};
+        if(brand.text.trim().isEmpty||model.text.trim().isEmpty||price.text.trim().isEmpty) throw Exception('Lengkapi data produk');
+        if(existing==null) {data['is_active']=true;await supabase.from('products').insert(data);}
+        else {await supabase.from('products').update(data).eq('id',existing['id']);}
+        if(mounted){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(existing==null?'Produk berhasil ditambahkan.':'Seluruh data produk berhasil diperbarui.')));setState(()=>products=loadProducts());}
+      } catch(e) {if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Gagal menyimpan produk. Periksa semua isian dan izin database.')));}
     }
-    for(final c in [brand,model,price,dp,rate,stock]){c.dispose();}
+    for(final x in [brand,model,price,dp,rate,stock]){x.dispose();}
   }
   Widget field(TextEditingController c,String label)=>Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:c,keyboardType: (label=='Merek' || label=='Model') ? TextInputType.text : const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
   @override
@@ -763,7 +795,9 @@ class _AdminPageState extends State<AdminPage> {
         Expanded(child:ListView(padding:const EdgeInsets.symmetric(horizontal:12),children:rows.map((p)=>Card(child:ListTile(
           leading:(p['image_path']??'').toString().isEmpty?const CircleAvatar(child:Icon(Icons.phone_android)):ClipRRect(borderRadius:BorderRadius.circular(8),child:Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),width:64,height:64,fit:BoxFit.cover,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image))),
           title:Text((p['brand']??'').toString()+' '+(p['model']??'').toString()),
-          subtitle:Text(money(p['cash_price'])+' • Stok '+p['stock'].toString()),
+          subtitle:Text(money(p['cash_price'])+' • Stok '+p['stock'].toString()+' • Bunga '+p['monthly_flat_interest'].toString()+'%'),
+          trailing:IconButton(tooltip:'Edit seluruh data produk',icon:const Icon(Icons.edit),onPressed:()=>addProduct(p)),
+          onTap:()=>addProduct(p),
         ))).toList())),
       ]);
     }):tab==3 ? FutureBuilder<List<Map<String,dynamic>>>(future:downPayments,builder:(context,snap){
