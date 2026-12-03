@@ -41,11 +41,15 @@ class _AuthGateState extends State<AuthGate> {
   StreamSubscription<AuthState>? _authSubscription;
   bool _verificationPending = false;
   bool _emailVerified = false;
+  bool _recoveringPassword = false;
 
   @override
   void initState() {
     super.initState();
     _authSubscription = supabase.auth.onAuthStateChange.listen((state) async {
+      if (state.event == AuthChangeEvent.passwordRecovery) {
+        if(mounted) setState(()=>_recoveringPassword=true);
+      }
       if (_verificationPending && state.event == AuthChangeEvent.signedIn) {
         try { await supabase.auth.signOut(); } catch (_) {}
         if (mounted) setState(() => _emailVerified = true);
@@ -64,6 +68,10 @@ class _AuthGateState extends State<AuthGate> {
 
   Future<void> _handleAuthLink(Uri uri) async {
     if (uri.scheme != 'kreditku' || uri.host != 'auth-callback') return;
+    if(uri.queryParameters['type']=='recovery') {
+      if(mounted) setState(()=>_recoveringPassword=true);
+      return;
+    }
     _verificationPending = true;
     if (supabase.auth.currentSession != null) {
       try { await supabase.auth.signOut(); } catch (_) {}
@@ -81,9 +89,11 @@ class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) => StreamBuilder<AuthState>(
     stream: supabase.auth.onAuthStateChange,
-    builder: (context, snapshot) => supabase.auth.currentSession == null
-      ? LoginPage(successMessage: _emailVerified ? 'Email berhasil diverifikasi. Silakan login.' : null)
-      : const HomeRouter(),
+    builder: (context, snapshot) => _recoveringPassword && supabase.auth.currentSession != null
+      ? const ResetPasswordPage()
+      : supabase.auth.currentSession == null
+        ? LoginPage(successMessage: _emailVerified ? 'Email berhasil diverifikasi. Silakan login.' : null)
+        : const HomeRouter(),
   );
 }
 
@@ -101,6 +111,17 @@ class _LoginPageState extends State<LoginPage> {
   final referralCode = TextEditingController();
   bool busy = false, registering = false;
   String? error;
+  Future<void> forgotPassword() async {
+    final target=email.text.trim();
+    if(target.isEmpty){setState(()=>error='Masukkan email akun Anda terlebih dahulu.');return;}
+    setState(()=>busy=true);
+    try {
+      await supabase.auth.resetPasswordForEmail(target,redirectTo:emailVerificationRedirect);
+      if(mounted) setState(()=>error='Tautan untuk mengatur ulang kata sandi telah dikirim ke email Anda. Periksa kotak masuk dan folder spam.');
+    } on AuthException catch(e) { if(mounted)setState(()=>error=e.message); }
+    catch(_) { if(mounted)setState(()=>error='Permintaan reset kata sandi gagal. Periksa koneksi internet.'); }
+    if(mounted)setState(()=>busy=false);
+  }
   Future<void> login() async {
     setState(() { busy = true; error = null; });
     try {
@@ -161,6 +182,7 @@ class _LoginPageState extends State<LoginPage> {
       if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.red))),
       const SizedBox(height: 18),
       FilledButton(onPressed: busy ? null : (registering ? register : login), child: Text(busy ? 'Memproses...' : registering ? 'Buat akun pelanggan' : 'Masuk')),
+      if(!registering) Align(alignment:Alignment.centerRight,child:TextButton(onPressed:busy?null:forgotPassword,child:const Text('Lupa password?'))),
       TextButton(onPressed: busy ? null : () => setState(() { registering = !registering; error = null; }), child: Text(registering ? 'Sudah punya akun? Masuk' : 'Daftar sebagai pelanggan')),
       const SizedBox(height: 8),
       const Text('Harap pastikan isi seluruh data dengan benar.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
@@ -170,6 +192,33 @@ class _LoginPageState extends State<LoginPage> {
   );
   @override
   void dispose() { email.dispose(); password.dispose(); fullName.dispose(); phone.dispose(); referralCode.dispose(); super.dispose(); }
+}
+
+class ResetPasswordPage extends StatefulWidget {
+  const ResetPasswordPage({super.key});
+  @override State<ResetPasswordPage> createState()=>_ResetPasswordPageState();
+}
+class _ResetPasswordPageState extends State<ResetPasswordPage> {
+  final password=TextEditingController(),confirm=TextEditingController();
+  bool busy=false; String? message; bool success=false;
+  Future<void> save() async {
+    if(password.text.length<6){setState(()=>message='Kata sandi minimal 6 karakter.');return;}
+    if(password.text!=confirm.text){setState(()=>message='Konfirmasi kata sandi tidak sama.');return;}
+    setState(()=>busy=true);
+    try { await supabase.auth.updateUser(UserAttributes(password:password.text)); await supabase.auth.signOut(); if(mounted)setState(()=>{message='Kata sandi berhasil diubah. Silakan masuk kembali.',success=true}); }
+    on AuthException catch(e){if(mounted)setState(()=>message=e.message);}
+    catch(_){if(mounted)setState(()=>message='Kata sandi belum dapat diperbarui. Coba lagi.');}
+    if(mounted)setState(()=>busy=false);
+  }
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Buat kata sandi baru')),body:ListView(padding:const EdgeInsets.all(24),children:[
+    const Text('Masukkan kata sandi baru untuk akun KreditKu.'),const SizedBox(height:14),
+    TextField(controller:password,obscureText:true,decoration:const InputDecoration(labelText:'Kata sandi baru',border:OutlineInputBorder())),const SizedBox(height:12),
+    TextField(controller:confirm,obscureText:true,decoration:const InputDecoration(labelText:'Ulangi kata sandi baru',border:OutlineInputBorder())),const SizedBox(height:14),
+    if(message!=null)Text(message!,style:TextStyle(color:success?Colors.green:Colors.red)),
+    const SizedBox(height:12),FilledButton(onPressed:busy||success?null:save,child:Text(busy?'Menyimpan...':success?'Berhasil':'Simpan kata sandi')),
+    if(success)TextButton(onPressed:()=>Navigator.of(context).popUntil((r)=>r.isFirst),child:const Text('Kembali ke halaman masuk')),
+  ]));
+  @override void dispose(){password.dispose();confirm.dispose();super.dispose();}
 }
 
 class HomeRouter extends StatefulWidget {
@@ -185,6 +234,9 @@ class _HomeRouterState extends State<HomeRouter> {
   Future<void> loadRole() async {
     try {
       final user = supabase.auth.currentUser!;
+      final suspended = await supabase.from('account_suspensions').select('user_id').eq('user_id',user.id).maybeSingle();
+      if (!mounted) return;
+      if(suspended!=null){setState(()=>role='suspended');return;}
       final row = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
       if (!mounted) return;
       setState(() => role = row?['role']?.toString() ?? 'customer');
@@ -193,6 +245,7 @@ class _HomeRouterState extends State<HomeRouter> {
   @override
   Widget build(BuildContext context) {
     if (role == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if(role=='suspended') return Scaffold(body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.lock_outline,size:54,color:Colors.red),const SizedBox(height:12),const Text('Akun dinonaktifkan oleh Admin KreditKu.',textAlign:TextAlign.center,style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),const SizedBox(height:8),const Text('Silakan hubungi Admin melalui layanan resmi KreditKu jika Anda merasa ini adalah kekeliruan.'),const SizedBox(height:16),FilledButton(onPressed:()=>supabase.auth.signOut(),child:const Text('Keluar'))]))));
     return role == 'admin' ? AdminPage(warning: failure) : CustomerPage(warning: failure);
   }
 }
@@ -585,7 +638,7 @@ class _ApplyPageState extends State<ApplyPage> {
   late final TextEditingController dp;
   final note = TextEditingController();
   XFile? ktpImage, familyCardImage, salarySlipImage;
-  final address = TextEditingController(), occupation = TextEditingController(), salary = TextEditingController(), emergencyName = TextEditingController(), emergencyPhone = TextEditingController();
+  final address = TextEditingController(), domicileRtRw=TextEditingController(), domicileKelurahan=TextEditingController(), domicileKecamatan=TextEditingController(), domicileCity=TextEditingController(), domicilePostal=TextEditingController(), occupation = TextEditingController(), salary = TextEditingController(), emergencyName = TextEditingController(), emergencyPhone = TextEditingController();
   final shipStreet=TextEditingController(), shipHouse=TextEditingController(), shipRtRw=TextEditingController(), shipKelurahan=TextEditingController(), shipKecamatan=TextEditingController(), shipCity=TextEditingController(), shipPostal=TextEditingController();
   int tenor = 12;
   String shippingMethod = 'JNE (Reguler)';
@@ -605,7 +658,7 @@ class _ApplyPageState extends State<ApplyPage> {
     if (!agreedTerms) { setState(() => error = 'Centang persetujuan syarat dan ketentuan terlebih dahulu.'); return; }
     if (down < 0 || down > cash) { setState(() => error = 'DP tidak valid.'); return; }
     if (ktpImage == null || familyCardImage == null || salarySlipImage == null) { setState(() => error = 'Foto KTP, Kartu Keluarga, dan slip gaji wajib diunggah.'); return; }
-    if ([address.text,occupation.text,salary.text,emergencyName.text,emergencyPhone.text,shipStreet.text,shipHouse.text,shipRtRw.text,shipKelurahan.text,shipKecamatan.text,shipCity.text,shipPostal.text].any((v)=>v.trim().isEmpty)) { setState(() => error = 'Lengkapi alamat domisili, pekerjaan, gaji, kontak darurat, dan seluruh alamat pengiriman.'); return; }
+    if ([address.text,domicileRtRw.text,domicileKelurahan.text,domicileKecamatan.text,domicileCity.text,domicilePostal.text,occupation.text,salary.text,emergencyName.text,emergencyPhone.text,shipStreet.text,shipHouse.text,shipRtRw.text,shipKelurahan.text,shipKecamatan.text,shipCity.text,shipPostal.text].any((v)=>v.trim().isEmpty)) { setState(() => error = 'Lengkapi alamat domisili, pekerjaan, gaji, kontak darurat, dan seluruh alamat pengiriman.'); return; }
     if ((double.tryParse(salary.text.replaceAll('.','').replaceAll(',','')) ?? 0) <= 0) { setState(() => error = 'Nominal gaji harus lebih dari 0.'); return; }
     setState(() { busy = true; error = null; });
     try {
@@ -620,7 +673,7 @@ class _ApplyPageState extends State<ApplyPage> {
         'tenor_months': tenor,
         'proposed_down_payment': down,
         'customer_note': note.text.trim(),
-        'residential_address': address.text.trim(), 'occupation': occupation.text.trim(),
+        'residential_address': '${address.text.trim()}, RT/RW ${domicileRtRw.text.trim()}, Kel. ${domicileKelurahan.text.trim()}, Kec. ${domicileKecamatan.text.trim()}, ${domicileCity.text.trim()}, Kode Pos ${domicilePostal.text.trim()}', 'occupation': occupation.text.trim(),
         'monthly_salary': double.parse(salary.text.replaceAll('.','').replaceAll(',','')),
         'emergency_contact_name': emergencyName.text.trim(), 'emergency_contact_phone': emergencyPhone.text.trim(),
         'shipping_street':shipStreet.text.trim(),'shipping_house_number':shipHouse.text.trim(),'shipping_rt_rw':shipRtRw.text.trim(),
@@ -649,7 +702,15 @@ class _ApplyPageState extends State<ApplyPage> {
     OutlinedButton.icon(onPressed:busy?null:() async {final p=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:85);if(p!=null&&mounted)setState(()=>familyCardImage=p);},icon:const Icon(Icons.family_restroom),label:Text(familyCardImage==null?'Pilih foto Kartu Keluarga (wajib)':'KK dipilih: '+familyCardImage!.name)),
     OutlinedButton.icon(onPressed:busy?null:() async {final p=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:85);if(p!=null&&mounted)setState(()=>salarySlipImage=p);},icon:const Icon(Icons.receipt_long),label:Text(salarySlipImage==null?'Pilih foto slip gaji (wajib)':'Slip gaji dipilih: '+salarySlipImage!.name)),
     const SizedBox(height:12),
-    TextField(controller:address,maxLines:3,decoration:const InputDecoration(labelText:'Alamat domisili',border:OutlineInputBorder())),const SizedBox(height:10),
+    const Text('Alamat domisili',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    TextField(controller:address,maxLines:2,decoration:const InputDecoration(labelText:'Nama jalan, nomor rumah, atau patokan',border:OutlineInputBorder())),const SizedBox(height:9),
+    TextField(controller:domicileRtRw,decoration:const InputDecoration(labelText:'RT/RW',border:OutlineInputBorder())),const SizedBox(height:9),
+    TextField(controller:domicileKelurahan,decoration:const InputDecoration(labelText:'Kelurahan',border:OutlineInputBorder())),const SizedBox(height:9),
+    TextField(controller:domicileKecamatan,decoration:const InputDecoration(labelText:'Kecamatan',border:OutlineInputBorder())),const SizedBox(height:9),
+    TextField(controller:domicileCity,decoration:const InputDecoration(labelText:'Kota/Kabupaten',border:OutlineInputBorder())),const SizedBox(height:9),
+    TextField(controller:domicilePostal,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Kode Pos',border:OutlineInputBorder())),const SizedBox(height:10),
+    TextField(controller:occupation,decoration:const InputDecoration(labelText:'Pekerjaan',border:OutlineInputBorder())),const SizedBox(height:10),
+    TextField(controller:salary,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nominal gaji per bulan (Rp)',border:OutlineInputBorder())),const SizedBox(height:10),
     const Divider(height:28),const Text('Alamat lengkap pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     TextField(controller:shipStreet,decoration:const InputDecoration(labelText:'Nama jalan',border:OutlineInputBorder())),const SizedBox(height:9),
     TextField(controller:shipHouse,decoration:const InputDecoration(labelText:'No rumah',border:OutlineInputBorder())),const SizedBox(height:9),
@@ -659,9 +720,9 @@ class _ApplyPageState extends State<ApplyPage> {
     TextField(controller:shipCity,decoration:const InputDecoration(labelText:'Kota/Kabupaten',border:OutlineInputBorder())),const SizedBox(height:9),
     TextField(controller:shipPostal,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Kode Pos',border:OutlineInputBorder())),const SizedBox(height:10),
     DropdownButtonFormField<String>(value:shippingMethod,decoration:const InputDecoration(labelText:'Metode pengiriman',border:OutlineInputBorder()),items:shippingMethods.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:busy?null:(v)=>setState(()=>shippingMethod=v??shippingMethod)),
+    const SizedBox(height:6),
+    const Row(children:[Icon(Icons.local_shipping_outlined,color:Colors.green,size:18),SizedBox(width:6),Expanded(child:Text('Pengiriman ini Gratis Ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold)))]),
     const SizedBox(height:10),
-    TextField(controller:occupation,decoration:const InputDecoration(labelText:'Pekerjaan',border:OutlineInputBorder())),const SizedBox(height:10),
-    TextField(controller:salary,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nominal gaji per bulan (Rp)',border:OutlineInputBorder())),const SizedBox(height:10),
     const Text('Kontak darurat',style:TextStyle(fontWeight:FontWeight.bold)),
     TextField(controller:emergencyName,decoration:const InputDecoration(labelText:'Nama saudara',border:OutlineInputBorder())),const SizedBox(height:10),
     TextField(controller:emergencyPhone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'Nomor saudara',border:OutlineInputBorder())),
@@ -686,7 +747,7 @@ class _ApplyPageState extends State<ApplyPage> {
     FilledButton(onPressed: busy ? null : send, child: Text(busy ? 'Mengirim...' : 'Kirim pengajuan')),
   ]));
   @override
-  void dispose() { dp.dispose(); note.dispose(); address.dispose(); occupation.dispose(); salary.dispose(); emergencyName.dispose(); emergencyPhone.dispose(); for(final c in [shipStreet,shipHouse,shipRtRw,shipKelurahan,shipKecamatan,shipCity,shipPostal]){c.dispose();} super.dispose(); }
+  void dispose() { dp.dispose(); note.dispose(); address.dispose(); domicileRtRw.dispose(); domicileKelurahan.dispose(); domicileKecamatan.dispose(); domicileCity.dispose(); domicilePostal.dispose(); occupation.dispose(); salary.dispose(); emergencyName.dispose(); emergencyPhone.dispose(); for(final c in [shipStreet,shipHouse,shipRtRw,shipKelurahan,shipKecamatan,shipCity,shipPostal]){c.dispose();} super.dispose(); }
 }
 
 
@@ -1338,7 +1399,7 @@ class _PromoBannerState extends State<PromoBanner> {
     SizedBox(height:184,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
       _slide(eyebrow:'KreditKu by Amartha',title:'Semua lebih mudah dan lebih aman',detail:'Informasi jelas, proses terarah, dan data pengajuan ditinjau oleh tim KreditKu.',icon:Icons.shield_moon,marks:['Data ditinjau','Informasi transparan']),
       _slide(eyebrow:'Belanja lebih tenang',title:'Toko terverifikasi dan terpercaya',detail:'Pilih handphone dari katalog KreditKu dan periksa rincian harga serta cicilan sebelum mengajukan.',icon:Icons.verified,marks:['Katalog HP','Layanan Customer']),
-      _slide(eyebrow:'Pembayaran praktis',title:'Berbagai metode pembayaran',detail:'Pilih metode pembayaran yang tersedia di aplikasi sesuai instruksi Admin.',icon:Icons.account_balance,marks:['BCA','BRI','BNI','Mandiri','QRIS']),
+      _slide(eyebrow:'Pembayaran praktis',title:'Berbagai macam metode pembayaran',detail:'Pilihan berbagai macam metode pembayaran yang mudah, cepat, dan aman.',icon:Icons.account_balance,marks:['Mudah','Cepat','Aman']),
       _slide(eyebrow:'Pengiriman pilihan',title:'Dan berbagai metode pengiriman',detail:'Pilih kurir yang tersedia dan pantau perkembangan status pengiriman melalui aplikasi.',icon:Icons.local_shipping,marks:['JNE','J&T','Lion Parcel']),
       _slide(eyebrow:'KreditKu by Amartha',title:'Punya HP impian sekarang lebih mudah',detail:'Proses mudah dan cicilan terjangkau. Pilih handphone dan ajukan cicilan langsung melalui KreditKu.',icon:Icons.phone_android,marks:['Proses mudah','Cicilan terjangkau']),
     ])),
