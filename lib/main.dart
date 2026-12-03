@@ -129,6 +129,7 @@ class CustomerPage extends StatefulWidget {
 }
 class _CustomerPageState extends State<CustomerPage> {
   late Future<List<Map<String,dynamic>>> products;
+  int tab = 0;
   @override
   void initState() { super.initState(); products = loadProducts(); }
   Future<List<Map<String,dynamic>>> loadProducts() async =>
@@ -137,7 +138,7 @@ class _CustomerPageState extends State<CustomerPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('KreditKu - Pelanggan'), actions: [IconButton(onPressed: () => supabase.auth.signOut(), icon: const Icon(Icons.logout))]),
-    body: FutureBuilder<List<Map<String,dynamic>>>(future: products, builder: (context, snap) {
+    body: tab == 0 ? FutureBuilder<List<Map<String,dynamic>>>(future: products, builder: (context, snap) {
       if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
       if (snap.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const Text('Katalog belum dapat dimuat.'), TextButton(onPressed: refresh, child: const Text('Coba lagi'))]));
       final rows = snap.data ?? [];
@@ -153,8 +154,48 @@ class _CustomerPageState extends State<CustomerPage> {
           FilledButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ApplyPage(product: p))).then((_) => refresh()), child: const Text('Simulasi & ajukan cicilan')),
         ])))),
       ]));
-    }),
+    }) : const CustomerHistory(),
+    bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [
+      NavigationDestination(icon: Icon(Icons.phone_iphone), label: 'Pilih HP'),
+      NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Pengajuan & cicilan'),
+    ]),
   );
+}
+
+class CustomerHistory extends StatelessWidget {
+  const CustomerHistory({super.key});
+  Future<List<Map<String,dynamic>>> applications() async => List<Map<String,dynamic>>.from(await supabase.from('credit_applications').select('*, products(brand,model)').order('created_at', ascending: false));
+  Future<List<Map<String,dynamic>>> contracts() async => List<Map<String,dynamic>>.from(await supabase.from('credit_contracts').select('*, products(brand,model), installments(*)').order('approved_at', ascending: false));
+  @override
+  Widget build(BuildContext context) => DefaultTabController(length: 2, child: Column(children: [
+    const TabBar(tabs: [Tab(text:'Pengajuan'), Tab(text:'Cicilan')]),
+    Expanded(child: TabBarView(children: [
+      FutureBuilder<List<Map<String,dynamic>>>(future: applications(), builder:(context,snap) {
+        if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+        if(snap.hasError)return const Center(child:Text('Riwayat pengajuan belum dapat dimuat.'));
+        final rows=snap.data??[];
+        if(rows.isEmpty)return const Center(child:Text('Belum ada pengajuan.'));
+        return ListView(padding:const EdgeInsets.all(12),children:rows.map((r)=>Card(child:ListTile(
+          title:Text((r['products']?['brand']??'').toString()+' '+(r['products']?['model']??'').toString()),
+          subtitle:Text('DP '+money(r['proposed_down_payment'])+' • '+r['tenor_months'].toString()+' bulan'),
+          trailing:Text(r['status'].toString()),
+        ))).toList());
+      }),
+      FutureBuilder<List<Map<String,dynamic>>>(future: contracts(), builder:(context,snap) {
+        if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+        if(snap.hasError)return const Center(child:Text('Data cicilan belum dapat dimuat.'));
+        final rows=snap.data??[];
+        if(rows.isEmpty)return const Center(child:Text('Belum ada kontrak cicilan disetujui.'));
+        return ListView(padding:const EdgeInsets.all(12),children:rows.map((c) {
+          final installments=List<Map<String,dynamic>>.from(c['installments']??[])..sort((x,y)=>(x['installment_number'] as int).compareTo(y['installment_number'] as int));
+          return Card(child:ExpansionTile(title:Text((c['products']?['brand']??'').toString()+' '+(c['products']?['model']??'').toString()),subtitle:Text(money(c['monthly_installment'])+' per bulan'),children:[
+            ListTile(title:Text('Total: '+money(c['total_payable'])),subtitle:Text('DP: '+money(c['down_payment'])+' • Tenor '+c['tenor_months'].toString()+' bulan')),
+            ...installments.map((i)=>ListTile(dense:true,title:Text('Cicilan '+i['installment_number'].toString()+' • Jatuh tempo '+i['due_date'].toString()),subtitle:Text('Tagihan '+money(i['amount_due'])+' • Dibayar '+money(i['amount_paid'])))),
+          ]));
+        }).toList());
+      }),
+    ])),
+  ]));
 }
 
 class ApplyPage extends StatefulWidget {
