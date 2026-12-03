@@ -766,7 +766,7 @@ class _AdminPageState extends State<AdminPage> {
     final stock=TextEditingController(text:(existing?['stock']??0).toString());
     final description=TextEditingController(text:(existing?['description']??'').toString());
     final tenors=TextEditingController(text:((existing?['available_tenors'] as List?)??[3,6,9,12,18,24]).join(','));
-    bool active=existing?['is_active']!=false:true;
+    bool active = existing == null ? true : existing['is_active'] != false;
     XFile? photo;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialogState)=>AlertDialog(
       title:Text(existing==null?'Tambah HP':'Edit seluruh data produk'),
