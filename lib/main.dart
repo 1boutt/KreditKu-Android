@@ -223,7 +223,7 @@ class _LoginPageState extends State<LoginPage> {
       const Text('Harap pastikan isi seluruh data dengan benar.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
       const SizedBox(height: 22),
       const Text('PT KREDITKU INDO DIGITAL', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 0.7, color: Color(0xFF145DA0))),
-    ]))))))),
+    ])))))),
       ]),
     ),
   );
