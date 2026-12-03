@@ -149,7 +149,7 @@ class _CustomerPageState extends State<CustomerPage> {
   late Future<List<Map<String,dynamic>>> products;
   int tab = 0;
   String selectedBrand='SEMUA';
-  static const brands=['SEMUA','IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO'];
+  static const brands=['SEMUA','IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO','HUAWEI','INFINIX','HONOR','TECNO','REALME','MOTOROLA','IQOO','ASUS','ZTE'];
   RealtimeChannel? notificationChannel;
   @override
   void initState() {
@@ -949,7 +949,7 @@ class _AdminPageState extends State<AdminPage> {
   Future<void> addProduct([Map<String,dynamic>? existing]) async {
     final brand=TextEditingController(text:(existing?['brand']??'SAMSUNG').toString().toUpperCase());
     final model=TextEditingController(text:(existing?['model']??'').toString());
-    final brandOptions=['IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO'];
+    final brandOptions=['IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO','HUAWEI','INFINIX','HONOR','TECNO','REALME','MOTOROLA','IQOO','ASUS','ZTE'];
     if(!brandOptions.contains(brand.text))brandOptions.add(brand.text);
     final price=TextEditingController(text:(existing?['cash_price']??'').toString());
     final dp=TextEditingController(text:(existing?['down_payment']??0).toString());
@@ -1019,7 +1019,7 @@ class _AdminPageState extends State<AdminPage> {
       final rows=snap.data??[];
       final filteredProducts=selectedAdminBrand=='SEMUA'?rows:rows.where((p)=>(p['brand']??'').toString().toUpperCase()==selectedAdminBrand).toList();
       return Column(children:[
-        Padding(padding:const EdgeInsets.all(12),child:Column(children:[Row(children:[const Expanded(child:Text('Katalog HP',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),FilledButton.icon(onPressed:addProduct,icon:const Icon(Icons.add),label:const Text('Tambah'))]),const SizedBox(height:8),DropdownButtonFormField<String>(value:selectedAdminBrand,decoration:const InputDecoration(labelText:'Filter kategori',border:OutlineInputBorder()),items:['SEMUA','IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO'].map((v)=>DropdownMenuItem(value:v,child:Text(v=='SEMUA'?'Semua merek':v))).toList(),onChanged:(v)=>setState(()=>selectedAdminBrand=v??'SEMUA'))])),
+        Padding(padding:const EdgeInsets.all(12),child:Column(children:[Row(children:[const Expanded(child:Text('Katalog HP',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),FilledButton.icon(onPressed:addProduct,icon:const Icon(Icons.add),label:const Text('Tambah'))]),const SizedBox(height:8),DropdownButtonFormField<String>(value:selectedAdminBrand,decoration:const InputDecoration(labelText:'Filter kategori',border:OutlineInputBorder()),items:['SEMUA','IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO','HUAWEI','INFINIX','HONOR','TECNO','REALME','MOTOROLA','IQOO','ASUS','ZTE'].map((v)=>DropdownMenuItem(value:v,child:Text(v=='SEMUA'?'Semua merek':v))).toList(),onChanged:(v)=>setState(()=>selectedAdminBrand=v??'SEMUA'))])),
         Expanded(child:ListView(padding:const EdgeInsets.symmetric(horizontal:12),children:filteredProducts.map((p)=>Card(child:ListTile(
           leading:(p['image_path']??'').toString().isEmpty?const CircleAvatar(child:Icon(Icons.phone_android)):ClipRRect(borderRadius:BorderRadius.circular(8),child:Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),width:64,height:64,fit:BoxFit.cover,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image))),
           title:Text((p['brand']??'').toString()+' '+(p['model']??'').toString()),
