@@ -350,7 +350,7 @@ class _AdminPageState extends State<AdminPage> {
       }
     } catch (_) {
       if (createdContractId != null) {
-        try { await supabase.from('credit_contracts').delete().eq('id', createdContractId!); } catch (_) {}
+        try { await supabase.from('credit_contracts').delete().eq('id', createdContractId); } catch (_) {}
       }
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Persetujuan gagal. Kontrak sementara dibatalkan; periksa izin tabel kontrak dan cicilan.')));
     }
