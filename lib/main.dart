@@ -368,20 +368,9 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         final data=snap.data??{};
         final contracts=List<Map<String,dynamic>>.from(data['contracts']??[]);
         final payments=List<Map<String,dynamic>>.from(data['payments']??[]);
-        if(contracts.isEmpty&&payments.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Belum ada jadwal cicilan atau konfirmasi pembayaran DP.',textAlign:TextAlign.center)));
+        if(contracts.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Jadwal cicilan akan tampil setelah pengajuan disetujui dan pembayaran DP diverifikasi Admin.',textAlign:TextAlign.center)));
         return RefreshIndicator(onRefresh:() async {setState(()=>apps=applications());},child:ListView(padding:const EdgeInsets.all(12),children:[
-          if(payments.isNotEmpty) ...[
-            const Padding(padding:EdgeInsets.all(4),child:Text('Status pembayaran DP',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
-            ...payments.map((p){
-              final status=p['status']=='verified'?'DP terverifikasi':p['status']=='rejected'?'Pembayaran perlu diperiksa kembali':'Menunggu verifikasi Admin';
-              final date=DateTime.tryParse((p['created_at']??'').toString());
-              return Card(child:ListTile(
-                leading:Icon(p['status']=='verified'?Icons.check_circle:p['status']=='rejected'?Icons.error_outline:Icons.hourglass_top,color:p['status']=='verified'?Colors.green:null),
-                title:const Text('Konfirmasi pembayaran DP'),
-                subtitle:Text('Nomor pengajuan: '+(p['application_id']??'-').toString()+'\nMetode: '+(p['payment_method']??'-').toString()+'\nTanggal: '+(date==null?'-':DateFormat('dd-MM-yyyy HH:mm').format(date))+'\n'+status),
-              ));
-            }),
-          ],
+          const Padding(padding:EdgeInsets.all(4),child:Text('Cicilan aktif (DP telah diverifikasi)',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
           if(contracts.isNotEmpty) ...[
             const Padding(padding:EdgeInsets.fromLTRB(4,12,4,8),child:Text('Jadwal cicilan',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
             ...contracts.map((c) {
