@@ -303,16 +303,19 @@ class _CustomerPageState extends State<CustomerPage> {
   bool customerProductsGridView=false;
   static const brands=['SEMUA','IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO','HUAWEI','INFINIX','HONOR','TECNO','REALME','MOTOROLA','IQOO','ASUS','ZTE'];
   RealtimeChannel? notificationChannel;
+  RealtimeChannel? applicationChannel;
   @override void initState(){
     super.initState();
     products=loadProducts(); verification=loadVerification(); hasOpenCredit=loadOpenCredit(); hasApprovedProductApplication=loadApprovedProductApplication(); approvedApplication=loadActiveApprovedApplication();
     final uid=supabase.auth.currentUser!.id;
+    applicationChannel=supabase.channel('customer-applications-live-$uid')
+      .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'credit_applications',filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'customer_id',value:uid),callback:(_){if(!mounted)return;setState(()=>{hasOpenCredit=loadOpenCredit();hasApprovedProductApplication=loadApprovedProductApplication();approvedApplication=loadActiveApprovedApplication();});}).subscribe();
     notificationChannel=supabase.channel('customer-floating-notifications-$uid')
       .onPostgresChanges(event:PostgresChangeEvent.insert,schema:'public',table:'customer_notifications',
         filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'customer_id',value:uid),
         callback:(payload){if(!mounted)return;final row=payload.newRecord;ScaffoldMessenger.of(context).showSnackBar(SnackBar(behavior:SnackBarBehavior.floating,duration:const Duration(seconds:5),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text((row['title']??'Notifikasi KreditKu').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),Text((row['message']??'Ada pembaruan untuk akun Anda.').toString())]),action:SnackBarAction(label:'Buka',onPressed:()=>setState(()=>tab=4))));}).subscribe();
   }
-  @override void dispose(){final ch=notificationChannel;if(ch!=null)supabase.removeChannel(ch);super.dispose();}
+  @override void dispose(){final ch=notificationChannel;if(ch!=null)supabase.removeChannel(ch);final ac=applicationChannel;if(ac!=null)supabase.removeChannel(ac);super.dispose();}
   Future<List<Map<String,dynamic>>> loadProducts() async=>List<Map<String,dynamic>>.from(await supabase.from('products').select().eq('is_active',true).gt('stock',0).order('brand'));
   Future<Map<String,dynamic>?> loadVerification() async=>await supabase.from('customer_verifications').select().eq('customer_id',supabase.auth.currentUser!.id).maybeSingle();
   Future<bool> loadApprovedProductApplication() async {
