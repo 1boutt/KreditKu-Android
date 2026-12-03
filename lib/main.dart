@@ -187,7 +187,7 @@ class _LoginPageState extends State<LoginPage> {
       const SizedBox(height: 8),
       const Text('Harap pastikan isi seluruh data dengan benar.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
       const SizedBox(height: 22),
-      const Text('KREDITKU BY AMARTHA', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1.2, color: Color(0xFF145DA0))),
+      const Text('PT KREDITKU INDO DIGITAL', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 0.7, color: Color(0xFF145DA0))),
     ]))))),
   );
   @override
@@ -634,6 +634,10 @@ class _CustomerProfileState extends State<CustomerProfile> {
       ]))),
       const SizedBox(height:12),
       Card(child:ListTile(leading:const Icon(Icons.support_agent,color:Color(0xFF145DA0)),title:const Text('Live Chat Admin KreditKu'),subtitle:const Text('Chat langsung dengan Admin melalui aplikasi.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))))),
+      const SizedBox(height:22),
+      const Padding(padding:EdgeInsets.symmetric(vertical:18),child:Column(children:[
+        Text('PT KREDITKU INDO DIGITAL',textAlign:TextAlign.center,style:TextStyle(fontSize:17,fontWeight:FontWeight.w900,letterSpacing:0.5,color:Color(0xFF145DA0))),
+      ])),
     ]);
   });
 }
@@ -785,32 +789,41 @@ class CustomerPaymentMethods extends StatefulWidget {
   @override State<CustomerPaymentMethods> createState()=>_CustomerPaymentMethodsState();
 }
 class _CustomerPaymentMethodsState extends State<CustomerPaymentMethods> {
-  Future<List<Map<String,dynamic>>> load() async =>
-    List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select().eq('is_active', true).order('created_at'));
-  @override
-  Widget build(BuildContext context) => FutureBuilder<List<Map<String,dynamic>>>(
-    future: load(),
-    builder: (context, snap) {
-      if (snap.connectionState != ConnectionState.done) return const Center(child:CircularProgressIndicator());
-      if (snap.hasError) return const Center(child:Text('Metode pembayaran belum dapat dimuat. Coba lagi nanti.'));
-      final rows = snap.data ?? [];
-      if (rows.isEmpty) return const Center(child:Text('Belum ada metode pembayaran aktif. Silakan hubungi Admin.'));
-      return RefreshIndicator(onRefresh:() async {setState((){});},child:ListView(padding:const EdgeInsets.all(16),children:[
-        const Text('Metode pembayaran',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
-        const Text('Gunakan informasi pembayaran resmi berikut. Simpan bukti pembayaran Anda.'),
-        const SizedBox(height:12),
-        ...rows.map((m)=>Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          if((m['logo_path']??'').toString().isNotEmpty)Image.network(supabase.storage.from('product-images').getPublicUrl(m['logo_path'].toString()),height:54,fit:BoxFit.contain,alignment:Alignment.centerLeft,errorBuilder:(c,e,s)=>const Icon(Icons.account_balance,size:38)),
-          Text((m['name']??'').toString(),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-          if ((m['account_name']??'').toString().isNotEmpty) Text('Atas nama: '+m['account_name'].toString()),
-          if ((m['account_number']??'').toString().isNotEmpty) SelectableText('Nomor / ID: '+m['account_number'].toString()),
-          if((m['qr_image_path']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:10),child:Image.network(supabase.storage.from('product-images').getPublicUrl(m['qr_image_path'].toString()),height:220,fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Text('Kode QR tidak dapat ditampilkan.'))),
-          if ((m['instructions']??'').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(top:8),child:Text(m['instructions'].toString())),
-        ])))),
-      ]));
+  final PageController controller=PageController();
+  Timer? timer;
+  int page=0;
+  static const slides=[
+    {'title':'Berbagai pilihan pembayaran','detail':'Kenali metode pembayaran digital dan perbankan yang umum digunakan di Indonesia.','url':'https://instapay.id/header-section1_mobile.png'},
+    {'title':'Transfer bank dan Virtual Account','detail':'Pembayaran melalui bank-bank besar di Indonesia.','url':'https://cdnpro.eraspace.com/media/wysiwyg/footer/payment-footer-maret-2025.png'},
+    {'title':'QRIS dan dompet digital','detail':'Pilihan pembayaran praktis melalui QRIS dan dompet digital.','url':'https://sibagi.com/_next/static/media/dashboard-metode-pembayaran.edb0848d.png'},
+    {'title':'Kartu dan kanal pembayaran lainnya','detail':'Kenali pilihan kartu, e-wallet, dan kanal pembayaran ritel.','url':'https://bisnis.flip.id/hs-fs/hubfs/B2B%20Custom%20Landing%20Page%20-%20AP%20Operation%20Mode-02-1.png?height=600&name=B2B+Custom+Landing+Page+-+AP+Operation+Mode-02-1.png&width=867'},
+  ];
+  @override void initState(){
+    super.initState();
+    timer=Timer.periodic(const Duration(seconds:5),(_){
+      if(!mounted||!controller.hasClients)return;
+      page=(page+1)%slides.length;
+      controller.animateToPage(page,duration:const Duration(milliseconds:450),curve:Curves.easeInOut);
     });
+  }
+  @override void dispose(){timer?.cancel();controller.dispose();super.dispose();}
+  @override Widget build(BuildContext context)=>Column(children:[
+    const Padding(padding:EdgeInsets.fromLTRB(16,18,16,10),child:Column(children:[
+      Text('Metode pembayaran di Indonesia',textAlign:TextAlign.center,style:TextStyle(fontSize:21,fontWeight:FontWeight.bold)),
+      SizedBox(height:5),
+      Text('Geser atau tunggu slide berganti untuk melihat berbagai pilihan pembayaran.',textAlign:TextAlign.center,style:TextStyle(color:Colors.black54)),
+    ])),
+    Expanded(child:PageView.builder(controller:controller,itemCount:slides.length,onPageChanged:(v)=>setState(()=>page=v),itemBuilder:(context,index){
+      final item=slides[index];
+      return Padding(padding:const EdgeInsets.fromLTRB(14,8,14,16),child:Card(clipBehavior:Clip.antiAlias,elevation:2,child:Column(children:[
+        Container(width:double.infinity,padding:const EdgeInsets.all(15),color:const Color(0xFF145DA0),child:Text(item['title']!,textAlign:TextAlign.center,style:const TextStyle(color:Colors.white,fontSize:18,fontWeight:FontWeight.bold))),
+        Expanded(child:Padding(padding:const EdgeInsets.all(12),child:Center(child:Image.network(item['url']!,fit:BoxFit.contain,width:double.infinity,loadingBuilder:(c,w,p)=>p==null?w:const Center(child:CircularProgressIndicator()),errorBuilder:(c,e,st)=>const Column(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.image_not_supported_outlined,size:48),Text('Gambar belum dapat dimuat. Periksa koneksi internet.')]))))),
+        Padding(padding:const EdgeInsets.fromLTRB(16,4,16,16),child:Text(item['detail']!,textAlign:TextAlign.center,style:const TextStyle(fontSize:13,color:Colors.black87))),
+      ])));
+    })),
+    Padding(padding:const EdgeInsets.only(bottom:14),child:Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(slides.length,(i)=>AnimatedContainer(duration:const Duration(milliseconds:200),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?20:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8)))))),
+  ]);
 }
-
 
 
 class AdminAccountsPage extends StatefulWidget {
