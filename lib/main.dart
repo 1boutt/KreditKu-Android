@@ -282,13 +282,14 @@ class _CustomerPageState extends State<CustomerPage> {
   late Future<List<Map<String,dynamic>>> products;
   late Future<Map<String,dynamic>?> verification;
   late Future<bool> hasOpenCredit;
+  late Future<bool> hasApprovedProductApplication;
   String selectedBrand='SEMUA';
   bool customerProductsGridView=false;
   static const brands=['SEMUA','IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO','HUAWEI','INFINIX','HONOR','TECNO','REALME','MOTOROLA','IQOO','ASUS','ZTE'];
   RealtimeChannel? notificationChannel;
   @override void initState(){
     super.initState();
-    products=loadProducts(); verification=loadVerification(); hasOpenCredit=loadOpenCredit();
+    products=loadProducts(); verification=loadVerification(); hasOpenCredit=loadOpenCredit(); hasApprovedProductApplication=loadApprovedProductApplication();
     final uid=supabase.auth.currentUser!.id;
     notificationChannel=supabase.channel('customer-floating-notifications-$uid')
       .onPostgresChanges(event:PostgresChangeEvent.insert,schema:'public',table:'customer_notifications',
@@ -298,6 +299,10 @@ class _CustomerPageState extends State<CustomerPage> {
   @override void dispose(){final ch=notificationChannel;if(ch!=null)supabase.removeChannel(ch);super.dispose();}
   Future<List<Map<String,dynamic>>> loadProducts() async=>List<Map<String,dynamic>>.from(await supabase.from('products').select().eq('is_active',true).gt('stock',0).order('brand'));
   Future<Map<String,dynamic>?> loadVerification() async=>await supabase.from('customer_verifications').select().eq('customer_id',supabase.auth.currentUser!.id).maybeSingle();
+  Future<bool> loadApprovedProductApplication() async {
+    final rows=await supabase.from('credit_applications').select('id').eq('customer_id',supabase.auth.currentUser!.id).eq('status','approved').limit(1);
+    return (rows as List).isNotEmpty;
+  }
   Future<bool> loadOpenCredit() async {
     final uid=supabase.auth.currentUser!.id;
     final pending=await supabase.from('credit_applications').select('id').eq('customer_id',uid).inFilter('status',['submitted','reviewing']).limit(1);
@@ -309,18 +314,20 @@ class _CustomerPageState extends State<CustomerPage> {
     }
     return false;
   }
-  Future<void> refresh() async{setState((){products=loadProducts();verification=loadVerification();});await Future.wait([products,verification]);}
+  Future<void> refresh() async{setState((){products=loadProducts();verification=loadVerification();hasOpenCredit=loadOpenCredit();hasApprovedProductApplication=loadApprovedProductApplication();});await Future.wait([products,verification,hasOpenCredit,hasApprovedProductApplication]);}
   Widget _home(){
     return ListView(padding:const EdgeInsets.all(16),children:[
       const PromoBanner(),
       const SizedBox(height:16),
       const Text('Layanan KreditKu',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
       const SizedBox(height:10),
-      GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:1.48,children:[
-        _homeTile(Icons.assignment_outlined,'1. Isi Pengajuan','Verifikasi data diri',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification()))),
-        _homeTile(Icons.fact_check_outlined,'2. Cek Status','Lihat hasil verifikasi',()=>setState(()=>tab=1)),
-        _homeTile(Icons.phone_android,'3. Pilih Produk','Katalog handphone',()=>setState(()=>tab=2)),
-        _homeTile(Icons.account_balance_wallet_outlined,'4. Metode Pembayaran','Pilihan pembayaran',()=>setState(()=>tab=3)),
+      GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:1.28,children:[
+        _homeTile(Icons.assignment_outlined,'Isi Pengajuan','Verifikasi data diri',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification()))),
+        _homeTile(Icons.fact_check_outlined,'Cek Status','Lihat hasil pengajuan',()=>setState(()=>tab=1)),
+        _homeTile(Icons.phone_android,'Pilih Produk','Katalog handphone',()=>setState(()=>tab=2)),
+        _homeTile(Icons.account_balance_wallet_outlined,'Bayar / Cicilan','Pengajuan dan pembayaran',()=>setState(()=>tab=3)),
+        _homeTile(Icons.person_outline,'Profil','Data akun pelanggan',()=>setState(()=>tab=4)),
+        _homeTile(Icons.notifications_outlined,'Notifikasi','Info terbaru KreditKu',()=>setState(()=>tab=5)),
       ]),
       const SizedBox(height:16),
       FutureBuilder<Map<String,dynamic>?>(future:verification,builder:(context,snap){
@@ -344,8 +351,13 @@ class _CustomerPageState extends State<CustomerPage> {
       ListTile(title:const Text('Nama lengkap'),subtitle:Text(row['full_name'].toString())),
       ListTile(title:const Text('Nomor HP'),subtitle:Text(row['phone'].toString())),
       ListTile(title:const Text('Status'),subtitle:Text(status.toUpperCase())),
-      if(approved)FilledButton.icon(onPressed:()=>setState(()=>tab=2),icon:const Icon(Icons.phone_android),label:const Text('Pilih Produk')),
-      if(approved)FilledButton.icon(onPressed:()=>setState(()=>tab=3),icon:const Icon(Icons.payment),label:const Text('Cek Pengajuan / Bayar Sekarang')),
+      FutureBuilder<bool>(future:hasApprovedProductApplication,builder:(context,appSnap){
+        final productApproved=appSnap.data??false;
+        return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          if(approved&&!productApproved)FilledButton.icon(onPressed:()=>setState(()=>tab=2),icon:const Icon(Icons.phone_android),label:const Text('Pilih Produk')),
+          if(approved)FilledButton.icon(onPressed:()=>setState(()=>tab=3),icon:const Icon(Icons.payment),label:const Text('Cek Pengajuan / Bayar Sekarang')),
+        ]);
+      }),
       if(rejected)OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),child:const Text('Perbaiki Data')),
     ]);
   });
@@ -376,7 +388,7 @@ class _CustomerPageState extends State<CustomerPage> {
               Padding(padding:const EdgeInsets.all(9),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                 Text('${p['brand']} ${p['model']}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold)),
                 Text(money(p['cash_price']),style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.bold)),
-                Text('DP mulai ${money(p['down_payment'])}',style:const TextStyle(fontSize:11)),
+                Text('Uang muka mulai ${money(p['down_payment'])}',style:const TextStyle(fontSize:11)),
                 const SizedBox(height:5),
                 SizedBox(width:double.infinity,child:FilledButton(onPressed:!verified||locked?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:p))).then((_)=>refresh()),child:Text(!verified?'Verifikasi dahulu':locked?'Cicilan berjalan':'Ajukan'))),
               ]))
@@ -386,7 +398,7 @@ class _CustomerPageState extends State<CustomerPage> {
           SizedBox(width:105,height:120,child:(p['image_path']??'').toString().isEmpty?const Icon(Icons.phone_android,size:52):Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image))),
           const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text('${p['brand']} ${p['model']}',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
-            Text('Harga: ${money(p['cash_price'])}'),Text('DP awal: ${money(p['down_payment'])} • Bunga flat: ${p['monthly_flat_interest']}%'),
+            Text('Harga: ${money(p['cash_price'])}'),Text('Uang muka awal: ${money(p['down_payment'])} • Bunga flat: ${p['monthly_flat_interest']}%'),
             const SizedBox(height:8),SizedBox(width:double.infinity,child:FilledButton(onPressed:!verified||locked?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:p))).then((_)=>refresh()),child:Text(!verified?'Verifikasi dahulu':locked?'Cicilan berjalan':'Pilih produk & ajukan'))),
           ]))
         ])))),
@@ -394,15 +406,8 @@ class _CustomerPageState extends State<CustomerPage> {
     });
   });
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('KreditKu'),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>setState(()=>tab=5),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
+    appBar:AppBar(title:const Text('KreditKu'),actions:[if(tab!=0)IconButton(tooltip:'Beranda',onPressed:()=>setState(()=>tab=0),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Notifikasi',onPressed:()=>setState(()=>tab=5),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
     body:brandedBackground(tab==0?_home():tab==1?_statusPage():tab==2?_productsPage():tab==3?const CustomerHistory():tab==4?const CustomerProfile():const CustomerNotificationsPage()),
-    bottomNavigationBar:NavigationBar(selectedIndex:tab>4?0:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const[
-      NavigationDestination(icon:Icon(Icons.home_outlined),label:'Beranda'),
-      NavigationDestination(icon:Icon(Icons.fact_check_outlined),label:'Cek Status'),
-      NavigationDestination(icon:Icon(Icons.phone_android),label:'Produk'),
-      NavigationDestination(icon:Icon(Icons.payment_outlined),label:'Bayar / Cicilan'),
-      NavigationDestination(icon:Icon(Icons.person_outline),label:'Profil'),
-    ]),
   );
 }
 
@@ -549,7 +554,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (mounted) showDialog<void>(context: context, builder: (ctx) => AlertDialog(
                   title: const Text('Pengajuan disetujui'),
-                  content: const Text('Selamat pengajuan cicilan anda telah di setujui, Silahkan lakukan pembayaran Down payment Agar produk anda segera di kirim !!'),
+                  content: const Text('Selamat, pengajuan cicilan Anda telah disetujui. Silakan lakukan pembayaran uang muka agar produk segera dikirim.'),
                   actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Mengerti'))],
                 ));
               });
@@ -586,9 +591,9 @@ class _CustomerHistoryState extends State<CustomerHistory> {
       if(!mounted)return;
       if(methods.isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Metode pembayaran belum tersedia. Hubungi Admin.')));return;}
       final selected=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>AlertDialog(
-        title:const Text('Bayar Down Payment'),
+        title:const Text('Bayar Uang Muka'),
         content:SizedBox(width:380,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('Nominal DP: ${money(row['proposed_down_payment'])}',style:const TextStyle(fontWeight:FontWeight.bold)),
+          Text('Nominal uang muka: ${money(row['proposed_down_payment'])}',style:const TextStyle(fontWeight:FontWeight.bold)),
           const SizedBox(height:8),
           const Text('Pilih metode pembayaran. Jika tersedia, aplikasi akan membuka tautan pembayaran Admin secara langsung:'),
           const SizedBox(height:6),
@@ -662,7 +667,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
               content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
                 Text('No. Pesanan: ${r['order_number'] ?? '-'}',style:const TextStyle(fontWeight:FontWeight.bold)),
                 Text('Status pengajuan: ${statusLabel(r['status'])}'),
-                Text('DP: ${money(r['proposed_down_payment'])}'),
+                Text('Uang muka: ${money(r['proposed_down_payment'])}'),
                 Text('Tenor: ${r['tenor_months']} bulan'),
                 Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'}'),
                 Text('Status pengiriman: ${r['shipping_status']??'Di proses'}'),
@@ -677,7 +682,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
             child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(productName,style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
             const SizedBox(height:4),Text('No. Pesanan: ${r['order_number'] ?? '-'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w700)),
-            const SizedBox(height:5),Text('DP ${money(r['proposed_down_payment'])} • ${r['tenor_months']} bulan'),
+            const SizedBox(height:5),Text('Uang muka ${money(r['proposed_down_payment'])} • ${r['tenor_months']} bulan'),
             Text('Status pengajuan: ${statusLabel(r['status'])}',style:const TextStyle(fontWeight:FontWeight.w600)),
             Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'} • Pengiriman: ${r['shipping_status']??'Di proses'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w600)),
             if(approved) ...[
@@ -691,7 +696,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
                 ]),
               ] else ...[
                 const SizedBox(height:8),
-                Text(submission['status']=='verified'?'DP telah diverifikasi Admin':submission['status']=='rejected'?'Pembayaran DP perlu diperiksa kembali':'Konfirmasi DP terkirim • Menunggu verifikasi Admin',style:const TextStyle(fontWeight:FontWeight.w600)),
+                Text(submission['status']=='verified'?'Pembayaran uang muka anda telah di verifikasi dan telah kami terima. Kami akan memproses dan mengirimkan pesanan anda segera.':submission['status']=='rejected'?'Pembayaran uang muka perlu diperiksa kembali':'Konfirmasi pembayaran uang muka terkirim • Menunggu verifikasi Admin',style:const TextStyle(fontWeight:FontWeight.w600)),
               ],
             ] else Text(statusLabel(r['status'])),
           ]))),
@@ -705,7 +710,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         final contracts=List<Map<String,dynamic>>.from(data['contracts']??[]);
         if(contracts.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Jadwal cicilan akan tampil setelah pengajuan disetujui dan pembayaran DP diverifikasi Admin.',textAlign:TextAlign.center)));
         return RefreshIndicator(onRefresh:() async {setState(()=>apps=applications());},child:ListView(padding:const EdgeInsets.all(12),children:[
-          const Padding(padding:EdgeInsets.all(4),child:Text('Cicilan aktif (DP telah diverifikasi)',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
+          const Padding(padding:EdgeInsets.all(4),child:Text('Cicilan aktif (uang muka telah diverifikasi)',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
           if(contracts.isNotEmpty) ...[
             const Padding(padding:EdgeInsets.fromLTRB(4,12,4,8),child:Text('Jadwal cicilan',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
             ...contracts.map((c) {
@@ -1199,8 +1204,10 @@ class _AdminPageState extends State<AdminPage> {
   Future<void> verifyDownPayment(Map<String,dynamic> row) async {
     try {
       await supabase.from('down_payment_submissions').update({'status':'verified','verified_by':supabase.auth.currentUser!.id,'verified_at':DateTime.now().toIso8601String()}).eq('id',row['id']);
-      if(mounted){setState(()=>downPayments=loadDownPayments());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pembayaran DP diverifikasi.')));}
-    } catch (_) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Gagal memverifikasi pembayaran DP.'))); }
+      final application=await supabase.from('credit_applications').select('customer_id').eq('id',row['application_id']).single();
+      await supabase.from('customer_notifications').insert({'customer_id':application['customer_id'],'application_id':row['application_id'],'title':'Pembayaran uang muka telah diverifikasi','message':'Pembayaran uang muka anda telah di verifikasi dan telah kami terima. Kami akan memproses dan mengirimkan pesanan anda segera.','notification_type':'payment'});
+      if(mounted){setState(()=>downPayments=loadDownPayments());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pembayaran uang muka berhasil diverifikasi.')));}
+    } catch (_) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Gagal memverifikasi pembayaran uang muka.'))); }
   }
   Future<void> archiveApplication(Map<String,dynamic> row) async {
     final restoring=showArchivedApplications;
@@ -1226,7 +1233,7 @@ class _AdminPageState extends State<AdminPage> {
     if(yes!=true)return;
     try{
       await supabase.from('down_payment_submissions').delete().eq('id',row['id']);
-      if(mounted){setState(()=>downPayments=loadDownPayments());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Konfirmasi DP dihapus.')));}
+      if(mounted){setState(()=>downPayments=loadDownPayments());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Konfirmasi Uang Muka dihapus.')));}
     }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Konfirmasi DP belum dapat dihapus.')));}
   }
   Future<void> setStatus(Map<String,dynamic> row, String status) async {
@@ -1632,17 +1639,7 @@ class _AdminPageState extends State<AdminPage> {
         ))).toList())),
       ]);
     })),
-    bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const[
-      NavigationDestination(icon:Icon(Icons.fact_check),label:'Pengajuan'),
-      NavigationDestination(icon:Icon(Icons.inventory_2),label:'Produk HP'),
-      NavigationDestination(icon:Icon(Icons.account_balance),label:'Pembayaran'),
-      NavigationDestination(icon:Icon(Icons.payments_outlined),label:'Konfirmasi DP'),
-      NavigationDestination(icon:Icon(Icons.chat_bubble_outline),label:'Live Chat'),
-      NavigationDestination(icon:Icon(Icons.manage_accounts_outlined),label:'Akun CS'),
-      NavigationDestination(icon:Icon(Icons.verified_user_outlined),label:'Verifikasi'),
-      NavigationDestination(icon:Icon(Icons.account_balance_wallet_outlined),label:'Metode Bayar'),
-      NavigationDestination(icon:Icon(Icons.home_outlined),label:'Beranda'),
-    ]),
+
   );
 }
 
@@ -1681,11 +1678,13 @@ class _PromoBannerState extends State<PromoBanner> {
     padding:const EdgeInsets.symmetric(horizontal:10,vertical:7),
     decoration:BoxDecoration(color:Colors.white.withOpacity(.16),borderRadius:BorderRadius.circular(9),border:Border.all(color:Colors.white38)),
     child:Text(label,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:11,letterSpacing:.3)));
-  Widget _slide({required String eyebrow,required String title,required String detail,required IconData icon,required List<String> marks}){
+  Widget _slide({required String eyebrow,required String title,required String detail,required IconData icon,required String imageUrl,required List<String> marks}){
     return Container(
       margin:const EdgeInsets.symmetric(horizontal:2,vertical:2),
       decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF073B83),Color(0xFF1478C9),Color(0xFF0C4B9A)],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(20),boxShadow:[BoxShadow(color:const Color(0xFF145DA0).withOpacity(.18),blurRadius:14,offset:const Offset(0,6))]),
       child:ClipRRect(borderRadius:BorderRadius.circular(20),child:Stack(children:[
+        Positioned.fill(child:Image.network(imageUrl,fit:BoxFit.cover,errorBuilder:(c,e,s)=>Container(color:const Color(0xFF0B4FA8)))),
+        Positioned.fill(child:Container(color:Colors.black.withOpacity(.56))),
         Positioned(right:-22,top:-28,child:Icon(icon,size:180,color:Colors.white.withOpacity(.10))),
         Positioned(right:10,bottom:-22,child:Icon(Icons.verified_user,size:110,color:const Color(0xFFFFC247).withOpacity(.15))),
         Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -1702,11 +1701,11 @@ class _PromoBannerState extends State<PromoBanner> {
   }
   @override Widget build(BuildContext context)=>Column(children:[
     SizedBox(height:184,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
-      _slide(eyebrow:'KreditKu by Amartha',title:'Semua lebih mudah dan lebih aman',detail:'Informasi jelas, proses terarah, dan data pengajuan ditinjau oleh tim KreditKu.',icon:Icons.shield_moon,marks:['Data ditinjau','Informasi transparan']),
-      _slide(eyebrow:'Belanja lebih tenang',title:'Toko terverifikasi dan terpercaya',detail:'Pilih handphone dari katalog KreditKu dan periksa rincian harga serta cicilan sebelum mengajukan.',icon:Icons.verified,marks:['Katalog HP','Layanan Customer']),
-      _slide(eyebrow:'Pembayaran praktis',title:'Berbagai macam metode pembayaran',detail:'Pilihan berbagai macam metode pembayaran yang mudah, cepat, dan aman.',icon:Icons.account_balance,marks:['Mudah','Cepat','Aman']),
-      _slide(eyebrow:'Pengiriman pilihan',title:'Dan berbagai metode pengiriman',detail:'Pilih kurir yang tersedia dan pantau perkembangan status pengiriman melalui aplikasi.',icon:Icons.local_shipping,marks:['JNE','J&T','Lion Parcel']),
-      _slide(eyebrow:'KreditKu by Amartha',title:'Punya HP impian sekarang lebih mudah',detail:'Proses mudah dan cicilan terjangkau. Pilih handphone dan ajukan cicilan langsung melalui KreditKu.',icon:Icons.phone_android,marks:['Proses mudah','Cicilan terjangkau']),
+      _slide(eyebrow:'KreditKu',title:'Smartphone impian lebih dekat',detail:'Pilih handphone favorit dan lihat simulasi cicilan langsung dari aplikasi.',icon:Icons.shield_moon,imageUrl:'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=85',marks:['Pilihan HP','Proses terarah']),
+      _slide(eyebrow:'Katalog handphone',title:'Temukan smartphone yang cocok',detail:'Jelajahi pilihan produk dan periksa harga serta rincian cicilan dengan jelas.',icon:Icons.verified,imageUrl:'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1200&q=85',marks:['Beragam pilihan','Info produk']),
+      _slide(eyebrow:'Pembayaran praktis',title:'Pilih cara pembayaran Anda',detail:'Lihat metode pembayaran yang tersedia setelah pengajuan disetujui.',icon:Icons.account_balance,imageUrl:'https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?auto=format&fit=crop&w=1200&q=85',marks:['Pilihan pembayaran','Petunjuk jelas']),
+      _slide(eyebrow:'Pesanan KreditKu',title:'Pesanan diproses dengan tertib',detail:'Pantau status pengajuan, pembayaran uang muka, dan pengiriman dari aplikasi.',icon:Icons.local_shipping,imageUrl:'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=85',marks:['Status pesanan','Info pengiriman']),
+      _slide(eyebrow:'KreditKu',title:'Saatnya upgrade smartphone',detail:'Pilih produk yang Anda butuhkan dan ajukan cicilan sesuai ketentuan yang tersedia.',icon:Icons.phone_android,imageUrl:'https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?auto=format&fit=crop&w=1200&q=85',marks:['Pilih produk','Simulasi cicilan']),
     ])),
     const SizedBox(height:8),
     Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(5,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8))))),
