@@ -570,7 +570,7 @@ class _CustomerProfileState extends State<CustomerProfile> {
         if(p['terms_accepted']==true) const Text('Persetujuan telah tersimpan dan terkunci; tidak dapat dibatalkan.',style:TextStyle(color:Colors.green,fontSize:12)),
       ]))),
       const SizedBox(height:12),
-      Card(child:ListTile(leading:const Icon(Icons.support_agent,color:Color(0xFF229ED9)),title:const Text('Live Chat Customer Service'),subtitle:const Text('Hubungi CS KreditKu melalui Telegram @CsLiveKrdt'),trailing:const Icon(Icons.open_in_new),onTap:() async {final uri=Uri.parse('https://t.me/CsLiveKrdt');if(!await launchUrl(uri,mode:LaunchMode.externalApplication) && context.mounted){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Telegram tidak dapat dibuka.')));}})),
+      Card(child:ListTile(leading:const Icon(Icons.support_agent,color:Color(0xFF145DA0)),title:const Text('Live Chat Admin KreditKu'),subtitle:const Text('Chat langsung dengan Admin melalui aplikasi.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))))),
     ]);
   });
 }
@@ -719,6 +719,153 @@ class _CustomerPaymentMethodsState extends State<CustomerPaymentMethods> {
         ])))),
       ]));
     });
+}
+
+
+class AdminLiveChatPage extends StatefulWidget {
+  const AdminLiveChatPage({super.key});
+  @override State<AdminLiveChatPage> createState()=>_AdminLiveChatPageState();
+}
+class _AdminLiveChatPageState extends State<AdminLiveChatPage> {
+  late Future<List<Map<String,dynamic>>> conversations;
+  RealtimeChannel? channel;
+  Future<List<Map<String,dynamic>>> load() async {
+    final rows=List<Map<String,dynamic>>.from(await supabase.from('chat_conversations').select('*').order('last_message_at',ascending:false));
+    if(rows.isEmpty)return rows;
+    final ids=rows.map((r)=>r['customer_id'].toString()).toSet().toList();
+    final profiles=List<Map<String,dynamic>>.from(await supabase.from('profiles').select('id,full_name,phone').inFilter('id',ids));
+    final byId={for(final p in profiles)p['id'].toString():p};
+    for(final r in rows){r['customer']=byId[r['customer_id'].toString()];}
+    return rows;
+  }
+  @override void initState(){
+    super.initState();
+    conversations=load();
+    channel=supabase.channel('admin-live-chat-inbox')
+      .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'chat_conversations',callback:(_){if(mounted)setState(()=>conversations=load());})
+      .subscribe();
+  }
+  @override void dispose(){final c=channel;if(c!=null)supabase.removeChannel(c);super.dispose();}
+  @override Widget build(BuildContext context)=>FutureBuilder<List<Map<String,dynamic>>>(
+    future:conversations,builder:(context,snap){
+      if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+      if(snap.hasError)return Center(child:TextButton.icon(onPressed:()=>setState(()=>conversations=load()),icon:const Icon(Icons.refresh),label:const Text('Muat ulang chat')));
+      final rows=snap.data??[];
+      if(rows.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Belum ada pesan dari pelanggan. Chat pelanggan akan muncul di sini.',textAlign:TextAlign.center)));
+      return RefreshIndicator(onRefresh:()async{setState(()=>conversations=load());await conversations;},child:ListView(padding:const EdgeInsets.all(12),children:rows.map((r){
+        final p=r['customer']??{};
+        final name=(p['full_name']??'Pelanggan').toString();
+        return Card(child:ListTile(
+          leading:const CircleAvatar(child:Icon(Icons.person)),
+          title:Text(name,style:const TextStyle(fontWeight:FontWeight.bold)),
+          subtitle:Text((r['last_message']??'Mulai percakapan').toString(),maxLines:2,overflow:TextOverflow.ellipsis),
+          trailing:const Icon(Icons.chevron_right),
+          onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>LiveChatPage(isAdmin:true,conversationId:r['id'].toString(),customerName:name))).then((_){if(mounted)setState(()=>conversations=load());}),
+        ));
+      }).toList()));
+    });
+}
+
+class LiveChatPage extends StatefulWidget {
+  final bool isAdmin;
+  final String? conversationId;
+  final String? customerName;
+  const LiveChatPage({super.key,required this.isAdmin,this.conversationId,this.customerName});
+  @override State<LiveChatPage> createState()=>_LiveChatPageState();
+}
+class _LiveChatPageState extends State<LiveChatPage> {
+  final TextEditingController input=TextEditingController();
+  final ScrollController scroll=ScrollController();
+  final String uid=supabase.auth.currentUser!.id;
+  String? threadId;
+  bool loading=true,sending=false;
+  String? failure;
+  List<Map<String,dynamic>> messages=[];
+  RealtimeChannel? channel;
+
+  @override void initState(){super.initState();_prepare();}
+  Future<void> _prepare() async {
+    try {
+      String id;
+      if(widget.isAdmin){
+        id=widget.conversationId!;
+      }else{
+        final existing=await supabase.from('chat_conversations').select('id').eq('customer_id',uid).maybeSingle();
+        if(existing!=null){
+          id=existing['id'].toString();
+        }else{
+          try{
+            final created=await supabase.from('chat_conversations').insert({'customer_id':uid}).select('id').single();
+            id=created['id'].toString();
+          }catch(_){
+            final retry=await supabase.from('chat_conversations').select('id').eq('customer_id',uid).single();
+            id=retry['id'].toString();
+          }
+        }
+      }
+      threadId=id;
+      await _loadMessages();
+      channel=supabase.channel('live-chat-$id')
+        .onPostgresChanges(event:PostgresChangeEvent.insert,schema:'public',table:'chat_messages',
+          filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'conversation_id',value:id),
+          callback:(_){_loadMessages();})
+        .subscribe();
+      if(mounted)setState(()=>loading=false);
+    }catch(e){
+      if(mounted)setState(()=>{loading=false;failure='Chat belum dapat dibuka. Periksa koneksi dan izin database.';});
+    }
+  }
+  Future<void> _loadMessages() async {
+    final id=threadId??widget.conversationId;
+    if(id==null)return;
+    try{
+      final rows=List<Map<String,dynamic>>.from(await supabase.from('chat_messages').select('*').eq('conversation_id',id).order('created_at'));
+      if(mounted){setState(()=>messages=rows);WidgetsBinding.instance.addPostFrameCallback((_){if(scroll.hasClients)scroll.animateTo(scroll.position.maxScrollExtent,duration:const Duration(milliseconds:180),curve:Curves.easeOut);});}
+    }catch(_){}
+  }
+  Future<void> _send() async {
+    final value=input.text.trim();
+    final id=threadId;
+    if(value.isEmpty||id==null||sending)return;
+    setState(()=>sending=true);
+    try{
+      final profile=await supabase.from('profiles').select('role').eq('id',uid).single();
+      final role=(profile['role']??'customer').toString();
+      await supabase.from('chat_messages').insert({'conversation_id':id,'sender_id':uid,'sender_role':role,'message':value});
+      input.clear();
+      await _loadMessages();
+    }catch(_){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesan belum terkirim. Silakan coba lagi.')));
+    }
+    if(mounted)setState(()=>sending=false);
+  }
+  @override void dispose(){input.dispose();scroll.dispose();final c=channel;if(c!=null)supabase.removeChannel(c);super.dispose();}
+  @override Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:Text(widget.isAdmin?'Chat • '+(widget.customerName??'Pelanggan'):'Live Chat Admin KreditKu')),
+    body:loading?const Center(child:CircularProgressIndicator()):failure!=null?Center(child:Text(failure!)):Column(children:[
+      Container(width:double.infinity,padding:const EdgeInsets.all(10),color:const Color(0xFFEAF3FC),child:Text(widget.isAdmin?'Percakapan langsung dengan pelanggan.':'Anda sedang terhubung langsung dengan Admin KreditKu.',textAlign:TextAlign.center,style:const TextStyle(color:Color(0xFF145DA0)))),
+      Expanded(child:messages.isEmpty?const Center(child:Text('Belum ada pesan. Mulai percakapan di bawah.')):ListView.builder(controller:scroll,padding:const EdgeInsets.all(12),itemCount:messages.length,itemBuilder:(context,index){
+        final row=messages[index];
+        final mine=row['sender_id'].toString()==uid;
+        return Align(alignment:mine?Alignment.centerRight:Alignment.centerLeft,child:Container(
+          constraints:BoxConstraints(maxWidth:MediaQuery.of(context).size.width*.78),
+          margin:const EdgeInsets.symmetric(vertical:4),
+          padding:const EdgeInsets.symmetric(horizontal:13,vertical:10),
+          decoration:BoxDecoration(color:mine?const Color(0xFFDCEEFF):Colors.white,borderRadius:BorderRadius.circular(14),border:Border.all(color:Colors.black12)),
+          child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(mine?(widget.isAdmin?'Admin':'Anda'):(widget.isAdmin?'Pelanggan':'Admin KreditKu'),style:const TextStyle(fontSize:11,fontWeight:FontWeight.bold,color:Color(0xFF145DA0))),
+            const SizedBox(height:3),Text((row['message']??'').toString()),
+            const SizedBox(height:3),Text(DateFormat('dd/MM HH:mm').format(DateTime.parse(row['created_at'].toString()).toLocal()),style:const TextStyle(fontSize:10,color:Colors.black54)),
+          ]),
+        ));
+      })),
+      SafeArea(top:false,child:Padding(padding:const EdgeInsets.fromLTRB(10,6,10,10),child:Row(children:[
+        Expanded(child:TextField(controller:input,minLines:1,maxLines:4,decoration:const InputDecoration(hintText:'Tulis pesan...',border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:12,vertical:10)),onSubmitted:(_)=>_send())),
+        const SizedBox(width:8),
+        IconButton.filled(onPressed:sending?null:_send,icon:sending?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.send)),
+      ]))),
+    ]),
+  );
 }
 
 class AdminPage extends StatefulWidget {
@@ -1103,7 +1250,7 @@ class _AdminPageState extends State<AdminPage> {
           trailing:pending?FilledButton(onPressed:()=>verifyDownPayment(r),child:const Text('Verifikasi')):const Icon(Icons.check_circle,color:Colors.green),
         ));
       }).toList()));
-    }):FutureBuilder<List<Map<String,dynamic>>>(future:paymentMethods,builder:(context,snap){
+    }):tab==4 ? const AdminLiveChatPage() : FutureBuilder<List<Map<String,dynamic>>>(future:paymentMethods,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return const Center(child:Text('Metode pembayaran gagal dimuat.'));
       final rows=snap.data??[];
@@ -1128,6 +1275,7 @@ class _AdminPageState extends State<AdminPage> {
       NavigationDestination(icon:Icon(Icons.inventory_2),label:'Produk HP'),
       NavigationDestination(icon:Icon(Icons.account_balance),label:'Pembayaran'),
       NavigationDestination(icon:Icon(Icons.payments_outlined),label:'Konfirmasi DP'),
+      NavigationDestination(icon:Icon(Icons.chat_bubble_outline),label:'Live Chat'),
     ]),
   );
 }
