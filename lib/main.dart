@@ -244,6 +244,46 @@ class _AdminPageState extends State<AdminPage> {
       if (mounted) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Status pengajuan diperbarui.'))); refresh(); }
     } catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal memperbarui. Periksa izin database.'))); }
   }
+  Future<void> approve(Map<String,dynamic> row) async {
+    try {
+      final product = await supabase.from('products').select().eq('id', row['product_id']).single();
+      final cash = (product['cash_price'] as num).toDouble();
+      final down = (row['proposed_down_payment'] as num).toDouble();
+      final principal = cash - down;
+      final tenor = row['tenor_months'] as int;
+      final rate = (product['monthly_flat_interest'] as num).toDouble();
+      final interest = principal * rate / 100 * tenor;
+      final total = principal + interest;
+      final monthly = double.parse((total / tenor).toStringAsFixed(2));
+      final contract = await supabase.from('credit_contracts').insert({
+        'application_id': row['id'], 'customer_id': row['customer_id'],
+        'product_id': row['product_id'], 'cash_price': cash, 'down_payment': down,
+        'principal_after_dp': principal, 'monthly_flat_interest': rate,
+        'tenor_months': tenor, 'total_interest': interest,
+        'total_payable': total, 'monthly_installment': monthly,
+      }).select('id').single();
+      final now = DateTime.now();
+      final schedule = <Map<String,dynamic>>[];
+      for (var n = 1; n <= tenor; n++) {
+        final due = DateTime(now.year, now.month + n, 1);
+        final amount = n == tenor ? total - monthly * (tenor - 1) : monthly;
+        schedule.add({'contract_id':contract['id'],'installment_number':n,
+          'due_date':due.toIso8601String().substring(0,10),
+          'amount_due':double.parse(amount.toStringAsFixed(2))});
+      }
+      await supabase.from('installments').insert(schedule);
+      await supabase.from('credit_applications').update({
+        'status':'approved','reviewed_by':supabase.auth.currentUser!.id,
+        'reviewed_at':DateTime.now().toIso8601String(),
+      }).eq('id',row['id']);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan disetujui dan kontrak cicilan dibuat.')));
+        refresh();
+      }
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Persetujuan gagal. Periksa izin tabel kontrak dan cicilan.')));
+    }
+  }
   Future<void> addProduct() async {
     final brand = TextEditingController(), model = TextEditingController(), price = TextEditingController(), dp = TextEditingController(text:'0'), rate = TextEditingController(text:'0'), stock = TextEditingController(text:'0');
     final ok = await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Tambah HP'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
@@ -272,6 +312,7 @@ class _AdminPageState extends State<AdminPage> {
         Text('Status: '+r['status'].toString()),
         Row(children:[
           TextButton(onPressed:()=>setStatus(r,'reviewing'),child:const Text('Periksa')),
+          TextButton(onPressed:()=>approve(r),child:const Text('Setujui')),
           TextButton(onPressed:()=>setStatus(r,'rejected'),child:const Text('Tolak')),
         ]),
         const Text('Persetujuan akhir belum diaktifkan sebelum proses pembuatan kontrak dan jadwal cicilan dibuat aman.',style:TextStyle(fontSize:11,color:Colors.black54)),
