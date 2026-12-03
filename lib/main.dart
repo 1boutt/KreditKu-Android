@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 const supabaseUrl = 'https://ghrutmazeuygkfmzjwtf.supabase.co';
 const supabaseAnonKey = 'sb_publishable_UDVIAsB2DsrYDwWuyvXXwg_W7pnm_sb';
@@ -166,10 +167,11 @@ class _CustomerPageState extends State<CustomerPage> {
           FilledButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ApplyPage(product: p))).then((_) => refresh()), child: const Text('Simulasi & ajukan cicilan')),
         ])))),
       ]));
-    }) : const CustomerHistory(),
+    }) : tab == 1 ? const CustomerHistory() : const CustomerPaymentMethods(),
     bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [
       NavigationDestination(icon: Icon(Icons.phone_iphone), label: 'Pilih HP'),
       NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Pengajuan & cicilan'),
+      NavigationDestination(icon: Icon(Icons.account_balance), label: 'Metode bayar'),
     ]),
   );
 }
@@ -285,6 +287,33 @@ class _ApplyPageState extends State<ApplyPage> {
   void dispose() { dp.dispose(); note.dispose(); super.dispose(); }
 }
 
+
+class CustomerPaymentMethods extends StatelessWidget {
+  const CustomerPaymentMethods({super.key});
+  Future<List<Map<String,dynamic>>> load() async =>
+    List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select().eq('is_active', true).order('created_at'));
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Map<String,dynamic>>>(
+    future: load(),
+    builder: (context, snap) {
+      if (snap.connectionState != ConnectionState.done) return const Center(child:CircularProgressIndicator());
+      if (snap.hasError) return const Center(child:Text('Metode pembayaran belum dapat dimuat. Coba lagi nanti.'));
+      final rows = snap.data ?? [];
+      if (rows.isEmpty) return const Center(child:Text('Belum ada metode pembayaran aktif. Silakan hubungi Admin.'));
+      return RefreshIndicator(onRefresh: () async { (context as Element).markNeedsBuild(); }, child: ListView(padding:const EdgeInsets.all(16), children:[
+        const Text('Metode pembayaran',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
+        const Text('Gunakan informasi pembayaran resmi berikut. Simpan bukti pembayaran Anda.'),
+        const SizedBox(height:12),
+        ...rows.map((m)=>Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text((m['name']??'').toString(),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+          if ((m['account_name']??'').toString().isNotEmpty) Text('Atas nama: '+m['account_name'].toString()),
+          if ((m['account_number']??'').toString().isNotEmpty) SelectableText('Nomor / ID: '+m['account_number'].toString()),
+          if ((m['instructions']??'').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(top:8),child:Text(m['instructions'].toString())),
+        ])))),
+      ]));
+    });
+}
+
 class AdminPage extends StatefulWidget {
   final String? warning;
   const AdminPage({super.key, this.warning});
@@ -294,12 +323,14 @@ class AdminPage extends StatefulWidget {
 class _AdminPageState extends State<AdminPage> {
   late Future<List<Map<String,dynamic>>> applications;
   late Future<List<Map<String,dynamic>>> products;
+  late Future<List<Map<String,dynamic>>> paymentMethods;
   int tab = 0;
   @override
-  void initState() { super.initState(); applications = loadApplications(); products = loadProducts(); }
+  void initState() { super.initState(); applications = loadApplications(); products = loadProducts(); paymentMethods = loadPaymentMethods(); }
   Future<List<Map<String,dynamic>>> loadApplications() async => List<Map<String,dynamic>>.from(await supabase.from('credit_applications').select('*, products(brand,model)').order('created_at', ascending: false));
   Future<List<Map<String,dynamic>>> loadProducts() async => List<Map<String,dynamic>>.from(await supabase.from('products').select().order('created_at', ascending: false));
-  Future<void> refresh() async { setState(() { applications = loadApplications(); products = loadProducts(); }); }
+  Future<List<Map<String,dynamic>>> loadPaymentMethods() async => List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select().order('created_at', ascending: false));
+  Future<void> refresh() async { setState(() { applications = loadApplications(); products = loadProducts(); paymentMethods = loadPaymentMethods(); }); }
   Future<void> setStatus(Map<String,dynamic> row, String status) async {
     try {
       await supabase.from('credit_applications').update({'status':status,'reviewed_by':supabase.auth.currentUser!.id,'reviewed_at':DateTime.now().toIso8601String()}).eq('id',row['id']);
@@ -365,6 +396,68 @@ class _AdminPageState extends State<AdminPage> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Persetujuan gagal. Kontrak sementara dibatalkan; periksa izin tabel kontrak dan cicilan.')));
     }
   }
+
+  Future<void> addPaymentMethod([Map<String,dynamic>? existing]) async {
+    final name = TextEditingController(text:(existing?['name']??'').toString());
+    final holder = TextEditingController(text:(existing?['account_name']??'').toString());
+    final number = TextEditingController(text:(existing?['account_number']??'').toString());
+    final instructions = TextEditingController(text:(existing?['instructions']??'').toString());
+    final ok = await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:Text(existing == null ? 'Tambah metode pembayaran' : 'Ubah metode pembayaran'),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:name,decoration:const InputDecoration(labelText:'Nama metode (Bank BCA, QRIS, Tunai)',border:OutlineInputBorder())),
+        const SizedBox(height:8),
+        TextField(controller:holder,decoration:const InputDecoration(labelText:'Nama pemilik rekening (opsional)',border:OutlineInputBorder())),
+        const SizedBox(height:8),
+        TextField(controller:number,decoration:const InputDecoration(labelText:'Nomor rekening / ID pembayaran (opsional)',border:OutlineInputBorder())),
+        const SizedBox(height:8),
+        TextField(controller:instructions,maxLines:3,decoration:const InputDecoration(labelText:'Instruksi pembayaran untuk pelanggan',border:OutlineInputBorder())),
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Simpan'))],
+    ));
+    if(ok==true) {
+      try {
+        final data={'name':name.text.trim(),'account_name':holder.text.trim(),'account_number':number.text.trim(),'instructions':instructions.text.trim(),'updated_at':DateTime.now().toIso8601String(),'is_active':true};
+        if(name.text.trim().isEmpty) throw Exception('Nama metode wajib diisi');
+        if(existing==null) { await supabase.from('payment_methods').insert(data); }
+        else { await supabase.from('payment_methods').update(data).eq('id',existing['id']); }
+        if(mounted) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Metode pembayaran berhasil disimpan.'))); setState(()=>paymentMethods=loadPaymentMethods()); }
+      } catch (_) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Gagal menyimpan metode pembayaran. Periksa izin database.'))); }
+    }
+    for(final c in [name,holder,number,instructions]) { c.dispose(); }
+  }
+  Future<void> togglePaymentMethod(Map<String,dynamic> row) async {
+    try {
+      await supabase.from('payment_methods').update({'is_active':!(row['is_active']==true),'updated_at':DateTime.now().toIso8601String()}).eq('id',row['id']);
+      if(mounted) setState(()=>paymentMethods=loadPaymentMethods());
+    } catch (_) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Tidak dapat mengubah status metode pembayaran.'))); }
+  }
+  Future<void> sendPaymentMethod(Map<String,dynamic> method) async {
+    try {
+      final customers=List<Map<String,dynamic>>.from(await supabase.from('profiles').select('id,full_name,phone').eq('role','customer').order('full_name'));
+      if(!mounted)return;
+      if(customers.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Belum ada akun pelanggan.'))); return; }
+      final chosen=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>AlertDialog(
+        title:const Text('Kirim metode pembayaran'),
+        content:SizedBox(width:360,child:ListView(shrinkWrap:true,children:customers.map((c)=>ListTile(
+          title:Text((c['full_name']??'Pelanggan').toString()),
+          subtitle:Text((c['phone']??'Nomor HP belum diisi').toString()),
+          onTap:()=>Navigator.pop(ctx,c),
+        )).toList())),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal'))],
+      ));
+      if(chosen==null)return;
+      var phone=(chosen['phone']??'').toString().replaceAll(RegExp(r'[^0-9]'),'');
+      if(phone.startsWith('0')) phone='62'+phone.substring(1);
+      else if(!phone.startsWith('62')) phone='62'+phone;
+      if(phone.length<10) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Nomor HP pelanggan belum valid.'))); return; }
+      final message='Informasi pembayaran KreditKu\n\nMetode: ${method['name']}\nAtas nama: ${method['account_name']}\nNomor / ID: ${method['account_number']}\nInstruksi: ${method['instructions']}\n\nSilakan konfirmasi pembayaran melalui aplikasi KreditKu.';
+      final uri=Uri.parse('https://wa.me/'+phone+'?text='+Uri.encodeComponent(message));
+      final launched=await launchUrl(uri,mode:LaunchMode.externalApplication);
+      if(!launched && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('WhatsApp tidak dapat dibuka pada perangkat ini.')));
+    } catch (_) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Gagal mengambil data pelanggan.'))); }
+  }
+
   Future<void> addProduct() async {
     final brand = TextEditingController(), model = TextEditingController(), price = TextEditingController(), dp = TextEditingController(text:'0'), rate = TextEditingController(text:'0'), stock = TextEditingController(text:'0');
     final ok = await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Tambah HP'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
@@ -398,7 +491,7 @@ class _AdminPageState extends State<AdminPage> {
           TextButton(onPressed:()=>setStatus(r,'rejected'),child:const Text('Tolak')),
         ]),
       ])))).toList()));
-    }):FutureBuilder<List<Map<String,dynamic>>>(future:products,builder:(context,snap){
+    }):tab==1 ? FutureBuilder<List<Map<String,dynamic>>>(future:products,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return const Center(child:Text('Produk gagal dimuat.'));
       final rows=snap.data??[];
@@ -406,10 +499,28 @@ class _AdminPageState extends State<AdminPage> {
         Padding(padding:const EdgeInsets.all(12),child:Row(children:[const Expanded(child:Text('Katalog HP',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),FilledButton.icon(onPressed:addProduct,icon:const Icon(Icons.add),label:const Text('Tambah'))])),
         Expanded(child:ListView(children:rows.map((p)=>ListTile(title:Text((p['brand']??'').toString()+' '+(p['model']??'').toString()),subtitle:Text(money(p['cash_price'])+' • Stok '+p['stock'].toString()))).toList())),
       ]);
+    }):FutureBuilder<List<Map<String,dynamic>>>(future:paymentMethods,builder:(context,snap){
+      if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+      if(snap.hasError)return const Center(child:Text('Metode pembayaran gagal dimuat.'));
+      final rows=snap.data??[];
+      return Column(children:[
+        Padding(padding:const EdgeInsets.all(12),child:Row(children:[const Expanded(child:Text('Metode pembayaran',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),FilledButton.icon(onPressed:()=>addPaymentMethod(),icon:const Icon(Icons.add),label:const Text('Tambah'))])),
+        Expanded(child:ListView(children:rows.map((m)=>Card(child:ListTile(
+          title:Text((m['name']??'').toString()),
+          subtitle:Text(((m['account_name']??'').toString().isNotEmpty?'Atas nama: ${m['account_name']} • ':'')+(m['account_number']??'').toString()+' • '+((m['is_active']==true)?'Aktif':'Nonaktif')),
+          isThreeLine:true,
+          trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')addPaymentMethod(m);if(v=='toggle')togglePaymentMethod(m);if(v=='send')sendPaymentMethod(m);},itemBuilder:(ctx)=>const[
+            PopupMenuItem(value:'send',child:Text('Kirim ke customer (WhatsApp)')),
+            PopupMenuItem(value:'edit',child:Text('Ubah')),
+            PopupMenuItem(value:'toggle',child:Text('Aktif / nonaktif')),
+          ]),
+        ))).toList())),
+      ]);
     }),
     bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const[
       NavigationDestination(icon:Icon(Icons.fact_check),label:'Pengajuan'),
       NavigationDestination(icon:Icon(Icons.inventory_2),label:'Produk HP'),
+      NavigationDestination(icon:Icon(Icons.account_balance),label:'Pembayaran'),
     ]),
   );
 }
