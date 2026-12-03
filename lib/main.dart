@@ -264,7 +264,6 @@ class _CustomerHistoryState extends State<CustomerHistory> {
       await supabase.from('down_payment_submissions').insert({'application_id':row['id'],'customer_id':supabase.auth.currentUser!.id,'payment_method':selected['name'],'status':'pending_review'});
       if(!mounted)return;
       setState(()=>apps=applications());
-      DefaultTabController.of(context).animateTo(1);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Konfirmasi pembayaran terkirim. Statusnya tampil pada menu Cicilan dan menunggu verifikasi Admin.')));
     } on PostgrestException catch(e) {
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Konfirmasi belum terkirim: ${e.message}')));
