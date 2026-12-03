@@ -387,7 +387,6 @@ class _AdminPageState extends State<AdminPage> {
           TextButton(onPressed:()=>approve(r),child:const Text('Setujui')),
           TextButton(onPressed:()=>setStatus(r,'rejected'),child:const Text('Tolak')),
         ]),
-        const Text('Persetujuan akhir belum diaktifkan sebelum proses pembuatan kontrak dan jadwal cicilan dibuat aman.',style:TextStyle(fontSize:11,color:Colors.black54)),
       ])))).toList()));
     }):FutureBuilder<List<Map<String,dynamic>>>(future:products,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
