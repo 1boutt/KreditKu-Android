@@ -367,7 +367,6 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         if(snap.hasError)return const Center(child:Text('Data cicilan dan pembayaran belum dapat dimuat. Tarik layar ke bawah untuk mencoba lagi.'));
         final data=snap.data??{};
         final contracts=List<Map<String,dynamic>>.from(data['contracts']??[]);
-        final payments=List<Map<String,dynamic>>.from(data['payments']??[]);
         if(contracts.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Jadwal cicilan akan tampil setelah pengajuan disetujui dan pembayaran DP diverifikasi Admin.',textAlign:TextAlign.center)));
         return RefreshIndicator(onRefresh:() async {setState(()=>apps=applications());},child:ListView(padding:const EdgeInsets.all(12),children:[
           const Padding(padding:EdgeInsets.all(4),child:Text('Cicilan aktif (DP telah diverifikasi)',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
@@ -403,7 +402,6 @@ class CustomerProfile extends StatefulWidget {
   @override State<CustomerProfile> createState()=>_CustomerProfileState();
 }
 class _CustomerProfileState extends State<CustomerProfile> {
-  bool agreedTerms=false;
   Future<Map<String,dynamic>?> load() async => await supabase.from('profiles').select('full_name,phone,role,created_at,terms_accepted,terms_accepted_at').eq('id',supabase.auth.currentUser!.id).maybeSingle();
   Future<void> acceptTerms() async {try{await supabase.from('profiles').update({'terms_accepted':true,'terms_accepted_at':DateTime.now().toIso8601String()}).eq('id',supabase.auth.currentUser!.id);if(mounted)setState((){});}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Persetujuan belum tersimpan. Coba lagi.')));}}
   @override Widget build(BuildContext context) => FutureBuilder<Map<String,dynamic>?>(future:load(),builder:(context,snap){
