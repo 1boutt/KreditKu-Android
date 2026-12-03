@@ -65,8 +65,18 @@ class _LoginPageState extends State<LoginPage> {
       await supabase.auth.signUp(email: email.text.trim(), password: password.text,
         data: {'full_name': fullName.text.trim(), 'phone': phone.text.trim()});
       if (mounted) setState(() => error = 'Pendaftaran dikirim. Periksa email untuk verifikasi bila diminta.');
-    } on AuthException catch (e) { if (mounted) setState(() => error = e.message); }
-    catch (_) { if (mounted) setState(() => error = 'Pendaftaran gagal. Coba kembali.'); }
+    } on AuthException catch (e) {
+      if (mounted) {
+        final message = e.message.toLowerCase();
+        setState(() => error = message.contains('already registered') || message.contains('user already')
+          ? 'Email ini sudah terdaftar. Silakan masuk, atau gunakan email lain untuk akun pelanggan.'
+          : e.message);
+      }
+    } on SocketException {
+      if (mounted) setState(() => error = 'HP tidak dapat menemukan server KreditKu. Periksa jaringan internet, coba ganti Wi-Fi/data seluler, lalu coba lagi. Jika masih gagal, periksa pengaturan DNS Pribadi atau VPN.');
+    } catch (e) {
+      if (mounted) setState(() => error = 'Pendaftaran belum berhasil. Periksa koneksi internet lalu coba lagi. Detail: ${e.runtimeType}');
+    }
     if (mounted) setState(() => busy = false);
   }
   @override
