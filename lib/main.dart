@@ -298,13 +298,14 @@ class _CustomerPageState extends State<CustomerPage> {
   late Future<Map<String,dynamic>?> verification;
   late Future<bool> hasOpenCredit;
   late Future<bool> hasApprovedProductApplication;
+  late Future<Map<String,dynamic>?> approvedApplication;
   String selectedBrand='SEMUA';
   bool customerProductsGridView=false;
   static const brands=['SEMUA','IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO','HUAWEI','INFINIX','HONOR','TECNO','REALME','MOTOROLA','IQOO','ASUS','ZTE'];
   RealtimeChannel? notificationChannel;
   @override void initState(){
     super.initState();
-    products=loadProducts(); verification=loadVerification(); hasOpenCredit=loadOpenCredit(); hasApprovedProductApplication=loadApprovedProductApplication();
+    products=loadProducts(); verification=loadVerification(); hasOpenCredit=loadOpenCredit(); hasApprovedProductApplication=loadApprovedProductApplication(); approvedApplication=loadActiveApprovedApplication();
     final uid=supabase.auth.currentUser!.id;
     notificationChannel=supabase.channel('customer-floating-notifications-$uid')
       .onPostgresChanges(event:PostgresChangeEvent.insert,schema:'public',table:'customer_notifications',
@@ -318,18 +319,21 @@ class _CustomerPageState extends State<CustomerPage> {
     final rows=await supabase.from('credit_applications').select('id').eq('customer_id',supabase.auth.currentUser!.id).eq('status','approved').limit(1);
     return (rows as List).isNotEmpty;
   }
+  Future<Map<String,dynamic>?> loadActiveApprovedApplication() async => await supabase.from('credit_applications').select('*,down_payment_submissions(*)').eq('customer_id',supabase.auth.currentUser!.id).eq('status','approved').order('created_at',ascending:false).limit(1).maybeSingle();
   Future<bool> loadOpenCredit() async {
     final uid=supabase.auth.currentUser!.id;
     final pending=await supabase.from('credit_applications').select('id').eq('customer_id',uid).inFilter('status',['submitted','reviewing']).limit(1);
     if((pending as List).isNotEmpty)return true;
-    final contracts=List<Map<String,dynamic>>.from(await supabase.from('credit_contracts').select('id,installments(amount_due,amount_paid)').eq('customer_id',uid));
+    final contracts=List<Map<String,dynamic>>.from(await supabase.from('credit_contracts').select('id,installments(amount_due,amount_paid),credit_applications(status)').eq('customer_id',uid));
     for(final contract in contracts){
+      final application=contract['credit_applications'] as Map<String,dynamic>?;
+      if(application?['status']=='cancelled')continue;
       final installments=List<Map<String,dynamic>>.from(contract['installments']??[]);
       if(installments.any((i)=>((i['amount_paid'] as num?)??0)<((i['amount_due'] as num?)??0)))return true;
     }
     return false;
   }
-  Future<void> refresh() async{setState((){products=loadProducts();verification=loadVerification();hasOpenCredit=loadOpenCredit();hasApprovedProductApplication=loadApprovedProductApplication();});await Future.wait([products,verification,hasOpenCredit,hasApprovedProductApplication]);}
+  Future<void> refresh() async{setState((){products=loadProducts();verification=loadVerification();hasOpenCredit=loadOpenCredit();hasApprovedProductApplication=loadApprovedProductApplication();approvedApplication=loadActiveApprovedApplication();});await Future.wait([products,verification,hasOpenCredit,hasApprovedProductApplication,approvedApplication]);}
   Widget _home(){
     return ListView(padding:const EdgeInsets.all(16),children:[
       const PromoBanner(),
@@ -339,7 +343,7 @@ class _CustomerPageState extends State<CustomerPage> {
       GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:1.28,children:[
         _homeTile(Icons.assignment_outlined,'Isi Pengajuan','Verifikasi data diri',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification()))),
         _homeTile(Icons.fact_check_outlined,'Cek Status','Lihat hasil pengajuan',()=>setState(()=>tab=1)),
-        _homeTile(Icons.phone_android,'Pilih Produk','Katalog handphone',()=>setState(()=>tab=2)),
+        _homeTile(Icons.account_balance_wallet_outlined,'Metode Pembayaran','Lihat pembayaran pengajuan',()=>setState(()=>tab=3)),
         _homeTile(Icons.account_balance_wallet_outlined,'Bayar / Cicilan','Pengajuan dan pembayaran',()=>setState(()=>tab=3)),
       ]),
       const SizedBox(height:16),
@@ -352,6 +356,11 @@ class _CustomerPageState extends State<CustomerPage> {
     ]);
   }
   Widget _homeTile(IconData icon,String title,String subtitle,VoidCallback action)=>Card(clipBehavior:Clip.antiAlias,elevation:2,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:action,child:Container(decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFFEAF4FF),Color(0xFFFFFFFF)])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Container(width:44,height:44,decoration:BoxDecoration(color:const Color(0xFF145DA0),borderRadius:BorderRadius.circular(13)),child:Icon(icon,size:25,color:Colors.white)),const SizedBox(height:10),Text(title,style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF12345A))),Text(subtitle,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
+  Future<void> cancelApprovedApplication(Map<String,dynamic> row) async {
+    final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Batalkan pengajuan?'),content:const Text('Pengajuan akan ditandai dibatalkan oleh pelanggan. Setelah dibatalkan, Anda dapat memilih produk dan mengajukan kembali.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Kembali')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Ya, batalkan'))]));
+    if(yes!=true)return;
+    try{final sub=await supabase.from('down_payment_submissions').select('id').eq('application_id',row['id']).maybeSingle();if(sub!=null){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan tidak dapat dibatalkan karena konfirmasi pembayaran uang muka sudah dikirim.')));return;}await supabase.from('credit_applications').update({'status':'cancelled','cancellation_source':'customer'}).eq('id',row['id']).eq('status','approved');if(mounted){await refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan dibatalkan. Anda sekarang dapat mengajukan produk kembali.')));}}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan belum dapat dibatalkan. Silakan coba lagi.')));}
+  }
   Widget _statusPage()=>FutureBuilder<Map<String,dynamic>?>(future:verification,builder:(context,snap){
     if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
     if(snap.hasError)return const Center(child:Text('Status belum dapat dimuat. Periksa koneksi lalu coba lagi.'));
@@ -364,14 +373,18 @@ class _CustomerPageState extends State<CustomerPage> {
       ListTile(title:const Text('Nama lengkap'),subtitle:Text(row['full_name'].toString())),
       ListTile(title:const Text('Nomor HP'),subtitle:Text(row['phone'].toString())),
       ListTile(title:const Text('Status'),subtitle:Text(status.toUpperCase())),
-      FutureBuilder<bool>(future:hasApprovedProductApplication,builder:(context,appSnap){
-        final productApproved=appSnap.data??false;
+      FutureBuilder<Map<String,dynamic>?>(future:approvedApplication,builder:(context,appSnap){
+        if(appSnap.connectionState!=ConnectionState.done)return const Padding(padding:EdgeInsets.all(12),child:Center(child:CircularProgressIndicator()));
+        final app=appSnap.data; final submissions=List<Map<String,dynamic>>.from(app?['down_payment_submissions']??[]); final paymentSubmitted=submissions.isNotEmpty;
         return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          if(approved&&!productApproved)FilledButton.icon(onPressed:()=>setState(()=>tab=2),icon:const Icon(Icons.phone_android),label:const Text('Pilih Produk')),
-          if(approved)FilledButton.icon(onPressed:()=>setState(()=>tab=3),icon:const Icon(Icons.payment),label:const Text('Cek Pengajuan / Bayar Sekarang')),
+          if(approved&&app==null)FilledButton.icon(onPressed:()=>setState(()=>tab=2),icon:const Icon(Icons.phone_android),label:const Text('Pilih Produk')),
+          if(approved&&app!=null)Wrap(spacing:8,runSpacing:8,children:[
+            OutlinedButton.icon(onPressed:paymentSubmitted?null:()=>cancelApprovedApplication(app),icon:const Icon(Icons.cancel_outlined),label:const Text('Batalkan Pengajuan')),
+            FilledButton.icon(onPressed:()=>setState(()=>tab=3),icon:const Icon(Icons.payment),label:const Text('Bayar Sekarang')),
+          ]),
+          if(approved&&paymentSubmitted)const Padding(padding:EdgeInsets.only(top:6),child:Text('Konfirmasi uang muka sudah dikirim. Pembatalan dinonaktifkan agar pembayaran yang sedang diperiksa tidak terputus.',style:TextStyle(fontSize:12,color:Colors.black54))),
         ]);
-      }),
-      if(rejected)OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),child:const Text('Perbaiki Data')),
+      }),      if(rejected)OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),child:const Text('Perbaiki Data')),
     ]);
   });
   Widget _productsPage()=>FutureBuilder<List<Map<String,dynamic>>>(future:products,builder:(context,snap){
@@ -422,10 +435,11 @@ class _CustomerPageState extends State<CustomerPage> {
     appBar:AppBar(title:const Text('KreditKu'),actions:[if(tab!=0)IconButton(tooltip:'Beranda',onPressed:()=>setState(()=>tab=0),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Notifikasi',onPressed:()=>setState(()=>tab=5),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
     body:brandedBackground(tab==0?_home():tab==1?_statusPage():tab==2?_productsPage():tab==3?const CustomerHistory():tab==4?const CustomerProfile():const CustomerNotificationsPage()),
     bottomNavigationBar:NavigationBar(
-      selectedIndex: const [0,4,5].contains(tab) ? [0,4,5].indexOf(tab) : 0,
-      onDestinationSelected:(index)=>setState(()=>tab=[0,4,5][index]),
+      selectedIndex: const [0,2,4,5].contains(tab) ? [0,2,4,5].indexOf(tab) : 0,
+      onDestinationSelected:(index)=>setState(()=>tab=[0,2,4,5][index]),
       destinations:const [
         NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:'Beranda'),
+        NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android),label:'Produk'),
         NavigationDestination(icon:Icon(Icons.person_outline),selectedIcon:Icon(Icons.person),label:'Profil'),
         NavigationDestination(icon:Icon(Icons.notifications_outlined),selectedIcon:Icon(Icons.notifications),label:'Notifikasi'),
       ],
@@ -603,7 +617,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     ));
     if(yes!=true)return;
     try {
-      await supabase.from('credit_applications').update({'status':'cancelled'}).eq('id',row['id']).eq('status','approved');
+      await supabase.from('credit_applications').update({'status':'cancelled','cancellation_source':'customer'}).eq('id',row['id']).eq('status','approved');
       if(mounted){setState(()=>apps=applications());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan berhasil dibatalkan.')));}
     } catch (_) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan belum dapat dibatalkan.'))); }
   }
@@ -710,18 +724,16 @@ class _CustomerHistoryState extends State<CustomerHistory> {
             if(approved) ...[
               const SizedBox(height:8),
               const Text('Selamat pengajuan cicilan Anda telah disetujui. Silakan lakukan pembayaran uang muka agar produk segera dikirim.',style:TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w600)),
-              if(submission==null) ...[
-                const SizedBox(height:10),
-                Wrap(spacing:8,runSpacing:8,children:[
-                  OutlinedButton.icon(onPressed:()=>cancelApplication(r),icon:const Icon(Icons.cancel_outlined),label:const Text('Batalkan Pengajuan')),
-                  FilledButton.icon(onPressed:()=>payDownPayment(r),icon:const Icon(Icons.payment),label:const Text('Bayar Sekarang')),
-                ]),
-              ] else ...[
+              const SizedBox(height:10),
+              Wrap(spacing:8,runSpacing:8,children:[
+                OutlinedButton.icon(onPressed:submission==null?()=>cancelApplication(r):null,icon:const Icon(Icons.cancel_outlined),label:const Text('Batalkan Pengajuan')),
+                FilledButton.icon(onPressed:submission==null?()=>payDownPayment(r):null,icon:const Icon(Icons.payment),label:const Text('Bayar Sekarang')),
+              ]),
+              if(submission!=null) ...[
                 const SizedBox(height:8),
                 Text(submission['status']=='verified'?'Pembayaran uang muka anda telah di verifikasi dan telah kami terima. Kami akan memproses dan mengirimkan pesanan anda segera.':submission['status']=='rejected'?'Pembayaran uang muka perlu diperiksa kembali':'Konfirmasi pembayaran uang muka terkirim • Menunggu verifikasi Admin',style:const TextStyle(fontWeight:FontWeight.w600)),
               ],
-            ] else Text(statusLabel(r['status'])),
-          ]))),
+            ] else Text(statusLabel(r['status'],r['cancellation_source']))          ]))),
           );
         }).toList()));
       }),
@@ -749,13 +761,13 @@ class _CustomerHistoryState extends State<CustomerHistory> {
   ]));
 }
 
-String statusLabel(dynamic status) {
+String statusLabel(dynamic status,[dynamic statusSource]) {
   switch (status?.toString()) {
     case 'submitted': return 'Menunggu review';
     case 'reviewing': return 'Sedang direview';
     case 'approved': return 'Disetujui';
     case 'rejected': return 'Ditolak';
-    case 'cancelled': return 'Dibatalkan';
+    case 'cancelled': return statusSource=='customer' ? 'Dibatalkan oleh pelanggan' : statusSource=='system' ? 'Dibatalkan oleh system' : 'Dibatalkan';
     default: return (status ?? '-').toString();
   }
 }
