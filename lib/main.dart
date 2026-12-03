@@ -205,7 +205,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     if(password.text.length<6){setState(()=>message='Kata sandi minimal 6 karakter.');return;}
     if(password.text!=confirm.text){setState(()=>message='Konfirmasi kata sandi tidak sama.');return;}
     setState(()=>busy=true);
-    try { await supabase.auth.updateUser(UserAttributes(password:password.text)); await supabase.auth.signOut(); if(mounted)setState(()=>{message='Kata sandi berhasil diubah. Silakan masuk kembali.',success=true}); }
+    try { await supabase.auth.updateUser(UserAttributes(password:password.text)); if(mounted)setState(() { message='Kata sandi berhasil diubah. Tekan tombol di bawah untuk kembali ke login.'; success=true; }); }
     on AuthException catch(e){if(mounted)setState(()=>message=e.message);}
     catch(_){if(mounted)setState(()=>message='Kata sandi belum dapat diperbarui. Coba lagi.');}
     if(mounted)setState(()=>busy=false);
@@ -216,7 +216,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     TextField(controller:confirm,obscureText:true,decoration:const InputDecoration(labelText:'Ulangi kata sandi baru',border:OutlineInputBorder())),const SizedBox(height:14),
     if(message!=null)Text(message!,style:TextStyle(color:success?Colors.green:Colors.red)),
     const SizedBox(height:12),FilledButton(onPressed:busy||success?null:save,child:Text(busy?'Menyimpan...':success?'Berhasil':'Simpan kata sandi')),
-    if(success)TextButton(onPressed:()=>Navigator.of(context).popUntil((r)=>r.isFirst),child:const Text('Kembali ke halaman masuk')),
+    if(success)TextButton(onPressed:()async{await supabase.auth.signOut();},child:const Text('Kembali ke halaman masuk')),
   ]));
   @override void dispose(){password.dispose();confirm.dispose();super.dispose();}
 }
@@ -598,12 +598,16 @@ class CustomerProfile extends StatefulWidget {
   @override State<CustomerProfile> createState()=>_CustomerProfileState();
 }
 class _CustomerProfileState extends State<CustomerProfile> {
-  Future<Map<String,dynamic>?> load() async => await supabase.from('profiles').select('full_name,phone,role,created_at,terms_accepted,terms_accepted_at,referral_code,referred_by_code').eq('id',supabase.auth.currentUser!.id).maybeSingle();
+  final shippingAddress=TextEditingController();
+  Future<Map<String,dynamic>?> load() async => await supabase.from('profiles').select('full_name,phone,role,created_at,terms_accepted,terms_accepted_at,referral_code,referred_by_code,shipping_address').eq('id',supabase.auth.currentUser!.id).maybeSingle();
+  Future<void> saveShippingAddress() async {try{await supabase.from('profiles').update({'shipping_address':shippingAddress.text.trim()}).eq('id',supabase.auth.currentUser!.id);if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Alamat pengiriman berhasil disimpan.')));}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Alamat belum dapat disimpan. Coba lagi.')));}}
+  @override void dispose(){shippingAddress.dispose();super.dispose();}
   Future<void> acceptTerms() async {try{await supabase.from('profiles').update({'terms_accepted':true,'terms_accepted_at':DateTime.now().toIso8601String()}).eq('id',supabase.auth.currentUser!.id);if(mounted)setState((){});}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Persetujuan belum tersimpan. Coba lagi.')));}}
   @override Widget build(BuildContext context) => FutureBuilder<Map<String,dynamic>?>(future:load(),builder:(context,snap){
     if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
     if(snap.hasError || snap.data==null)return const Center(child:Text('Profil belum dapat dimuat.'));
     final p=snap.data!; final user=supabase.auth.currentUser;
+    if(shippingAddress.text.isEmpty)shippingAddress.text=(p['shipping_address']??'').toString();
     return ListView(padding:const EdgeInsets.all(20),children:[
       const CircleAvatar(radius:38,child:Icon(Icons.person,size:42)),const SizedBox(height:14),
       Text((p['full_name']??'Customer').toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
@@ -611,6 +615,12 @@ class _CustomerProfileState extends State<CustomerProfile> {
       const SizedBox(height:12),
       Card(child:ListTile(leading:const Icon(Icons.card_giftcard,color:Color(0xFF145DA0)),title:const Text('Kode referral Anda'),subtitle:SelectableText((p['referral_code']??'-').toString()),)),
       Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        const Text('Alamat Pengiriman',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
+        const SizedBox(height:6),const Text('Isi alamat sesuai alamat pada KTP Anda.'),const SizedBox(height:10),
+        TextField(controller:shippingAddress,maxLines:3,decoration:const InputDecoration(labelText:'Alamat pengiriman sesuai KTP',hintText:'Jalan, RT/RW, Kelurahan, Kecamatan, Kota, Kode Pos',border:OutlineInputBorder())),
+        const SizedBox(height:10),Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:saveShippingAddress,icon:const Icon(Icons.save),label:const Text('Simpan alamat'))),
+      ]))),
         const Text('Syarat dan ketentuan pembayaran',style:TextStyle(fontWeight:FontWeight.bold,fontSize:17)),
         const SizedBox(height:8),
         const Text('Harap selalu bayar cicilan anda tepat waktu jatuh tempo.'),
@@ -782,6 +792,69 @@ class _CustomerPaymentMethodsState extends State<CustomerPaymentMethods> {
     });
 }
 
+
+
+class AdminAccountsPage extends StatefulWidget {
+  const AdminAccountsPage({super.key});
+  @override State<AdminAccountsPage> createState()=>_AdminAccountsPageState();
+}
+class _AdminAccountsPageState extends State<AdminAccountsPage> {
+  late Future<List<Map<String,dynamic>>> rows;
+  Future<List<Map<String,dynamic>>> load() async {
+    final users=List<Map<String,dynamic>>.from(await supabase.from('profiles').select('id,full_name,phone,created_at').eq('role','customer').order('created_at',ascending:false));
+    final suspended=List<Map<String,dynamic>>.from(await supabase.from('account_suspensions').select('user_id,reason,created_at'));
+    final map={for(final r in suspended)r['user_id'].toString():r};
+    for(final u in users){u['suspension']=map[u['id'].toString()];}
+    return users;
+  }
+  @override void initState(){super.initState();rows=load();}
+  Future<void> changeStatus(Map<String,dynamic> user) async {
+    final current=user['suspension'];
+    if(current!=null){
+      final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+        title:const Text('Aktifkan kembali akun?'),
+        content:Text('Akun ${(user['full_name']??'Customer').toString()} akan dapat masuk kembali ke KreditKu.'),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Aktifkan'))],
+      ));
+      if(yes!=true)return;
+      try{await supabase.from('account_suspensions').delete().eq('user_id',user['id']);if(mounted){setState(()=>rows=load());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Akun berhasil diaktifkan kembali.')));}}
+      catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Akun belum dapat diaktifkan kembali.')));}
+      return;
+    }
+    final reason=TextEditingController();
+    final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Nonaktifkan akun pelanggan?'),
+      content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text('Akun ${(user['full_name']??'Customer').toString()} tidak dapat login setelah dinonaktifkan. Riwayat transaksi tetap disimpan.'),
+        const SizedBox(height:10),TextField(controller:reason,maxLines:3,decoration:const InputDecoration(labelText:'Alasan / bukti pelanggaran',border:OutlineInputBorder())),
+      ]),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Nonaktifkan'))],
+    ));
+    if(yes!=true){reason.dispose();return;}
+    if(reason.text.trim().isEmpty){reason.dispose();if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Isi alasan penonaktifan terlebih dahulu.')));return;}
+    try{
+      await supabase.from('account_suspensions').insert({'user_id':user['id'],'reason':reason.text.trim(),'created_by':supabase.auth.currentUser!.id});
+      if(mounted){setState(()=>rows=load());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Akun dinonaktifkan. Riwayat pelanggan tetap tersimpan.')));}
+    }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Akun tidak dapat dinonaktifkan. Periksa izin Admin.')));}
+    reason.dispose();
+  }
+  @override Widget build(BuildContext context)=>FutureBuilder<List<Map<String,dynamic>>>(future:rows,builder:(context,snap){
+    if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+    if(snap.hasError)return Center(child:TextButton.icon(onPressed:()=>setState(()=>rows=load()),icon:const Icon(Icons.refresh),label:const Text('Muat ulang akun')));
+    final users=snap.data??[];
+    if(users.isEmpty)return const Center(child:Text('Belum ada akun pelanggan.'));
+    return RefreshIndicator(onRefresh:()async{setState(()=>rows=load());await rows;},child:ListView(padding:const EdgeInsets.all(12),children:[
+      const Padding(padding:EdgeInsets.all(8),child:Text('Kelola akun pelanggan. Akun yang dinonaktifkan tidak dapat login, tetapi riwayat transaksi tetap disimpan.',style:TextStyle(color:Colors.black54))),
+      ...users.map((u){final disabled=u['suspension']!=null;return Card(child:ListTile(
+        leading:CircleAvatar(child:Icon(disabled?Icons.block:Icons.person)),
+        title:Text((u['full_name']??'Pelanggan').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
+        subtitle:Text('${u['phone']??'-'}\n${disabled?'NONAKTIF • ${u['suspension']['reason']}':'Aktif'}'),
+        isThreeLine:true,
+        trailing:PopupMenuButton<String>(onSelected:(_)=>changeStatus(u),itemBuilder:(_)=>[PopupMenuItem(value:'status',child:Text(disabled?'Aktifkan akun':'Nonaktifkan akun'))]),
+      ));}),
+    ]));
+  });
+}
 
 class AdminLiveChatPage extends StatefulWidget {
   const AdminLiveChatPage({super.key});
@@ -1311,7 +1384,7 @@ class _AdminPageState extends State<AdminPage> {
           trailing:pending?FilledButton(onPressed:()=>verifyDownPayment(r),child:const Text('Verifikasi')):const Icon(Icons.check_circle,color:Colors.green),
         ));
       }).toList()));
-    }):tab==4 ? const AdminLiveChatPage() : FutureBuilder<List<Map<String,dynamic>>>(future:paymentMethods,builder:(context,snap){
+    }):tab==4 ? const AdminLiveChatPage() : tab==5 ? const AdminAccountsPage() : FutureBuilder<List<Map<String,dynamic>>>(future:paymentMethods,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return const Center(child:Text('Metode pembayaran gagal dimuat.'));
       final rows=snap.data??[];
@@ -1337,6 +1410,7 @@ class _AdminPageState extends State<AdminPage> {
       NavigationDestination(icon:Icon(Icons.account_balance),label:'Pembayaran'),
       NavigationDestination(icon:Icon(Icons.payments_outlined),label:'Konfirmasi DP'),
       NavigationDestination(icon:Icon(Icons.chat_bubble_outline),label:'Live Chat'),
+      NavigationDestination(icon:Icon(Icons.manage_accounts_outlined),label:'Akun CS'),
     ]),
   );
 }
