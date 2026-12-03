@@ -742,7 +742,7 @@ class _ApplyPageState extends State<ApplyPage>{
   late final TextEditingController dp;
   final note=TextEditingController();
   final shipStreet=TextEditingController(),shipHouse=TextEditingController(),shipRtRw=TextEditingController(),shipKelurahan=TextEditingController(),shipKecamatan=TextEditingController(),shipCity=TextEditingController(),shipPostal=TextEditingController();
-  int tenor=12;String? shippingMethod;bool busy=false,agreedTerms=false,shippingInsurance=false;String? error;
+  int tenor=12;String? shippingMethod,selectedPaymentMethod;List<Map<String,dynamic>> paymentMethods=[];bool loadingPaymentMethods=true;bool busy=false,agreedTerms=false,shippingInsurance=false;String? error;
   static const shippingMethods=['JNE (Reguler)','JNT (Reguler)','Lion parcel'];
   List<int> get tenors=>List<int>.from(widget.product['available_tenors']??[3,6,9,12,18,24]);
   double get cash=>(widget.product['cash_price'] as num).toDouble();
@@ -751,10 +751,12 @@ class _ApplyPageState extends State<ApplyPage>{
   double get principal=>(cash-down).clamp(0,double.infinity);
   double get interest=>principal*((widget.product['monthly_flat_interest'] as num).toDouble()/100)*tenor;
   double get monthly=>(principal+interest)/tenor;
-  @override void initState(){super.initState();final initial=cash<=0?20:((widget.product['down_payment'] as num).toDouble()/cash*100).clamp(1,100);dp=TextEditingController(text:initial.toStringAsFixed(0));tenor=tenors.contains(12)?12:tenors.first;dp.addListener(() { if (mounted) setState(() {}); });}
+  @override void initState(){super.initState();final initial=cash<=0?20:((widget.product['down_payment'] as num).toDouble()/cash*100).clamp(1,100);dp=TextEditingController(text:initial.toStringAsFixed(0));tenor=tenors.contains(12)?12:tenors.first;dp.addListener(() { if (mounted) setState(() {}); });_loadPaymentMethods();}
+  Future<void> _loadPaymentMethods()async{try{final rows=List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select('id,name,account_name,account_number').eq('is_active',true).order('created_at'));if(mounted)setState(()=>paymentMethods=rows);}catch(_){}if(mounted)setState(()=>loadingPaymentMethods=false);}
   Future<void> send()async{
     if(!agreedTerms){setState(()=>error='Setujui syarat dan ketentuan terlebih dahulu.');return;}
     if(shippingMethod==null){setState(()=>error='Pilih ekspedisi pengiriman terlebih dahulu.');return;}
+    if(loadingPaymentMethods||paymentMethods.isEmpty||selectedPaymentMethod==null){setState(()=>error='Pilih metode pembayaran yang tersedia. Jika belum ada, minta Admin menambahkan metode pembayaran terlebih dahulu.');return;}
     if(!shippingInsurance){setState(()=>error='Asuransi pengiriman wajib dicentang.');return;}
     if(dpPercent<1||dpPercent>100){setState(()=>error='DP harus antara 1 sampai 100 persen.');return;}
     if([shipStreet,shipHouse,shipRtRw,shipKelurahan,shipKecamatan,shipCity,shipPostal].any((x)=>x.text.trim().isEmpty)){setState(()=>error='Lengkapi seluruh alamat pengiriman.');return;}
@@ -766,7 +768,7 @@ class _ApplyPageState extends State<ApplyPage>{
         'customer_note':note.text.trim(),'shipping_street':shipStreet.text.trim(),'shipping_house_number':shipHouse.text.trim(),
         'shipping_rt_rw':shipRtRw.text.trim(),'shipping_kelurahan':shipKelurahan.text.trim(),'shipping_kecamatan':shipKecamatan.text.trim(),
         'shipping_city':shipCity.text.trim(),'shipping_postal_code':shipPostal.text.trim(),'shipping_method':shippingMethod,
-        'shipping_insurance':shippingInsurance,'shipping_status':'Di proses','terms_accepted':true,'status':'submitted'
+        'shipping_insurance':shippingInsurance,'payment_method_id':selectedPaymentMethod,'shipping_status':'Di proses','terms_accepted':true,'status':'submitted'
       }).select('order_number').single();
       if(!mounted)return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pengajuan pembelian berhasil dikirim. Nomor pesanan: ${app['order_number']}')));
@@ -786,6 +788,8 @@ class _ApplyPageState extends State<ApplyPage>{
     _field(shipStreet,'Nama jalan'),_field(shipHouse,'Nomor rumah'),_field(shipRtRw,'RT/RW'),_field(shipKelurahan,'Kelurahan'),_field(shipKecamatan,'Kecamatan'),_field(shipCity,'Kota/Kabupaten'),_field(shipPostal,'Kode Pos',type:TextInputType.number),
     DropdownButtonFormField<String>(value:shippingMethod,decoration:const InputDecoration(labelText:'Metode pengiriman',border:OutlineInputBorder()),items:shippingMethods.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:busy?null:(v)=>setState(()=>shippingMethod=v)),
     if(shippingMethod!=null)const Padding(padding:EdgeInsets.only(top:6),child:Text('Pengiriman ini Gratis Ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
+    const SizedBox(height:12),
+    if(loadingPaymentMethods)const Center(child:CircularProgressIndicator()) else if(paymentMethods.isEmpty)const Text('Metode pembayaran belum tersedia. Silakan hubungi Admin.',style:TextStyle(color:Colors.red)) else DropdownButtonFormField<String>(value:selectedPaymentMethod,decoration:const InputDecoration(labelText:'Metode pembayaran',border:OutlineInputBorder()),items:paymentMethods.map((m)=>DropdownMenuItem(value:m['id'].toString(),child:Text((m['name']??'Metode pembayaran').toString()))).toList(),onChanged:busy?null:(v)=>setState(()=>selectedPaymentMethod=v)),
     CheckboxListTile(contentPadding:EdgeInsets.zero,value:shippingInsurance,onChanged:busy?null:(v)=>setState(()=>shippingInsurance=v??false),controlAffinity:ListTileControlAffinity.leading,title:const Text('Asuransi pengiriman (Wajib)')),
     const SizedBox(height:10),
     DropdownButtonFormField<int>(value:tenor,decoration:const InputDecoration(labelText:'Tenor cicilan',border:OutlineInputBorder()),items:tenors.map((v)=>DropdownMenuItem(value:v,child:Text('$v bulan'))).toList(),onChanged:busy?null:(v)=>setState(()=>tenor=v??tenor)),
