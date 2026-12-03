@@ -758,7 +758,7 @@ class _ApplyPageState extends State<ApplyPage>{
     if(!shippingInsurance){setState(()=>error='Asuransi pengiriman wajib dicentang.');return;}
     if(dpPercent<1||dpPercent>100){setState(()=>error='DP harus antara 1 sampai 100 persen.');return;}
     if([shipStreet,shipHouse,shipRtRw,shipKelurahan,shipKecamatan,shipCity,shipPostal].any((x)=>x.text.trim().isEmpty)){setState(()=>error='Lengkapi seluruh alamat pengiriman.');return;}
-    setState(()=>{busy=true;error=null});
+    setState(() { busy=true; error=null; });
     try{
       final uid=supabase.auth.currentUser!.id;
       final app=await supabase.from('credit_applications').insert({
