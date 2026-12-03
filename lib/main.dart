@@ -552,8 +552,11 @@ class _ApplyPageState extends State<ApplyPage> {
 }
 
 
-class CustomerPaymentMethods extends StatelessWidget {
+class CustomerPaymentMethods extends StatefulWidget {
   const CustomerPaymentMethods({super.key});
+  @override State<CustomerPaymentMethods> createState()=>_CustomerPaymentMethodsState();
+}
+class _CustomerPaymentMethodsState extends State<CustomerPaymentMethods> {
   Future<List<Map<String,dynamic>>> load() async =>
     List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select().eq('is_active', true).order('created_at'));
   @override
@@ -564,14 +567,16 @@ class CustomerPaymentMethods extends StatelessWidget {
       if (snap.hasError) return const Center(child:Text('Metode pembayaran belum dapat dimuat. Coba lagi nanti.'));
       final rows = snap.data ?? [];
       if (rows.isEmpty) return const Center(child:Text('Belum ada metode pembayaran aktif. Silakan hubungi Admin.'));
-      return RefreshIndicator(onRefresh: () async { (context as Element).markNeedsBuild(); }, child: ListView(padding:const EdgeInsets.all(16), children:[
+      return RefreshIndicator(onRefresh:() async {setState((){});},child:ListView(padding:const EdgeInsets.all(16),children:[
         const Text('Metode pembayaran',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
         const Text('Gunakan informasi pembayaran resmi berikut. Simpan bukti pembayaran Anda.'),
         const SizedBox(height:12),
         ...rows.map((m)=>Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          if((m['logo_path']??'').toString().isNotEmpty)Image.network(supabase.storage.from('product-images').getPublicUrl(m['logo_path'].toString()),height:54,fit:BoxFit.contain,alignment:Alignment.centerLeft,errorBuilder:(c,e,s)=>const Icon(Icons.account_balance,size:38)),
           Text((m['name']??'').toString(),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
           if ((m['account_name']??'').toString().isNotEmpty) Text('Atas nama: '+m['account_name'].toString()),
           if ((m['account_number']??'').toString().isNotEmpty) SelectableText('Nomor / ID: '+m['account_number'].toString()),
+          if((m['qr_image_path']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:10),child:Image.network(supabase.storage.from('product-images').getPublicUrl(m['qr_image_path'].toString()),height:220,fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Text('Kode QR tidak dapat ditampilkan.'))),
           if ((m['instructions']??'').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(top:8),child:Text(m['instructions'].toString())),
         ])))),
       ]));
@@ -747,7 +752,8 @@ class _AdminPageState extends State<AdminPage> {
     final holder = TextEditingController(text:(existing?['account_name']??'').toString());
     final number = TextEditingController(text:(existing?['account_number']??'').toString());
     final instructions = TextEditingController(text:(existing?['instructions']??'').toString());
-    final ok = await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+    XFile? logoPhoto, qrPhoto;
+    final ok = await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialogState)=>AlertDialog(
       title:Text(existing == null ? 'Tambah metode pembayaran' : 'Ubah metode pembayaran'),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         TextField(controller:name,decoration:const InputDecoration(labelText:'Nama metode (Bank BCA, QRIS, Tunai)',border:OutlineInputBorder())),
@@ -757,12 +763,27 @@ class _AdminPageState extends State<AdminPage> {
         TextField(controller:number,decoration:const InputDecoration(labelText:'Nomor rekening / ID pembayaran (opsional)',border:OutlineInputBorder())),
         const SizedBox(height:8),
         TextField(controller:instructions,maxLines:3,decoration:const InputDecoration(labelText:'Instruksi pembayaran untuk pelanggan',border:OutlineInputBorder())),
+        const SizedBox(height:10),
+        OutlinedButton.icon(onPressed:() async {final p=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:88);if(p!=null)setDialogState(()=>logoPhoto=p);},icon:const Icon(Icons.image),label:Text(logoPhoto==null?'Unggah logo / foto bank':'Logo dipilih: ${logoPhoto!.name}')),
+        if(logoPhoto!=null)Image.file(File(logoPhoto!.path),height:65,fit:BoxFit.contain),
+        OutlinedButton.icon(onPressed:() async {final p=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:90);if(p!=null)setDialogState(()=>qrPhoto=p);},icon:const Icon(Icons.qr_code_2),label:Text(qrPhoto==null?'Unggah foto kode QRIS':'QRIS dipilih: ${qrPhoto!.name}')),
+        if(qrPhoto!=null)Image.file(File(qrPhoto!.path),height:150,fit:BoxFit.contain),
       ])),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Simpan'))],
-    ));
+    )));
     if(ok==true) {
       try {
-        final data={'name':name.text.trim(),'account_name':holder.text.trim(),'account_number':number.text.trim(),'instructions':instructions.text.trim(),'updated_at':DateTime.now().toIso8601String(),'is_active':true};
+        String? logoPath=existing?['logo_path']?.toString();
+        String? qrPath=existing?['qr_image_path']?.toString();
+        Future<String> uploadPaymentImage(XFile file,String kind) async {
+          final ext=file.name.toLowerCase().endsWith('.png')?'png':'jpg';
+          final path='payment-media/${DateTime.now().millisecondsSinceEpoch}_${kind}.$ext';
+          await supabase.storage.from('product-images').upload(path,File(file.path),fileOptions:FileOptions(contentType:ext=='png'?'image/png':'image/jpeg'));
+          return path;
+        }
+        if(logoPhoto!=null)logoPath=await uploadPaymentImage(logoPhoto!,'logo');
+        if(qrPhoto!=null)qrPath=await uploadPaymentImage(qrPhoto!,'qris');
+        final data={'name':name.text.trim(),'account_name':holder.text.trim(),'account_number':number.text.trim(),'instructions':instructions.text.trim(),'logo_path':logoPath,'qr_image_path':qrPath,'updated_at':DateTime.now().toIso8601String(),'is_active':true};
         if(name.text.trim().isEmpty) throw Exception('Nama metode wajib diisi');
         if(existing==null) { await supabase.from('payment_methods').insert(data); }
         else { await supabase.from('payment_methods').update(data).eq('id',existing['id']); }
@@ -770,6 +791,12 @@ class _AdminPageState extends State<AdminPage> {
       } catch (_) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Gagal menyimpan metode pembayaran. Periksa izin database.'))); }
     }
     for(final c in [name,holder,number,instructions]) { c.dispose(); }
+  }
+  Future<void> deletePaymentMethod(Map<String,dynamic> row) async {
+    final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Hapus metode pembayaran?'),content:Text('Metode "${row['name']}" akan dihapus dari daftar pembayaran pelanggan.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Hapus'))]));
+    if(yes!=true)return;
+    try{await supabase.from('payment_methods').delete().eq('id',row['id']);if(mounted)setState(()=>paymentMethods=loadPaymentMethods());}
+    catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Metode pembayaran tidak dapat dihapus.')));}
   }
   Future<void> togglePaymentMethod(Map<String,dynamic> row) async {
     try {
@@ -910,12 +937,14 @@ class _AdminPageState extends State<AdminPage> {
         Padding(padding:const EdgeInsets.all(12),child:Row(children:[const Expanded(child:Text('Metode pembayaran',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),FilledButton.icon(onPressed:()=>addPaymentMethod(),icon:const Icon(Icons.add),label:const Text('Tambah'))])),
         Expanded(child:ListView(children:rows.map((m)=>Card(child:ListTile(
           title:Text((m['name']??'').toString()),
-          subtitle:Text(((m['account_name']??'').toString().isNotEmpty?'Atas nama: ${m['account_name']} • ':'')+(m['account_number']??'').toString()+' • '+((m['is_active']==true)?'Aktif':'Nonaktif')),
+          leading:(m['logo_path']??'').toString().isEmpty?const CircleAvatar(child:Icon(Icons.account_balance)):ClipRRect(borderRadius:BorderRadius.circular(6),child:Image.network(supabase.storage.from('product-images').getPublicUrl(m['logo_path'].toString()),width:52,height:52,fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.account_balance))),
+          subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(((m['account_name']??'').toString().isNotEmpty?'Atas nama: ${m['account_name']} • ':'')+(m['account_number']??'').toString()+' • '+((m['is_active']==true)?'Aktif':'Nonaktif')),if((m['qr_image_path']??'').toString().isNotEmpty)const Text('Kode QRIS terpasang')]),
           isThreeLine:true,
-          trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')addPaymentMethod(m);if(v=='toggle')togglePaymentMethod(m);if(v=='send')sendPaymentMethod(m);},itemBuilder:(ctx)=>const[
+          trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')addPaymentMethod(m);if(v=='toggle')togglePaymentMethod(m);if(v=='send')sendPaymentMethod(m);if(v=='delete')deletePaymentMethod(m);},itemBuilder:(ctx)=>const[
             PopupMenuItem(value:'send',child:Text('Kirim ke customer (WhatsApp)')),
-            PopupMenuItem(value:'edit',child:Text('Ubah')),
+            PopupMenuItem(value:'edit',child:Text('Ubah rekening / foto')),
             PopupMenuItem(value:'toggle',child:Text('Aktif / nonaktif')),
+            PopupMenuItem(value:'delete',child:Text('Hapus metode pembayaran')),
           ]),
         ))).toList())),
       ]);
