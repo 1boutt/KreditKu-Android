@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
@@ -149,8 +150,31 @@ class _CustomerPageState extends State<CustomerPage> {
   int tab = 0;
   String selectedBrand='SEMUA';
   static const brands=['SEMUA','IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO'];
+  RealtimeChannel? notificationChannel;
   @override
-  void initState() { super.initState(); products = loadProducts(); }
+  void initState() {
+    super.initState();
+    products = loadProducts();
+    final uid=supabase.auth.currentUser!.id;
+    notificationChannel=supabase.channel('customer-floating-notifications-$uid')
+      .onPostgresChanges(event:PostgresChangeEvent.insert,schema:'public',table:'customer_notifications',
+        filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'customer_id',value:uid),
+        callback:(payload){
+          if(!mounted)return;
+          final row=payload.newRecord;
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            behavior:SnackBarBehavior.floating,
+            duration:const Duration(seconds:5),
+            content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text((row['title']??'Notifikasi KreditKu').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
+              Text((row['message']??'Ada pembaruan untuk akun Anda.').toString()),
+            ]),
+            action:SnackBarAction(label:'Buka',onPressed:()=>setState(()=>tab=4)),
+          ));
+        }).subscribe();
+  }
+  @override
+  void dispose(){final c=notificationChannel;if(c!=null)supabase.removeChannel(c);super.dispose();}
   Future<List<Map<String,dynamic>>> loadProducts() async =>
     List<Map<String,dynamic>>.from(await supabase.from('products').select().eq('is_active', true).gt('stock', 0).order('brand'));
   Future<void> refresh() async { setState(() { products = loadProducts(); }); await products; }
@@ -180,14 +204,66 @@ class _CustomerPageState extends State<CustomerPage> {
           FilledButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ApplyPage(product: p))).then((_) => refresh()), child: const Text('Simulasi & ajukan cicilan')),
         ])))),
       ]));
-    }) : tab == 1 ? const CustomerHistory() : tab == 2 ? const CustomerPaymentMethods() : const CustomerProfile()),
+    }) : tab == 1 ? const CustomerHistory() : tab == 2 ? const CustomerPaymentMethods() : tab == 3 ? const CustomerProfile() : const CustomerNotificationsPage()),
     bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [
       NavigationDestination(icon: Icon(Icons.phone_iphone), label: 'Pilih HP'),
       NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Pengajuan & cicilan'),
       NavigationDestination(icon: Icon(Icons.account_balance), label: 'Metode bayar'),
       NavigationDestination(icon: Icon(Icons.person), label: 'Profil'),
+      NavigationDestination(icon: Icon(Icons.notifications_active_outlined), label: 'Pesan'),
     ]),
   );
+}
+
+
+class CustomerNotificationsPage extends StatefulWidget {
+  const CustomerNotificationsPage({super.key});
+  @override State<CustomerNotificationsPage> createState()=>_CustomerNotificationsPageState();
+}
+class _CustomerNotificationsPageState extends State<CustomerNotificationsPage> {
+  late Future<List<Map<String,dynamic>>> items;
+  RealtimeChannel? channel;
+  Future<List<Map<String,dynamic>>> load() async =>
+    List<Map<String,dynamic>>.from(await supabase.from('customer_notifications').select('*')
+      .eq('customer_id',supabase.auth.currentUser!.id).order('created_at',ascending:false).limit(100));
+  @override void initState(){
+    super.initState();items=load();
+    channel=supabase.channel('customer-notification-center-${supabase.auth.currentUser!.id}')
+      .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'customer_notifications',
+        filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'customer_id',value:supabase.auth.currentUser!.id),
+        callback:(_){if(mounted)setState(()=>items=load());}).subscribe();
+  }
+  @override void dispose(){final c=channel;if(c!=null)supabase.removeChannel(c);super.dispose();}
+  Future<void> openMessage(Map<String,dynamic> row) async {
+    if(row['read_at']==null){
+      try{await supabase.from('customer_notifications').update({'read_at':DateTime.now().toIso8601String()}).eq('id',row['id']);}catch(_){}
+    }
+    if(!mounted)return;
+    showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+      title:Text((row['title']??'Pesan KreditKu').toString()),
+      content:Text((row['message']??'').toString()),
+      actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Mengerti'))],
+    ));
+    setState(()=>items=load());
+  }
+  @override Widget build(BuildContext context)=>FutureBuilder<List<Map<String,dynamic>>>(
+    future:items,builder:(context,snap){
+      if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+      if(snap.hasError)return Center(child:TextButton.icon(onPressed:()=>setState(()=>items=load()),icon:const Icon(Icons.refresh),label:const Text('Muat ulang pesan')));
+      final rows=snap.data??[];
+      if(rows.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Belum ada pesan. Informasi pengajuan, pembayaran, dan pengiriman akan tampil di sini.',textAlign:TextAlign.center)));
+      return RefreshIndicator(onRefresh:()async{setState(()=>items=load());await items;},child:ListView(padding:const EdgeInsets.all(12),children:[
+        const Padding(padding:EdgeInsets.all(8),child:Text('Pesan dan notifikasi KreditKu',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold))),
+        ...rows.map((r)=>Card(child:ListTile(
+          leading:CircleAvatar(backgroundColor:r['read_at']==null?const Color(0xFFE5F1FF):Colors.grey.shade200,
+            child:Icon(r['notification_type']=='shipping'?Icons.local_shipping:r['notification_type']=='payment'?Icons.payments:Icons.notifications_active,color:const Color(0xFF145DA0))),
+          title:Text((r['title']??'Notifikasi').toString(),style:TextStyle(fontWeight:r['read_at']==null?FontWeight.bold:FontWeight.normal)),
+          subtitle:Text((r['message']??'').toString(),maxLines:2,overflow:TextOverflow.ellipsis),
+          trailing:r['read_at']==null?const Icon(Icons.circle,size:10,color:Color(0xFF145DA0)):const Icon(Icons.chevron_right),
+          onTap:()=>openMessage(r),
+        ))),
+      ]));
+    });
 }
 
 class CustomerHistory extends StatefulWidget {
@@ -497,7 +573,7 @@ class _ApplyPageState extends State<ApplyPage> {
       }).select('id').single();
       await supabase.from('private_documents').insert(paths.entries.map((e)=>{'customer_id':uid,'application_id':application['id'],'storage_object_path':e.value,'document_type':e.key}).toList());
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pengajuan berhasil dikirim. Menunggu pemeriksaan Admin.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Aplikasi pengajuan anda telah kami terima dan tim kami akan melakukan verifikasi.')));
       Navigator.pop(context);
     } on PostgrestException catch (e) { if (mounted) setState(() => error = 'Pengajuan atau penyimpanan KTP gagal: ' + e.message); }
     catch (_) { if (mounted) setState(() => error = 'Pengajuan gagal. Pastikan bucket private-documents dan kebijakan Storage sudah aktif.'); }
@@ -657,6 +733,19 @@ class _AdminPageState extends State<AdminPage> {
       if(mounted){setState(()=>applications=loadApplications());ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Status pengiriman diperbarui: $status')));}
     } catch (_) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Gagal memperbarui status pengiriman.'))); }
   }
+  Future<void> sendCustomerMessage(Map<String,dynamic> row,String message) async {
+    final clean=message.trim();
+    if(clean.isEmpty){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Isi pesan terlebih dahulu.')));return;}
+    try{
+      await supabase.from('customer_notifications').insert({
+        'customer_id':row['customer_id'],'application_id':row['id'],
+        'title':'Pesan dari Customer Service','message':clean,'notification_type':'message',
+      });
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesan berhasil dikirim ke Customer.')));
+    }catch(e){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pesan gagal dikirim: ${e is PostgrestException?e.message:'Periksa koneksi dan izin Admin.'}')));
+    }
+  }
   Future<void> viewKtp(Map<String,dynamic> row) async => viewDocument(row,'ktp');
   Future<void> viewDocument(Map<String,dynamic> row,String type) async {
     try {
@@ -719,6 +808,7 @@ class _AdminPageState extends State<AdminPage> {
   }
 
   Future<void> openApplication(Map<String,dynamic> row) async {
+    final messageController=TextEditingController();
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
       title:const Text('Detail pengajuan pelanggan'),
       content:SizedBox(width:420,child:SingleChildScrollView(child:Column(
@@ -754,17 +844,23 @@ class _AdminPageState extends State<AdminPage> {
             OutlinedButton.icon(onPressed:()=>viewDocument(row,'salary_slip'),icon:const Icon(Icons.receipt_long),label:const Text('Slip gaji')),
           ]),
           const SizedBox(height:12),
+          const Text('Pesan untuk Customer',style:TextStyle(fontWeight:FontWeight.bold)),
+          const SizedBox(height:6),
+          TextField(controller:messageController,maxLines:3,decoration:const InputDecoration(hintText:'Tulis informasi atau pesan untuk pelanggan...',border:OutlineInputBorder())),
+          const SizedBox(height:12),
           const Text('Keputusan Admin',style:TextStyle(fontWeight:FontWeight.bold)),
           const Text('Pilih salah satu tombol di bawah untuk memperbarui status pelanggan.'),
         ],
       ))),
       actions:[
         TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup')),
+        OutlinedButton.icon(onPressed:() async {final msg=messageController.text;Navigator.pop(ctx);await sendCustomerMessage(row,msg);},icon:const Icon(Icons.send),label:const Text('Kirim pesan')),
         FilledButton.tonal(onPressed:() async { Navigator.pop(ctx); await setStatus(row,'reviewing'); },child:const Text('Dalam Review')),
         FilledButton(onPressed:() async { Navigator.pop(ctx); await approve(row); },child:const Text('Setujui')),
         FilledButton.tonal(onPressed:() async { Navigator.pop(ctx); await setStatus(row,'rejected'); },child:const Text('Tolak')),
       ],
     ));
+    messageController.dispose();
   }
 
   Future<void> addPaymentMethod([Map<String,dynamic>? existing]) async {
@@ -992,32 +1088,56 @@ class KreditKuLogo extends StatelessWidget {
   ]);
 }
 
-class PromoBanner extends StatelessWidget {
+class PromoBanner extends StatefulWidget {
   const PromoBanner({super.key});
-  @override
-  Widget build(BuildContext context)=>Container(
-    margin:const EdgeInsets.only(bottom:8),
-    decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF073B83),Color(0xFF1478C9),Color(0xFF0C4B9A)],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(20),boxShadow:[BoxShadow(color:const Color(0xFF145DA0).withOpacity(0.18),blurRadius:14,offset:const Offset(0,6))]),
-    child:ClipRRect(borderRadius:BorderRadius.circular(20),child:Stack(children:[
-      Positioned(right:-18,top:-26,child:Icon(Icons.phone_iphone,size:190,color:Colors.white.withOpacity(0.10))),
-      Positioned(right:12,bottom:-22,child:Icon(Icons.verified_user,size:120,color:const Color(0xFFFFC247).withOpacity(0.18))),
-      Padding(padding:const EdgeInsets.all(18),child:Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
-        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Text('KREDITKU BY AMARTHA',style:TextStyle(color:Color(0xFFFFD36A),fontWeight:FontWeight.bold,fontSize:11,letterSpacing:1)),
+  @override State<PromoBanner> createState()=>_PromoBannerState();
+}
+class _PromoBannerState extends State<PromoBanner> {
+  final PageController controller=PageController();
+  Timer? timer;
+  int page=0;
+  @override void initState(){
+    super.initState();
+    timer=Timer.periodic(const Duration(seconds:4),(_){
+      if(!mounted||!controller.hasClients)return;
+      page=(page+1)%4;
+      controller.animateToPage(page,duration:const Duration(milliseconds:450),curve:Curves.easeInOut);
+    });
+  }
+  @override void dispose(){timer?.cancel();controller.dispose();super.dispose();}
+  Widget _pill(String label)=>Container(
+    padding:const EdgeInsets.symmetric(horizontal:10,vertical:7),
+    decoration:BoxDecoration(color:Colors.white.withOpacity(.16),borderRadius:BorderRadius.circular(9),border:Border.all(color:Colors.white38)),
+    child:Text(label,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:11,letterSpacing:.3)));
+  Widget _slide({required String eyebrow,required String title,required String detail,required IconData icon,required List<String> marks}){
+    return Container(
+      margin:const EdgeInsets.symmetric(horizontal:2,vertical:2),
+      decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF073B83),Color(0xFF1478C9),Color(0xFF0C4B9A)],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(20),boxShadow:[BoxShadow(color:const Color(0xFF145DA0).withOpacity(.18),blurRadius:14,offset:const Offset(0,6))]),
+      child:ClipRRect(borderRadius:BorderRadius.circular(20),child:Stack(children:[
+        Positioned(right:-22,top:-28,child:Icon(icon,size:180,color:Colors.white.withOpacity(.10))),
+        Positioned(right:10,bottom:-22,child:Icon(Icons.verified_user,size:110,color:const Color(0xFFFFC247).withOpacity(.15))),
+        Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(eyebrow.toUpperCase(),style:const TextStyle(color:Color(0xFFFFD36A),fontWeight:FontWeight.bold,fontSize:11,letterSpacing:1)),
           const SizedBox(height:8),
-          const Text('Punya HP impian sekarang lebih mudah dengan KreditKu by Amartha.',style:TextStyle(color:Colors.white,fontWeight:FontWeight.bold,fontSize:17,height:1.25)),
-          const SizedBox(height:7),
-          const Text('Proses mudah dan cicilan terjangkau.',style:TextStyle(color:Colors.white,fontSize:13)),
-        ])),
-        const SizedBox(width:8),
-        Container(width:82,height:100,decoration:BoxDecoration(color:Colors.white.withOpacity(0.13),borderRadius:BorderRadius.circular(16),border:Border.all(color:Colors.white24)),child:const Column(mainAxisAlignment:MainAxisAlignment.center,children:[
-          Icon(Icons.phone_android,color:Colors.white,size:48),
-          SizedBox(height:4),
-          Icon(Icons.check_circle,color:Color(0xFFFFD36A),size:22),
+          Text(title,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold,fontSize:19,height:1.18)),
+          const SizedBox(height:6),
+          Text(detail,style:const TextStyle(color:Colors.white,fontSize:12,height:1.25)),
+          const Spacer(),
+          Wrap(spacing:6,runSpacing:6,children:marks.map(_pill).toList()),
         ])),
       ])),
+    );
+  }
+  @override Widget build(BuildContext context)=>Column(children:[
+    SizedBox(height:184,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
+      _slide(eyebrow:'KreditKu by Amartha',title:'Semua lebih mudah dan lebih aman',detail:'Informasi jelas, proses terarah, dan data pengajuan ditinjau oleh tim KreditKu.',icon:Icons.shield_moon,marks:['Data ditinjau','Informasi transparan']),
+      _slide(eyebrow:'Belanja lebih tenang',title:'Toko terverifikasi dan terpercaya',detail:'Pilih handphone dari katalog KreditKu dan periksa rincian harga serta cicilan sebelum mengajukan.',icon:Icons.verified,marks:['Katalog HP','Layanan Customer']),
+      _slide(eyebrow:'Pembayaran praktis',title:'Berbagai metode pembayaran',detail:'Pilih metode pembayaran yang tersedia di aplikasi sesuai instruksi Admin.',icon:Icons.account_balance,marks:['BCA','BRI','BNI','Mandiri','QRIS']),
+      _slide(eyebrow:'Pengiriman pilihan',title:'Dan berbagai metode pengiriman',detail:'Pilih kurir yang tersedia dan pantau perkembangan status pengiriman melalui aplikasi.',icon:Icons.local_shipping,marks:['JNE','J&T','Lion Parcel']),
     ])),
-  );
+    const SizedBox(height:8),
+    Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(4,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8)))),
+  ]);
 }
 
 Widget brandedBackground(Widget child)=>Stack(children:[
