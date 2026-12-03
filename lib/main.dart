@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const supabaseUrl = 'https://ghrutmazeuygkfmzjwtf.supabase.co';
@@ -207,6 +209,7 @@ class ApplyPage extends StatefulWidget {
 class _ApplyPageState extends State<ApplyPage> {
   late final TextEditingController dp;
   final note = TextEditingController();
+  XFile? ktpImage;
   int tenor = 12;
   bool busy = false;
   String? error;
@@ -220,21 +223,26 @@ class _ApplyPageState extends State<ApplyPage> {
   void initState() { super.initState(); dp = TextEditingController(text: widget.product['down_payment'].toString()); tenor = tenors.contains(12) ? 12 : tenors.first; dp.addListener(() { if (mounted) setState(() {}); }); }
   Future<void> send() async {
     if (down < 0 || down > cash) { setState(() => error = 'DP tidak valid.'); return; }
+    if (ktpImage == null) { setState(() => error = 'Foto KTP wajib dipilih untuk pengajuan.'); return; }
     setState(() { busy = true; error = null; });
     try {
-      await supabase.from('credit_applications').insert({
+      final uid = supabase.auth.currentUser!.id;
+      final path = uid + '/ktp_' + DateTime.now().millisecondsSinceEpoch.toString() + '.jpg';
+      await supabase.storage.from('private-documents').upload(path, File(ktpImage!.path), fileOptions: const FileOptions(contentType: 'image/jpeg'));
+      final application = await supabase.from('credit_applications').insert({
         'customer_id': supabase.auth.currentUser!.id,
         'product_id': widget.product['id'],
         'tenor_months': tenor,
         'proposed_down_payment': down,
         'customer_note': note.text.trim(),
         'status': 'submitted',
-      });
+      }).select('id').single();
+      await supabase.from('private_documents').insert({'customer_id': uid, 'application_id': application['id'], 'storage_object_path': path, 'document_type': 'ktp'});
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pengajuan berhasil dikirim. Menunggu pemeriksaan Admin.')));
       Navigator.pop(context);
-    } on PostgrestException catch (e) { if (mounted) setState(() => error = 'Pengajuan gagal: ' + e.message); }
-    catch (_) { if (mounted) setState(() => error = 'Pengajuan gagal. Periksa koneksi dan izin database.'); }
+    } on PostgrestException catch (e) { if (mounted) setState(() => error = 'Pengajuan atau penyimpanan KTP gagal: ' + e.message); }
+    catch (_) { if (mounted) setState(() => error = 'Pengajuan gagal. Pastikan bucket private-documents dan kebijakan Storage sudah aktif.'); }
     if (mounted) setState(() => busy = false);
   }
   @override
@@ -243,6 +251,8 @@ class _ApplyPageState extends State<ApplyPage> {
     Text('Harga HP: ' + money(widget.product['cash_price'])),
     const SizedBox(height: 14),
     TextField(controller: dp, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Uang muka / DP (Rp)', border: OutlineInputBorder())),
+    const SizedBox(height: 12),
+    OutlinedButton.icon(onPressed: busy ? null : () async { final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85); if (picked != null && mounted) setState(() => ktpImage = picked); }, icon: const Icon(Icons.badge), label: Text(ktpImage == null ? 'Pilih foto KTP (wajib)' : 'Foto KTP dipilih: ' + ktpImage!.name)),
     const SizedBox(height: 12),
     DropdownButtonFormField<int>(value: tenor, decoration: const InputDecoration(labelText: 'Tenor', border: OutlineInputBorder()), items: tenors.map((v) => DropdownMenuItem(value: v, child: Text(v.toString() + ' bulan'))).toList(), onChanged: (v) => setState(() => tenor = v ?? tenor)),
     const SizedBox(height: 12),
