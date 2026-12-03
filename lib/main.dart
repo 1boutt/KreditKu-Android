@@ -812,7 +812,7 @@ class _LiveChatPageState extends State<LiveChatPage> {
         .subscribe();
       if(mounted)setState(()=>loading=false);
     }catch(e){
-      if(mounted)setState(()=>{loading=false;failure='Chat belum dapat dibuka. Periksa koneksi dan izin database.';});
+      if(mounted)setState(() { loading=false; failure='Chat belum dapat dibuka. Periksa koneksi dan izin database.'; });
     }
   }
   Future<void> _loadMessages() async {
