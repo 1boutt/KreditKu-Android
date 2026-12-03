@@ -88,3 +88,5 @@ jobs:
 # Build includes the Admin dashboard as the initial screen.
 
 # Ensure the most recent app source is used for the release APK.
+
+# Include final uang muka terminology update.
