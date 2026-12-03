@@ -46,6 +46,7 @@ class _LoginPageState extends State<LoginPage> {
   final password = TextEditingController();
   final fullName = TextEditingController();
   final phone = TextEditingController();
+  final referralCode = TextEditingController();
   bool busy = false, registering = false;
   String? error;
   Future<void> login() async {
@@ -64,7 +65,7 @@ class _LoginPageState extends State<LoginPage> {
     setState(() { busy = true; error = null; });
     try {
       final response = await supabase.auth.signUp(email: email.text.trim(), password: password.text,
-        data: {'full_name': fullName.text.trim(), 'phone': phone.text.trim()});
+        data: {'full_name': fullName.text.trim(), 'phone': phone.text.trim(), 'referral_code': referralCode.text.trim().toUpperCase()});
       if (mounted && response.session == null) setState(() => error = 'Akun berhasil dibuat, tetapi server masih mewajibkan verifikasi email. Setelah email diverifikasi, masuk untuk membuka dashboard.');
     } on AuthException catch (e) {
       if (mounted) {
@@ -82,16 +83,17 @@ class _LoginPageState extends State<LoginPage> {
   }
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Icon(Icons.phone_android, size: 64, color: Color(0xFF145DA0)),
-      const SizedBox(height: 12),
-      const Text('KreditKu', textAlign: TextAlign.center, style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold)),
+    body: brandedBackground(Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const KreditKuLogo(size: 76),
+      const SizedBox(height: 8),
       const Text('Solusi cicilan handphone', textAlign: TextAlign.center),
       const SizedBox(height: 28),
       if (registering) ...[
         TextField(controller: fullName, decoration: const InputDecoration(labelText: 'Nama lengkap', border: OutlineInputBorder())),
         const SizedBox(height: 12),
         TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Nomor HP', border: OutlineInputBorder())),
+        const SizedBox(height: 12),
+        TextField(controller: referralCode, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Kode referral (opsional)', hintText: 'Masukkan kode referral jika ada', border: OutlineInputBorder())),
         const SizedBox(height: 12),
       ],
       TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder())),
@@ -102,11 +104,13 @@ class _LoginPageState extends State<LoginPage> {
       FilledButton(onPressed: busy ? null : (registering ? register : login), child: Text(busy ? 'Memproses...' : registering ? 'Buat akun pelanggan' : 'Masuk')),
       TextButton(onPressed: busy ? null : () => setState(() { registering = !registering; error = null; }), child: Text(registering ? 'Sudah punya akun? Masuk' : 'Daftar sebagai pelanggan')),
       const SizedBox(height: 8),
-      const Text('Pendaftaran hanya membuat akun Customer. Peran Admin tidak dapat dipilih pelanggan.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
-    ])))),
+      const Text('Harap pastikan isi seluruh data dengan benar.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
+      const SizedBox(height: 22),
+      const Text('KREDITKU BY AMARTHA', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1.2, color: Color(0xFF145DA0))),
+    ]))))),
   );
   @override
-  void dispose() { email.dispose(); password.dispose(); fullName.dispose(); phone.dispose(); super.dispose(); }
+  void dispose() { email.dispose(); password.dispose(); fullName.dispose(); phone.dispose(); referralCode.dispose(); super.dispose(); }
 }
 
 class HomeRouter extends StatefulWidget {
@@ -160,6 +164,8 @@ class _CustomerPageState extends State<CustomerPage> {
       if (rows.isEmpty) return const Center(child: Text('Belum ada HP tersedia. Silakan cek kembali nanti.'));
       final visibleRows=selectedBrand=='SEMUA'?rows:rows.where((p)=>(p['brand']??'').toString().toUpperCase()==selectedBrand).toList();
       return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(16), children: [
+        const PromoBanner(),
+        const SizedBox(height: 16),
         const Text('Pilih handphone', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(value:selectedBrand,decoration:const InputDecoration(labelText:'Kategori merek HP',border:OutlineInputBorder()),items:brands.map((b)=>DropdownMenuItem(value:b,child:Text(b=='SEMUA'?'Semua merek':b))).toList(),onChanged:(v)=>setState(()=>selectedBrand=v??'SEMUA')),
@@ -332,6 +338,8 @@ class _CustomerHistoryState extends State<CustomerHistory> {
                 Text('Status pengajuan: ${statusLabel(r['status'])}'),
                 Text('DP: ${money(r['proposed_down_payment'])}'),
                 Text('Tenor: ${r['tenor_months']} bulan'),
+                Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'}'),
+                Text('Status pengiriman: ${r['shipping_status']??'Di proses'}'),
                 const Divider(),
                 const Text('Alamat pengiriman',style:TextStyle(fontWeight:FontWeight.bold)),
                 Text('${r['shipping_street']??'-'} No. ${r['shipping_house_number']??'-'}, RT/RW ${r['shipping_rt_rw']??'-'}'),
@@ -344,6 +352,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
             Text(productName,style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
             const SizedBox(height:5),Text('DP ${money(r['proposed_down_payment'])} • ${r['tenor_months']} bulan'),
             Text('Status pengajuan: ${statusLabel(r['status'])}',style:const TextStyle(fontWeight:FontWeight.w600)),
+            Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'} • Pengiriman: ${r['shipping_status']??'Di proses'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w600)),
             if(approved) ...[
               const SizedBox(height:8),
               const Text('Selamat pengajuan cicilan anda telah di setujui, Silahkan lakukan pembayaran Down payment Agar produk anda segera di kirim !!',style:TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w600)),
@@ -402,7 +411,7 @@ class CustomerProfile extends StatefulWidget {
   @override State<CustomerProfile> createState()=>_CustomerProfileState();
 }
 class _CustomerProfileState extends State<CustomerProfile> {
-  Future<Map<String,dynamic>?> load() async => await supabase.from('profiles').select('full_name,phone,role,created_at,terms_accepted,terms_accepted_at').eq('id',supabase.auth.currentUser!.id).maybeSingle();
+  Future<Map<String,dynamic>?> load() async => await supabase.from('profiles').select('full_name,phone,role,created_at,terms_accepted,terms_accepted_at,referral_code,referred_by_code').eq('id',supabase.auth.currentUser!.id).maybeSingle();
   Future<void> acceptTerms() async {try{await supabase.from('profiles').update({'terms_accepted':true,'terms_accepted_at':DateTime.now().toIso8601String()}).eq('id',supabase.auth.currentUser!.id);if(mounted)setState((){});}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Persetujuan belum tersimpan. Coba lagi.')));}}
   @override Widget build(BuildContext context) => FutureBuilder<Map<String,dynamic>?>(future:load(),builder:(context,snap){
     if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
@@ -413,6 +422,7 @@ class _CustomerProfileState extends State<CustomerProfile> {
       Text((p['full_name']??'Customer').toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
       const SizedBox(height:18),Card(child:Column(children:[ListTile(leading:const Icon(Icons.person),title:const Text('Nama lengkap'),subtitle:Text((p['full_name']??'-').toString())),ListTile(leading:const Icon(Icons.phone),title:const Text('Nomor HP'),subtitle:Text((p['phone']??'-').toString())),ListTile(leading:const Icon(Icons.email),title:const Text('Email'),subtitle:Text(user?.email??'-')),ListTile(leading:const Icon(Icons.verified_user),title:const Text('Jenis akun'),subtitle:Text((p['role']??'customer').toString()=='admin'?'Admin':'Customer'))])),
       const SizedBox(height:12),
+      Card(child:ListTile(leading:const Icon(Icons.card_giftcard,color:Color(0xFF145DA0)),title:const Text('Kode referral Anda'),subtitle:SelectableText((p['referral_code']??'-').toString()),)),
       Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         const Text('Syarat dan ketentuan pembayaran',style:TextStyle(fontWeight:FontWeight.bold,fontSize:17)),
         const SizedBox(height:8),
@@ -444,6 +454,8 @@ class _ApplyPageState extends State<ApplyPage> {
   final address = TextEditingController(), occupation = TextEditingController(), salary = TextEditingController(), emergencyName = TextEditingController(), emergencyPhone = TextEditingController();
   final shipStreet=TextEditingController(), shipHouse=TextEditingController(), shipRtRw=TextEditingController(), shipKelurahan=TextEditingController(), shipKecamatan=TextEditingController(), shipCity=TextEditingController(), shipPostal=TextEditingController();
   int tenor = 12;
+  String shippingMethod = 'JNE (Reguler)';
+  static const shippingMethods = ['JNE (Reguler)', 'JNT (Reguler)', 'Lion parcel'];
   bool busy = false;
   bool agreedTerms = false;
   String? error;
@@ -479,6 +491,7 @@ class _ApplyPageState extends State<ApplyPage> {
         'emergency_contact_name': emergencyName.text.trim(), 'emergency_contact_phone': emergencyPhone.text.trim(),
         'shipping_street':shipStreet.text.trim(),'shipping_house_number':shipHouse.text.trim(),'shipping_rt_rw':shipRtRw.text.trim(),
         'shipping_kelurahan':shipKelurahan.text.trim(),'shipping_kecamatan':shipKecamatan.text.trim(),'shipping_city':shipCity.text.trim(),'shipping_postal_code':shipPostal.text.trim(),
+        'shipping_method': shippingMethod, 'shipping_status': 'Di proses',
         'terms_accepted': true,
         'status': 'submitted',
       }).select('id').single();
@@ -511,6 +524,8 @@ class _ApplyPageState extends State<ApplyPage> {
     TextField(controller:shipKecamatan,decoration:const InputDecoration(labelText:'Kecamatan',border:OutlineInputBorder())),const SizedBox(height:9),
     TextField(controller:shipCity,decoration:const InputDecoration(labelText:'Kota/Kabupaten',border:OutlineInputBorder())),const SizedBox(height:9),
     TextField(controller:shipPostal,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Kode Pos',border:OutlineInputBorder())),const SizedBox(height:10),
+    DropdownButtonFormField<String>(value:shippingMethod,decoration:const InputDecoration(labelText:'Metode pengiriman',border:OutlineInputBorder()),items:shippingMethods.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:busy?null:(v)=>setState(()=>shippingMethod=v??shippingMethod)),
+    const SizedBox(height:10),
     TextField(controller:occupation,decoration:const InputDecoration(labelText:'Pekerjaan',border:OutlineInputBorder())),const SizedBox(height:10),
     TextField(controller:salary,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nominal gaji per bulan (Rp)',border:OutlineInputBorder())),const SizedBox(height:10),
     const Text('Kontak darurat',style:TextStyle(fontWeight:FontWeight.bold)),
@@ -635,6 +650,13 @@ class _AdminPageState extends State<AdminPage> {
       if (mounted) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Status pengajuan diperbarui.'))); refresh(); }
     } catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal memperbarui. Periksa izin database.'))); }
   }
+  Future<void> setShippingStatus(Map<String,dynamic> row, String status) async {
+    try {
+      await supabase.from('credit_applications').update({'shipping_status':status}).eq('id',row['id']);
+      row['shipping_status']=status;
+      if(mounted){setState(()=>applications=loadApplications());ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Status pengiriman diperbarui: $status')));}
+    } catch (_) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Gagal memperbarui status pengiriman.'))); }
+  }
   Future<void> viewKtp(Map<String,dynamic> row) async => viewDocument(row,'ktp');
   Future<void> viewDocument(Map<String,dynamic> row,String type) async {
     try {
@@ -704,6 +726,15 @@ class _AdminPageState extends State<AdminPage> {
           Text((row['products']?['brand']??'').toString()+' '+(row['products']?['model']??'').toString(),style:const TextStyle(fontSize:19,fontWeight:FontWeight.bold)),
           const SizedBox(height:8),
           Text('Status saat ini: ${statusLabel(row['status'])}',style:const TextStyle(fontWeight:FontWeight.bold)),
+          Text('Kurir: ${row['shipping_method']??'JNE (Reguler)'}'),
+          Text('Status pengiriman: ${row['shipping_status']??'Di proses'}',style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF145DA0))),
+          const SizedBox(height:8),
+          const Text('Perbarui status pengiriman',style:TextStyle(fontWeight:FontWeight.bold)),
+          Wrap(spacing:6,runSpacing:6,children:[
+            OutlinedButton(onPressed:()=>setShippingStatus(row,'Di proses'),child:const Text('Di proses')),
+            OutlinedButton(onPressed:()=>setShippingStatus(row,'Di kirim'),child:const Text('Di kirim')),
+            OutlinedButton(onPressed:()=>setShippingStatus(row,'Telah sampai tujuan'),child:const Text('Telah sampai tujuan')),
+          ]),
           const Divider(),
           Text('DP: ${money(row['proposed_down_payment'])}'),
           Text('Tenor: ${row['tenor_months']} bulan'),
@@ -947,8 +978,50 @@ class _AdminPageState extends State<AdminPage> {
   );
 }
 
+class KreditKuLogo extends StatelessWidget {
+  final double size;
+  final bool showText;
+  const KreditKuLogo({super.key,this.size=64,this.showText=true});
+  @override
+  Widget build(BuildContext context)=>Column(mainAxisSize:MainAxisSize.min,children:[
+    Container(width:size,height:size,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF0B4FA8),Color(0xFF2386D8)],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(size*0.24),boxShadow:[BoxShadow(color:const Color(0xFF145DA0).withOpacity(0.18),blurRadius:size*0.16,offset:Offset(0,size*0.06))]),child:Stack(alignment:Alignment.center,children:[
+      Icon(Icons.phone_android,color:Colors.white,size:size*0.66),
+      Positioned(right:size*0.13,bottom:size*0.13,child:Container(width:size*0.27,height:size*0.27,decoration:const BoxDecoration(color:Color(0xFFFFC247),shape:BoxShape.circle),child:Icon(Icons.check,color:Color(0xFF0B4FA8),size:size*0.18))),
+    ])),
+    if(showText) Padding(padding:const EdgeInsets.only(top:6),child:Text('KreditKu',style:TextStyle(fontSize:size*0.23,fontWeight:FontWeight.w800,color:const Color(0xFF145DA0),letterSpacing:0.3))),
+  ]);
+}
+
+class PromoBanner extends StatelessWidget {
+  const PromoBanner({super.key});
+  @override
+  Widget build(BuildContext context)=>Container(
+    margin:const EdgeInsets.only(bottom:8),
+    decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF073B83),Color(0xFF1478C9),Color(0xFF0C4B9A)],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(20),boxShadow:[BoxShadow(color:const Color(0xFF145DA0).withOpacity(0.18),blurRadius:14,offset:const Offset(0,6))]),
+    child:ClipRRect(borderRadius:BorderRadius.circular(20),child:Stack(children:[
+      Positioned(right:-18,top:-26,child:Icon(Icons.phone_iphone,size:190,color:Colors.white.withOpacity(0.10))),
+      Positioned(right:12,bottom:-22,child:Icon(Icons.verified_user,size:120,color:const Color(0xFFFFC247).withOpacity(0.18))),
+      Padding(padding:const EdgeInsets.all(18),child:Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          const Text('KREDITKU BY AMARTHA',style:TextStyle(color:Color(0xFFFFD36A),fontWeight:FontWeight.bold,fontSize:11,letterSpacing:1)),
+          const SizedBox(height:8),
+          const Text('Punya HP impian sekarang lebih mudah dengan KreditKu by Amartha.',style:TextStyle(color:Colors.white,fontWeight:FontWeight.bold,fontSize:17,height:1.25)),
+          const SizedBox(height:7),
+          const Text('Proses mudah dan cicilan terjangkau.',style:TextStyle(color:Colors.white,fontSize:13)),
+        ])),
+        const SizedBox(width:8),
+        Container(width:82,height:100,decoration:BoxDecoration(color:Colors.white.withOpacity(0.13),borderRadius:BorderRadius.circular(16),border:Border.all(color:Colors.white24)),child:const Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+          Icon(Icons.phone_android,color:Colors.white,size:48),
+          SizedBox(height:4),
+          Icon(Icons.check_circle,color:Color(0xFFFFD36A),size:22),
+        ])),
+      ])),
+    ])),
+  );
+}
+
 Widget brandedBackground(Widget child)=>Stack(children:[
-  Positioned.fill(child:Center(child:IgnorePointer(child:Opacity(opacity:0.055,child:Icon(Icons.phone_android,size:260,color:Color(0xFF145DA0)))))),
+  Positioned.fill(child:Center(child:IgnorePointer(child:Opacity(opacity:0.07,child:const KreditKuLogo(size:205))))),
   Positioned.fill(child:child),
 ]);
 
