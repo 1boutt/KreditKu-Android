@@ -1531,7 +1531,7 @@ class _AdminPageState extends State<AdminPage> {
           ]),
         ))).toList())),
       ]);
-    }) 
+    }),
     bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const[
       NavigationDestination(icon:Icon(Icons.fact_check),label:'Pengajuan'),
       NavigationDestination(icon:Icon(Icons.inventory_2),label:'Produk HP'),
