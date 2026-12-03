@@ -246,7 +246,7 @@ String statusLabel(dynamic status) {
   }
 }
 
-class CustomerProfile extends StatelessWidget {class CustomerProfile extends StatelessWidget {
+class CustomerProfile extends StatelessWidget {
   const CustomerProfile({super.key});
   Future<Map<String,dynamic>?> load() async => await supabase.from('profiles').select('full_name,phone,role,created_at').eq('id',supabase.auth.currentUser!.id).maybeSingle();
   @override Widget build(BuildContext context) => FutureBuilder<Map<String,dynamic>?>(future:load(),builder:(context,snap){
@@ -603,7 +603,7 @@ class _AdminPageState extends State<AdminPage> {
     }
     for(final c in [brand,model,price,dp,rate,stock]){c.dispose();}
   }
-  Widget field(TextEditingController c,String label)  Widget field(TextEditingController c,String label)=>Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:c,keyboardType: (label=='Merek' || label=='Model') ? TextInputType.text : const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
+  Widget field(TextEditingController c,String label)=>Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:c,keyboardType: (label=='Merek' || label=='Model') ? TextInputType.text : const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
   @override
   Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('KreditKu - Admin'),actions:[IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
@@ -623,7 +623,7 @@ class _AdminPageState extends State<AdminPage> {
           onTap:()=>openApplication(r),
         ))),
       ]));
-    }):tab==1 ? FutureBuilder<List<Map<String,dynamic>>>(future:products,builder:(context,snap){):tab==1 ? FutureBuilder<List<Map<String,dynamic>>>(future:products,builder:(context,snap){
+    }):tab==1 ? FutureBuilder<List<Map<String,dynamic>>>(future:products,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return const Center(child:Text('Produk gagal dimuat.'));
       final rows=snap.data??[];
