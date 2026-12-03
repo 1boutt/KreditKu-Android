@@ -702,7 +702,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
               title:Text(productName),
               content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
                 Text('No. Pesanan: ${r['order_number'] ?? '-'}',style:const TextStyle(fontWeight:FontWeight.bold)),
-                Text('Status pengajuan: ${statusLabel(r['status'])}'),
+                Text('Status pengajuan: ${statusLabel(r['status'],r['cancellation_source'])}'),
                 Text('Uang muka: ${money(r['proposed_down_payment'])}'),
                 Text('Tenor: ${r['tenor_months']} bulan'),
                 Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'}'),
@@ -719,7 +719,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
             Text(productName,style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
             const SizedBox(height:4),Text('No. Pesanan: ${r['order_number'] ?? '-'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w700)),
             const SizedBox(height:5),Text('Uang muka ${money(r['proposed_down_payment'])} • ${r['tenor_months']} bulan'),
-            Text('Status pengajuan: ${statusLabel(r['status'])}',style:const TextStyle(fontWeight:FontWeight.w600)),
+            Text('Status pengajuan: ${statusLabel(r['status'],r['cancellation_source'])}',style:const TextStyle(fontWeight:FontWeight.w600)),
             Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'} • Pengiriman: ${r['shipping_status']??'Di proses'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w600)),
             if(approved) ...[
               const SizedBox(height:8),
@@ -1357,6 +1357,11 @@ class _AdminPageState extends State<AdminPage> {
     }
   }
 
+  Future<void> cancelApplicationBySystem(Map<String,dynamic> row) async {
+    final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Batalkan pesanan pelanggan?'),content:Text('Pesanan ${row['order_number']??'-'} akan ditandai “Dibatalkan oleh system”. Pelanggan dapat mengajukan kembali. Pembatalan tidak dapat dilakukan jika uang muka sudah diverifikasi.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Kembali')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Batalkan pesanan'))]));
+    if(yes!=true)return;
+    try{final sub=await supabase.from('down_payment_submissions').select('id,status').eq('application_id',row['id']).maybeSingle();if(sub?['status']=='verified'){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan tidak dapat dibatalkan karena uang muka sudah diverifikasi.')));return;}await supabase.from('credit_applications').update({'status':'cancelled','cancellation_source':'system','reviewed_by':supabase.auth.currentUser!.id,'reviewed_at':DateTime.now().toIso8601String()}).eq('id',row['id']).eq('status','approved');if(sub!=null)await supabase.from('down_payment_submissions').delete().eq('id',sub['id']);await supabase.from('customer_notifications').insert({'customer_id':row['customer_id'],'application_id':row['id'],'title':'Pesanan dibatalkan oleh Admin','message':'Pesanan Anda dibatalkan oleh Admin KreditKu. Anda dapat mengajukan kembali melalui aplikasi KreditKu.','notification_type':'warning'});if(mounted){refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan dibatalkan oleh system. Pelanggan dapat mengajukan kembali.')));}}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan gagal dibatalkan. Periksa koneksi dan izin database.')));}
+  }
   Future<void> openApplication(Map<String,dynamic> row) async {
     final messageController=TextEditingController();
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
@@ -1366,7 +1371,7 @@ class _AdminPageState extends State<AdminPage> {
           Text((row['products']?['brand']??'').toString()+' '+(row['products']?['model']??'').toString(),style:const TextStyle(fontSize:19,fontWeight:FontWeight.bold)),
           const SizedBox(height:8),
           Text('No. Pesanan: ${row['order_number']??'-'}',style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF145DA0))),
-          Text('Status saat ini: ${statusLabel(row['status'])}',style:const TextStyle(fontWeight:FontWeight.bold)),
+          Text('Status saat ini: ${statusLabel(row['status'],row['cancellation_source'])}',style:const TextStyle(fontWeight:FontWeight.bold)),
           Text('Kurir: ${row['shipping_method']??'JNE (Reguler)'}'),
           Text('Status pengiriman: ${row['shipping_status']??'Di proses'}',style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF145DA0))),
           const SizedBox(height:8),
@@ -1409,6 +1414,7 @@ class _AdminPageState extends State<AdminPage> {
         FilledButton.tonal(onPressed:() async { Navigator.pop(ctx); await setStatus(row,'reviewing'); },child:const Text('Dalam Review')),
         FilledButton(onPressed:() async { Navigator.pop(ctx); await approve(row); },child:const Text('Setujui')),
         FilledButton.tonal(onPressed:() async { Navigator.pop(ctx); await setStatus(row,'rejected'); },child:const Text('Tolak')),
+        if(row['status']=='approved')OutlinedButton.icon(onPressed:() async {Navigator.pop(ctx);await cancelApplicationBySystem(row);},icon:const Icon(Icons.cancel_outlined),label:const Text('Batalkan Pesanan')),
       ],
     ));
     messageController.dispose();
@@ -1554,7 +1560,7 @@ class _AdminPageState extends State<AdminPage> {
     const SizedBox(height:14),
     GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:1.25,children:[
       _adminMenu(Icons.assignment_outlined,'Pengajuan','Periksa pesanan',0),
-      _adminMenu(Icons.phone_android,'Produk HP','Katalog dan stok',1),
+      _adminMenu(Icons.account_balance_outlined,'Metode Pembayaran','Atur rekening dan QRIS',7),
       _adminMenu(Icons.payments_outlined,'Konfirmasi Uang Muka','Verifikasi pembayaran',3),
       _adminMenu(Icons.verified_user_outlined,'Verifikasi','Data pelanggan',6),
       _adminMenu(Icons.chat_bubble_outline,'Live Chat','Pesan pelanggan',4),
@@ -1575,7 +1581,7 @@ class _AdminPageState extends State<AdminPage> {
         ...rows.map((r)=>Card(child:ListTile(
           contentPadding:const EdgeInsets.symmetric(horizontal:16,vertical:8),
           title:Text((r['products']?['brand']??'').toString()+' '+(r['products']?['model']??'').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
-          subtitle:Padding(padding:const EdgeInsets.only(top:5),child:Text('No. Pesanan: ${r['order_number']??'-'}\nUang muka ${money(r['proposed_down_payment'])} • ${r['tenor_months']} bulan\nStatus: ${statusLabel(r['status'])}')),
+          subtitle:Padding(padding:const EdgeInsets.only(top:5),child:Text('No. Pesanan: ${r['order_number']??'-'}\nUang muka ${money(r['proposed_down_payment'])} • ${r['tenor_months']} bulan\nStatus: ${statusLabel(r['status'],r['cancellation_source'])}')),
           isThreeLine:true,
           trailing:Row(mainAxisSize:MainAxisSize.min,children:[PopupMenuButton<String>(tooltip:'Kelola pengajuan',onSelected:(_)=>archiveApplication(r),itemBuilder:(_)=>[PopupMenuItem(value:'archive',child:Text(showArchivedApplications?'Kembalikan dari arsip':'Arsipkan pengajuan'))]),const Icon(Icons.chevron_right)]),
           onTap:()=>openApplication(r),
@@ -1671,10 +1677,11 @@ class _AdminPageState extends State<AdminPage> {
       ]);
     })),
     bottomNavigationBar:NavigationBar(
-      selectedIndex: const [8,7,5,2].contains(tab) ? [8,7,5,2].indexOf(tab) : 0,
-      onDestinationSelected:(index)=>setState(()=>tab=[8,7,5,2][index]),
+      selectedIndex: const [8,1,7,5,2].contains(tab) ? [8,1,7,5,2].indexOf(tab) : 0,
+      onDestinationSelected:(index)=>setState(()=>tab=[8,1,7,5,2][index]),
       destinations:const [
         NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:'Beranda'),
+        NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android),label:'Produk'),
         NavigationDestination(icon:Icon(Icons.account_balance_outlined),selectedIcon:Icon(Icons.account_balance),label:'Metode Bayar'),
         NavigationDestination(icon:Icon(Icons.manage_accounts_outlined),selectedIcon:Icon(Icons.manage_accounts),label:'Akun CS'),
         NavigationDestination(icon:Icon(Icons.receipt_long_outlined),selectedIcon:Icon(Icons.receipt_long),label:'Pembayaran'),
