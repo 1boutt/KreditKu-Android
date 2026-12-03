@@ -1506,10 +1506,27 @@ class _AdminPageState extends State<AdminPage> {
     for(final x in [brand,model,price,dp,rate,stock,description,tenors]){x.dispose();}
   }
   Widget field(TextEditingController c,String label)=>Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:c,keyboardType: (label=='Merek' || label=='Model') ? TextInputType.text : const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
+  Widget _adminDashboard()=>ListView(padding:const EdgeInsets.all(16),children:[
+    const Text('Dashboard Admin',style:TextStyle(fontSize:23,fontWeight:FontWeight.bold,color:Color(0xFF12345A))),
+    const Text('Kelola layanan KreditKu dari satu tempat.',style:TextStyle(color:Colors.black54)),
+    const SizedBox(height:14),
+    GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:1.25,children:[
+      _adminMenu(Icons.assignment_outlined,'Pengajuan','Periksa pesanan',0),
+      _adminMenu(Icons.phone_android,'Produk HP','Katalog dan stok',1),
+      _adminMenu(Icons.account_balance,'Metode Bayar','Rekening dan QRIS',7),
+      _adminMenu(Icons.payments_outlined,'Konfirmasi DP','Verifikasi pembayaran',3),
+      _adminMenu(Icons.verified_user_outlined,'Verifikasi','Data pelanggan',6),
+      _adminMenu(Icons.chat_bubble_outline,'Live Chat','Pesan pelanggan',4),
+      _adminMenu(Icons.manage_accounts_outlined,'Akun CS','Kelola akun',5),
+      _adminMenu(Icons.receipt_long,'Pembayaran','Riwayat pembayaran',2),
+    ]),
+    const SizedBox(height:8),Card(child:ListTile(leading:const Icon(Icons.refresh),title:const Text('Muat ulang data'),onTap:refresh)),
+  ]);
+  Widget _adminMenu(IconData icon,String title,String detail,int target)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>setState(()=>tab=target),child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF4FF),Colors.white])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:30,color:const Color(0xFF145DA0)),const SizedBox(height:8),Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),Text(detail,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
   @override
   Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:Text(showArchivedApplications?'KreditKu - Arsip':'KreditKu - Admin'),actions:[if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
-    body:brandedBackground(tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
+    body:brandedBackground(tab==8 ? _adminDashboard() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off,size:42),const Text('Data pengajuan belum dapat dimuat.'),Text(snap.error.toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:11,color:Colors.red)),TextButton.icon(onPressed:refresh,icon:const Icon(Icons.refresh),label:const Text('Muat ulang'))])));
       final rows=snap.data??[];
@@ -1622,6 +1639,8 @@ class _AdminPageState extends State<AdminPage> {
       NavigationDestination(icon:Icon(Icons.chat_bubble_outline),label:'Live Chat'),
       NavigationDestination(icon:Icon(Icons.manage_accounts_outlined),label:'Akun CS'),
       NavigationDestination(icon:Icon(Icons.verified_user_outlined),label:'Verifikasi'),
+      NavigationDestination(icon:Icon(Icons.account_balance_wallet_outlined),label:'Metode Bayar'),
+      NavigationDestination(icon:Icon(Icons.home_outlined),label:'Beranda'),
     ]),
   );
 }
