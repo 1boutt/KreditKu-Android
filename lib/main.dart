@@ -63,9 +63,9 @@ class _LoginPageState extends State<LoginPage> {
     }
     setState(() { busy = true; error = null; });
     try {
-      await supabase.auth.signUp(email: email.text.trim(), password: password.text,
+      final response = await supabase.auth.signUp(email: email.text.trim(), password: password.text,
         data: {'full_name': fullName.text.trim(), 'phone': phone.text.trim()});
-      if (mounted) setState(() => error = 'Pendaftaran dikirim. Periksa email untuk verifikasi bila diminta.');
+      if (mounted && response.session == null) setState(() => error = 'Akun berhasil dibuat, tetapi server masih mewajibkan verifikasi email. Setelah email diverifikasi, masuk untuk membuka dashboard.');
     } on AuthException catch (e) {
       if (mounted) {
         final message = e.message.toLowerCase();
@@ -143,6 +143,8 @@ class CustomerPage extends StatefulWidget {
 class _CustomerPageState extends State<CustomerPage> {
   late Future<List<Map<String,dynamic>>> products;
   int tab = 0;
+  String selectedBrand='SEMUA';
+  static const brands=['SEMUA','IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO'];
   @override
   void initState() { super.initState(); products = loadProducts(); }
   Future<List<Map<String,dynamic>>> loadProducts() async =>
@@ -151,15 +153,19 @@ class _CustomerPageState extends State<CustomerPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('KreditKu - Pelanggan'), actions: [IconButton(onPressed: () => supabase.auth.signOut(), icon: const Icon(Icons.logout))]),
-    body: tab == 0 ? FutureBuilder<List<Map<String,dynamic>>>(future: products, builder: (context, snap) {
+    body: brandedBackground(tab == 0 ? FutureBuilder<List<Map<String,dynamic>>>(future: products, builder: (context, snap) {
       if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
       if (snap.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const Text('Katalog belum dapat dimuat.'), TextButton(onPressed: refresh, child: const Text('Coba lagi'))]));
       final rows = snap.data ?? [];
       if (rows.isEmpty) return const Center(child: Text('Belum ada HP tersedia. Silakan cek kembali nanti.'));
+      final visibleRows=selectedBrand=='SEMUA'?rows:rows.where((p)=>(p['brand']??'').toString().toUpperCase()==selectedBrand).toList();
       return RefreshIndicator(onRefresh: refresh, child: ListView(padding: const EdgeInsets.all(16), children: [
         const Text('Pilih handphone', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 12),
-        ...rows.map((p) => Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(value:selectedBrand,decoration:const InputDecoration(labelText:'Kategori merek HP',border:OutlineInputBorder()),items:brands.map((b)=>DropdownMenuItem(value:b,child:Text(b=='SEMUA'?'Semua merek':b))).toList(),onChanged:(v)=>setState(()=>selectedBrand=v??'SEMUA')),
+        const SizedBox(height:12),
+        if(visibleRows.isEmpty) const Padding(padding:EdgeInsets.all(20),child:Text('Belum ada produk pada kategori ini.',textAlign:TextAlign.center)),
+        ...visibleRows.map((p) => Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if ((p['image_path'] ?? '').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(bottom:10),child:ClipRRect(borderRadius:BorderRadius.circular(10),child:Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),height:190,width:double.infinity,fit:BoxFit.contain,errorBuilder:(c,e,s)=>const SizedBox(height:100,child:Center(child:Icon(Icons.broken_image,size:40)))))) else const SizedBox(height:8),
           Text((p['brand'] ?? '').toString() + ' ' + (p['model'] ?? '').toString(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           Text('Harga: ' + money(p['cash_price']) + ' • Stok: ' + (p['stock'] ?? 0).toString()),
@@ -168,7 +174,7 @@ class _CustomerPageState extends State<CustomerPage> {
           FilledButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ApplyPage(product: p))).then((_) => refresh()), child: const Text('Simulasi & ajukan cicilan')),
         ])))),
       ]));
-    }) : tab == 1 ? const CustomerHistory() : tab == 2 ? const CustomerPaymentMethods() : const CustomerProfile(),
+    }) : tab == 1 ? const CustomerHistory() : tab == 2 ? const CustomerPaymentMethods() : const CustomerProfile()),
     bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), destinations: const [
       NavigationDestination(icon: Icon(Icons.phone_iphone), label: 'Pilih HP'),
       NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Pengajuan & cicilan'),
@@ -188,14 +194,36 @@ class _CustomerHistoryState extends State<CustomerHistory> {
   RealtimeChannel? channel;
   RealtimeChannel? paymentChannel;
   final Map<String,String> previousStatuses = {};
-  Future<List<Map<String,dynamic>>> applications() async => List<Map<String,dynamic>>.from(await supabase.from('credit_applications').select('*, products(brand,model), down_payment_submissions(*)').order('created_at', ascending: false));
-  Future<List<Map<String,dynamic>>> contracts() async => List<Map<String,dynamic>>.from(await supabase.from('credit_contracts').select('*, products(brand,model), installments(*)').order('approved_at', ascending: false));
+  Future<List<Map<String,dynamic>>> applications() async {
+    final uid=supabase.auth.currentUser!.id;
+    final rows=List<Map<String,dynamic>>.from(await supabase.from('credit_applications').select('*').eq('customer_id',uid).order('created_at',ascending:false));
+    if(rows.isEmpty)return rows;
+    final productIds=rows.map((r)=>r['product_id'].toString()).toSet().toList();
+    final products=List<Map<String,dynamic>>.from(await supabase.from('products').select('id,brand,model').inFilter('id',productIds));
+    final productMap={for(final p in products)p['id'].toString():p};
+    final appIds=rows.map((r)=>r['id'].toString()).toList();
+    final subs=List<Map<String,dynamic>>.from(await supabase.from('down_payment_submissions').select('*').inFilter('application_id',appIds).order('created_at',ascending:false));
+    for(final r in rows){r['products']=productMap[r['product_id'].toString()];r['down_payment_submissions']=subs.where((d)=>d['application_id'].toString()==r['id'].toString()).toList();}
+    return rows;
+  }
+  Future<List<Map<String,dynamic>>> contracts() async {
+    final rows=List<Map<String,dynamic>>.from(await supabase.from('credit_contracts').select('*, installments(*)').eq('customer_id',supabase.auth.currentUser!.id).order('approved_at',ascending:false));
+    if(rows.isEmpty)return rows;
+    final ids=rows.map((r)=>r['product_id'].toString()).toSet().toList();
+    final ps=List<Map<String,dynamic>>.from(await supabase.from('products').select('id,brand,model').inFilter('id',ids));
+    final map={for(final p in ps)p['id'].toString():p};
+    for(final r in rows){r['products']=map[r['product_id'].toString()];}
+    return rows;
+  }
   Future<Map<String,dynamic>> _loadCicilanData() async {
     final result=await Future.wait([
       contracts(),
-      supabase.from('down_payment_submissions').select().order('created_at',ascending:false),
+      supabase.from('down_payment_submissions').select('application_id,status,created_at,payment_method').eq('customer_id',supabase.auth.currentUser!.id).eq('status','verified'),
     ]);
-    return {'contracts':List<Map<String,dynamic>>.from(result[0] as List),'payments':List<Map<String,dynamic>>.from(result[1] as List)};
+    final all=List<Map<String,dynamic>>.from(result[0] as List);
+    final paid=List<Map<String,dynamic>>.from(result[1] as List);
+    final ids=paid.map((p)=>p['application_id'].toString()).toSet();
+    return {'contracts':all.where((c)=>ids.contains(c['application_id'].toString())).toList(),'payments':paid};
   }
   @override
   void initState() {
@@ -385,7 +413,8 @@ class CustomerProfile extends StatefulWidget {
 }
 class _CustomerProfileState extends State<CustomerProfile> {
   bool agreedTerms=false;
-  Future<Map<String,dynamic>?> load() async => await supabase.from('profiles').select('full_name,phone,role,created_at').eq('id',supabase.auth.currentUser!.id).maybeSingle();
+  Future<Map<String,dynamic>?> load() async => await supabase.from('profiles').select('full_name,phone,role,created_at,terms_accepted,terms_accepted_at').eq('id',supabase.auth.currentUser!.id).maybeSingle();
+  Future<void> acceptTerms() async {try{await supabase.from('profiles').update({'terms_accepted':true,'terms_accepted_at':DateTime.now().toIso8601String()}).eq('id',supabase.auth.currentUser!.id);if(mounted)setState((){});}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Persetujuan belum tersimpan. Coba lagi.')));}}
   @override Widget build(BuildContext context) => FutureBuilder<Map<String,dynamic>?>(future:load(),builder:(context,snap){
     if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
     if(snap.hasError || snap.data==null)return const Center(child:Text('Profil belum dapat dimuat.'));
@@ -561,6 +590,7 @@ class _AdminPageState extends State<AdminPage> {
   late Future<List<Map<String,dynamic>>> paymentMethods;
   late Future<List<Map<String,dynamic>>> downPayments;
   int tab = 0;
+  String selectedAdminBrand='SEMUA';
   RealtimeChannel? applicationChannel;
   RealtimeChannel? downPaymentChannel;
   @override
@@ -583,7 +613,18 @@ class _AdminPageState extends State<AdminPage> {
     if (d != null) supabase.removeChannel(d);
     super.dispose();
   }
-  Future<List<Map<String,dynamic>>> loadApplications() async => List<Map<String,dynamic>>.from(await supabase.from('credit_applications').select('*, products(brand,model)').order('created_at', ascending: false));
+  Future<List<Map<String,dynamic>>> loadApplications() async {
+    final rows=List<Map<String,dynamic>>.from(await supabase.from('credit_applications').select('*').order('created_at',ascending:false));
+    if(rows.isEmpty)return rows;
+    final productIds=rows.map((r)=>r['product_id'].toString()).toSet().toList();
+    final ps=List<Map<String,dynamic>>.from(await supabase.from('products').select('id,brand,model').inFilter('id',productIds));
+    final pmap={for(final p in ps)p['id'].toString():p};
+    final userIds=rows.map((r)=>r['customer_id'].toString()).toSet().toList();
+    final users=List<Map<String,dynamic>>.from(await supabase.from('profiles').select('id,full_name,phone').inFilter('id',userIds));
+    final umap={for(final u in users)u['id'].toString():u};
+    for(final r in rows){r['products']=pmap[r['product_id'].toString()];r['customer']=umap[r['customer_id'].toString()];}
+    return rows;
+  }
   Future<List<Map<String,dynamic>>> loadProducts() async => List<Map<String,dynamic>>.from(await supabase.from('products').select().order('created_at', ascending: false));
   Future<List<Map<String,dynamic>>> loadPaymentMethods() async => List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select().order('created_at', ascending: false));
   Future<List<Map<String,dynamic>>> loadDownPayments() async => List<Map<String,dynamic>>.from(await supabase.from('down_payment_submissions').select('*, credit_applications(id, product_id, proposed_down_payment, products(brand,model))').order('created_at',ascending:false));
@@ -763,8 +804,10 @@ class _AdminPageState extends State<AdminPage> {
   }
 
   Future<void> addProduct([Map<String,dynamic>? existing]) async {
-    final brand=TextEditingController(text:(existing?['brand']??'').toString());
+    final brand=TextEditingController(text:(existing?['brand']??'SAMSUNG').toString().toUpperCase());
     final model=TextEditingController(text:(existing?['model']??'').toString());
+    final brandOptions=['IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO'];
+    if(!brandOptions.contains(brand.text))brandOptions.add(brand.text);
     final price=TextEditingController(text:(existing?['cash_price']??'').toString());
     final dp=TextEditingController(text:(existing?['down_payment']??0).toString());
     final rate=TextEditingController(text:(existing?['monthly_flat_interest']??0).toString());
@@ -779,7 +822,8 @@ class _AdminPageState extends State<AdminPage> {
         OutlinedButton.icon(onPressed:() async {final picked=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:85);if(picked!=null)setDialogState(()=>photo=picked);},icon:const Icon(Icons.add_a_photo),label:Text(photo==null?'Pilih / ganti foto produk':'Foto dipilih: ${photo!.name}')),
         if(photo!=null) Padding(padding:const EdgeInsets.only(bottom:10),child:ClipRRect(borderRadius:BorderRadius.circular(10),child:Image.file(File(photo!.path),height:130,fit:BoxFit.contain)))
         else if((existing?['image_path']??'').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(bottom:10),child:Image.network(supabase.storage.from('product-images').getPublicUrl(existing!['image_path'].toString()),height:130,fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image))),
-        field(brand,'Merek'),field(model,'Model'),field(price,'Harga tunai'),field(dp,'DP standar'),field(rate,'Bunga flat per bulan (%)'),field(stock,'Stok'),
+        DropdownButtonFormField<String>(value:brand.text,decoration:const InputDecoration(labelText:'Kategori merek HP',border:OutlineInputBorder()),items:brandOptions.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setDialogState(()=>brand.text=v??brand.text)),
+        field(model,'Model'),field(price,'Harga tunai'),field(dp,'DP standar'),field(rate,'Bunga flat per bulan (%)'),field(stock,'Stok'),
         TextField(controller:description,maxLines:3,decoration:const InputDecoration(labelText:'Deskripsi produk',border:OutlineInputBorder())),
         const SizedBox(height:8),
         TextField(controller:tenors,decoration:const InputDecoration(labelText:'Pilihan tenor (bulan), pisahkan koma',hintText:'3,6,9,12,18,24',border:OutlineInputBorder())),
@@ -810,9 +854,9 @@ class _AdminPageState extends State<AdminPage> {
   @override
   Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('KreditKu - Admin'),actions:[IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
-    body:tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
+    body:brandedBackground(tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
-      if(snap.hasError)return const Center(child:Text('Pengajuan gagal dimuat. Periksa izin database.'));
+      if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off,size:42),const Text('Data pengajuan belum dapat dimuat.'),Text(snap.error.toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:11,color:Colors.red)),TextButton.icon(onPressed:refresh,icon:const Icon(Icons.refresh),label:const Text('Muat ulang'))])));
       final rows=snap.data??[];
       if(rows.isEmpty)return const Center(child:Text('Belum ada pengajuan pelanggan.'));
       return RefreshIndicator(onRefresh:refresh,child:ListView(padding:const EdgeInsets.all(12),children:[
@@ -830,9 +874,10 @@ class _AdminPageState extends State<AdminPage> {
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return const Center(child:Text('Produk gagal dimuat.'));
       final rows=snap.data??[];
+      final filteredProducts=selectedAdminBrand=='SEMUA'?rows:rows.where((p)=>(p['brand']??'').toString().toUpperCase()==selectedAdminBrand).toList();
       return Column(children:[
-        Padding(padding:const EdgeInsets.all(12),child:Row(children:[const Expanded(child:Text('Katalog HP',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),FilledButton.icon(onPressed:addProduct,icon:const Icon(Icons.add),label:const Text('Tambah'))])),
-        Expanded(child:ListView(padding:const EdgeInsets.symmetric(horizontal:12),children:rows.map((p)=>Card(child:ListTile(
+        Padding(padding:const EdgeInsets.all(12),child:Column(children:[Row(children:[const Expanded(child:Text('Katalog HP',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),FilledButton.icon(onPressed:addProduct,icon:const Icon(Icons.add),label:const Text('Tambah'))]),const SizedBox(height:8),DropdownButtonFormField<String>(value:selectedAdminBrand,decoration:const InputDecoration(labelText:'Filter kategori',border:OutlineInputBorder()),items:['SEMUA','IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO'].map((v)=>DropdownMenuItem(value:v,child:Text(v=='SEMUA'?'Semua merek':v))).toList(),onChanged:(v)=>setState(()=>selectedAdminBrand=v??'SEMUA'))])),
+        Expanded(child:ListView(padding:const EdgeInsets.symmetric(horizontal:12),children:filteredProducts.map((p)=>Card(child:ListTile(
           leading:(p['image_path']??'').toString().isEmpty?const CircleAvatar(child:Icon(Icons.phone_android)):ClipRRect(borderRadius:BorderRadius.circular(8),child:Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),width:64,height:64,fit:BoxFit.cover,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image))),
           title:Text((p['brand']??'').toString()+' '+(p['model']??'').toString()),
           subtitle:Text(money(p['cash_price'])+' • Stok '+p['stock'].toString()+' • Bunga '+p['monthly_flat_interest'].toString()+'% • ${p['is_active']==true?'Aktif':'Nonaktif'}'),
@@ -874,7 +919,7 @@ class _AdminPageState extends State<AdminPage> {
           ]),
         ))).toList())),
       ]);
-    }),
+    })),
     bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const[
       NavigationDestination(icon:Icon(Icons.fact_check),label:'Pengajuan'),
       NavigationDestination(icon:Icon(Icons.inventory_2),label:'Produk HP'),
@@ -883,5 +928,10 @@ class _AdminPageState extends State<AdminPage> {
     ]),
   );
 }
+
+Widget brandedBackground(Widget child)=>Stack(children:[
+  Positioned.fill(child:Center(child:IgnorePointer(child:Opacity(opacity:0.055,child:Icon(Icons.phone_android,size:260,color:Color(0xFF145DA0)))))),
+  Positioned.fill(child:child),
+]);
 
 String money(dynamic value) => NumberFormat.currency(locale:'id_ID',symbol:'Rp ',decimalDigits:0).format((value as num?) ?? 0);
