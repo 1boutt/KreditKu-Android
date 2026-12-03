@@ -45,7 +45,24 @@ jobs:
           for permission in permissions:
               if permission not in manifest.read_text():
                   raise SystemExit(f"Missing Android permission: {permission}")
-          print("Android internet and network-state permissions verified.")
+
+          deep_link_filter = """
+                  <intent-filter>
+                      <action android:name="android.intent.action.VIEW" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                      <category android:name="android.intent.category.BROWSABLE" />
+                      <data android:scheme="kreditku" android:host="auth-callback" />
+                  </intent-filter>
+          """
+          if 'android:scheme="kreditku"' not in text:
+              activity_end = text.find("</activity>")
+              if activity_end < 0:
+                  raise SystemExit("Main Android activity not found")
+              text = text[:activity_end] + deep_link_filter + "\\n" + text[activity_end:]
+              manifest.write_text(text)
+          if 'android:scheme="kreditku"' not in manifest.read_text():
+              raise SystemExit("KreditKu email verification deep link missing")
+          print("Android permissions and KreditKu email verification deep link verified.")
           PY
       - name: Install dependencies
         run: flutter pub get
