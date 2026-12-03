@@ -25,22 +25,21 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           text = manifest.read_text()
           permissions = [
               "android.permission.INTERNET",
               "android.permission.ACCESS_NETWORK_STATE",
           ]
-          match = re.search(r"<manifest\\b[^>]*>", text)
-          if not match:
+          root_end = text.find(">")
+          if root_end < 0 or "<manifest" not in text[:root_end + 1]:
               raise SystemExit("Android manifest root not found")
           additions = []
           for permission in permissions:
               if permission not in text:
                   additions.append(f'    <uses-permission android:name="{permission}"/>')
           if additions:
-              text = text[:match.end()] + "\\n" + "\\n".join(additions) + text[match.end():]
+              text = text[:root_end + 1] + chr(10) + chr(10).join(additions) + text[root_end + 1:]
               manifest.write_text(text)
           for permission in permissions:
               if permission not in manifest.read_text():
