@@ -31,8 +31,9 @@ jobs:
               "android.permission.INTERNET",
               "android.permission.ACCESS_NETWORK_STATE",
           ]
-          root_end = text.find(">")
-          if root_end < 0 or "<manifest" not in text[:root_end + 1]:
+          root_start = text.find("<manifest")
+          root_end = text.find(">", root_start)
+          if root_start < 0 or root_end < 0:
               raise SystemExit("Android manifest root not found")
           additions = []
           for permission in permissions:
