@@ -393,14 +393,13 @@ class _CustomerPageState extends State<CustomerPage> {
     });
   });
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('KreditKu'),actions:[IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
-    body:brandedBackground(tab==0?_home():tab==1?_statusPage():tab==2?_productsPage():tab==3?const CustomerPaymentMethods():tab==4?const CustomerNotificationsPage():const CustomerProfile()),
-    bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const[
+    appBar:AppBar(title:const Text('KreditKu'),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>setState(()=>tab=5),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
+    body:brandedBackground(tab==0?_home():tab==1?_statusPage():tab==2?_productsPage():tab==3?const CustomerPaymentMethods():tab==4?const CustomerProfile():const CustomerNotificationsPage()),
+    bottomNavigationBar:NavigationBar(selectedIndex:tab>4?0:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const[
       NavigationDestination(icon:Icon(Icons.home_outlined),label:'Beranda'),
       NavigationDestination(icon:Icon(Icons.fact_check_outlined),label:'Cek Status'),
       NavigationDestination(icon:Icon(Icons.phone_android),label:'Produk'),
       NavigationDestination(icon:Icon(Icons.account_balance_wallet_outlined),label:'Bayar'),
-      NavigationDestination(icon:Icon(Icons.notifications_outlined),label:'Pesan'),
       NavigationDestination(icon:Icon(Icons.person_outline),label:'Profil'),
     ]),
   );
@@ -413,11 +412,12 @@ class PreVerificationPage extends StatefulWidget {
 class _PreVerificationPageState extends State<PreVerificationPage>{
   final name=TextEditingController(),phone=TextEditingController(),address=TextEditingController(),job=TextEditingController(),salary=TextEditingController(),emergencyName=TextEditingController(),emergencyPhone=TextEditingController();
   XFile? ktp,kk,slip;
-  bool busy=false;String? error;
+  bool busy=false,locked=false;String? error;
   @override void initState(){super.initState();_load();}
-  Future<void> _load()async{try{final p=await supabase.from('profiles').select('full_name,phone').eq('id',supabase.auth.currentUser!.id).single();name.text=(p['full_name']??'').toString();phone.text=(p['phone']??'').toString();final old=await supabase.from('customer_verifications').select().eq('customer_id',supabase.auth.currentUser!.id).maybeSingle();if(old!=null&&old['status']=='rejected'){name.text=old['full_name']??name.text;phone.text=old['phone']??phone.text;address.text=old['residential_address']??'';job.text=old['occupation']??'';salary.text=old['monthly_salary'].toString();emergencyName.text=old['emergency_contact_name']??'';emergencyPhone.text=old['emergency_contact_phone']??'';}}catch(_){}if(mounted)setState((){});}
+  Future<void> _load()async{try{final p=await supabase.from('profiles').select('full_name,phone').eq('id',supabase.auth.currentUser!.id).single();name.text=(p['full_name']??'').toString();phone.text=(p['phone']??'').toString();final old=await supabase.from('customer_verifications').select().eq('customer_id',supabase.auth.currentUser!.id).maybeSingle();if(old!=null&&old['status']!='rejected'){locked=true;} if(old!=null&&old['status']=='rejected'){name.text=old['full_name']??name.text;phone.text=old['phone']??phone.text;address.text=old['residential_address']??'';job.text=old['occupation']??'';salary.text=old['monthly_salary'].toString();emergencyName.text=old['emergency_contact_name']??'';emergencyPhone.text=old['emergency_contact_phone']??'';}}catch(_){}if(mounted)setState((){});}
   Future<void> _pick(String type)async{final f=await pickApplicationPhoto(context);if(f==null)return;setState(()=>type=='ktp'?ktp=f:type=='kk'?kk=f:slip=f);}
   Future<void> _submit()async{
+    if(locked){setState(()=>error='Pengajuan data diri sudah dikirim.');return;}
     if([name,phone,address,job,salary,emergencyName,emergencyPhone].any((x)=>x.text.trim().isEmpty)){setState(()=>error='Lengkapi seluruh data diri terlebih dahulu.');return;}
     final pay=double.tryParse(salary.text.replaceAll('.','').replaceAll(',',''));if(pay==null||pay<=0){setState(()=>error='Masukkan penghasilan bulanan yang valid.');return;}
     if(ktp==null||kk==null||slip==null){setState(()=>error='Foto KTP, KK, dan slip gaji wajib diunggah.');return;}
@@ -434,7 +434,7 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
   @override void dispose(){for(final x in [name,phone,address,job,salary,emergencyName,emergencyPhone]){x.dispose();}super.dispose();}
   Widget _field(TextEditingController c,String label,{TextInputType type=TextInputType.text,int lines=1})=>Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:c,keyboardType:type,maxLines:lines,decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
   Widget _upload(String label,String type,XFile? file)=>Padding(padding:const EdgeInsets.only(bottom:9),child:OutlinedButton.icon(onPressed:busy?null:()=>_pick(type),icon:const Icon(Icons.upload_file),label:Text(file==null?'Upload $label':'$label: ${file.name}')));
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Isi Pengajuan Verifikasi')),body:ListView(padding:const EdgeInsets.all(18),children:[
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Isi Pengajuan Verifikasi')),body:locked?Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.lock_outline,size:54,color:Color(0xFF145DA0)),const Text('Pengajuan data diri sudah terkirim',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold),textAlign:TextAlign.center),const Text('Menu pengajuan dikunci agar data tidak dikirim berulang. Pantau hasilnya melalui Cek Status.',textAlign:TextAlign.center),const SizedBox(height:12),FilledButton(onPressed:()=>Navigator.pop(context),child:const Text('Kembali'))]))) : ListView(padding:const EdgeInsets.all(18),children:[
     const Text('Lengkapi data diri untuk verifikasi awal. Data alamat pengiriman, pilihan HP, DP, dan pembayaran diisi setelah disetujui.',style:TextStyle(color:Colors.black54)),
     const SizedBox(height:14),_field(name,'Nama lengkap'),_field(phone,'Nomor HP',type:TextInputType.phone),_field(address,'Alamat domisili',lines:2),_field(job,'Pekerjaan'),_field(salary,'Penghasilan per bulan (Rp)',type:TextInputType.number),_field(emergencyName,'Nama kontak darurat'),_field(emergencyPhone,'Nomor kontak darurat',type:TextInputType.phone),
     const Divider(height:24),const Text('Dokumen verifikasi',style:TextStyle(fontWeight:FontWeight.bold)),_upload('Foto KTP','ktp',ktp),_upload('Foto Kartu Keluarga','kk',kk),_upload('Foto slip gaji','slip',slip),
