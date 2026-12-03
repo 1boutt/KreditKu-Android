@@ -1137,7 +1137,7 @@ class _PromoBannerState extends State<PromoBanner> {
       _slide(eyebrow:'KreditKu by Amartha',title:'Punya HP impian sekarang lebih mudah',detail:'Proses mudah dan cicilan terjangkau. Pilih handphone dan ajukan cicilan langsung melalui KreditKu.',icon:Icons.phone_android,marks:['Proses mudah','Cicilan terjangkau']),
     ])),
     const SizedBox(height:8),
-    Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(5,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8)))),
+    Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(5,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8))))),
   ]);
 }
 
