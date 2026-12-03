@@ -6,7 +6,7 @@ const supabaseAnonKey = 'sb_publishable_UDVIAsB2DsrYDwWuyvXXwg_W7pnm_sb';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
+  await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseAnonKey);
   runApp(const KreditKuApp());
 }
 
