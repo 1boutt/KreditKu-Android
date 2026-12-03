@@ -21,6 +21,32 @@ jobs:
           cache: true
       - name: Generate Android platform files
         run: flutter create --platforms=android --org id.kreditku .
+      - name: Ensure Android network permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          permissions = [
+              "android.permission.INTERNET",
+              "android.permission.ACCESS_NETWORK_STATE",
+          ]
+          match = re.search(r"<manifest\\b[^>]*>", text)
+          if not match:
+              raise SystemExit("Android manifest root not found")
+          additions = []
+          for permission in permissions:
+              if permission not in text:
+                  additions.append(f'    <uses-permission android:name="{permission}"/>')
+          if additions:
+              text = text[:match.end()] + "\\n" + "\\n".join(additions) + text[match.end():]
+              manifest.write_text(text)
+          for permission in permissions:
+              if permission not in manifest.read_text():
+                  raise SystemExit(f"Missing Android permission: {permission}")
+          print("Android internet and network-state permissions verified.")
+          PY
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze Dart code
