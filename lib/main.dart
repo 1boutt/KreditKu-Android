@@ -1752,11 +1752,9 @@ class _AdminPageState extends State<AdminPage> {
       if(snap.hasError)return Card(child:ListTile(leading:const Icon(Icons.cloud_off,color:Colors.red),title:const Text('Saldo pembayaran belum dapat dimuat'),subtitle:const Text('Tarik layar ke bawah atau tekan muat ulang.')));
       final data=snap.data??{};
       return Card(clipBehavior:Clip.antiAlias,child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF0B4FA8),Color(0xFF2386D8)],begin:Alignment.topLeft,end:Alignment.bottomRight)),padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        const Row(children:[Icon(Icons.account_balance_wallet,color:Colors.white),SizedBox(width:8),Text('Total pembayaran terverifikasi',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w600))]),
-        const SizedBox(height:8),Text(money(data['total']),style:const TextStyle(color:Colors.white,fontSize:25,fontWeight:FontWeight.w900)),
-        const Divider(color:Colors.white54,height:20),
-        Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Uang muka',style:TextStyle(color:Colors.white70,fontSize:12)),Text(money(data['down_payment']),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold))])),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Cicilan',style:TextStyle(color:Colors.white70,fontSize:12)),Text(money(data['installments']),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold))]))]),
-        const SizedBox(height:6),const Text('Hanya pembayaran yang sudah diverifikasi Admin.',style:TextStyle(color:Colors.white70,fontSize:11)),
+        const Row(children:[Icon(Icons.account_balance_wallet,color:Colors.white),SizedBox(width:8),Text('Saldo Penghasilan',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w600))]),
+        const SizedBox(height:10),Text(money(data['total']),style:const TextStyle(color:Colors.white,fontSize:28,fontWeight:FontWeight.w900)),
+        const SizedBox(height:8),const Text('Total uang muka dan cicilan yang telah diverifikasi Admin.',style:TextStyle(color:Colors.white70,fontSize:11)),
       ])));
     }),
     const SizedBox(height:12),
