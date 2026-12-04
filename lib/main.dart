@@ -876,8 +876,6 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         content:SizedBox(width:380,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('Tagihan: ${money(((installment['amount_due'] as num)-((installment['amount_paid'] as num?)??0)))}',style:const TextStyle(fontWeight:FontWeight.bold)),
           const SizedBox(height:8),
-          FilledButton.icon(onPressed:(){Navigator.pop(ctx);_startDokuPayment(transactionType:'installment',installmentId:installment['id'].toString());},icon:const Icon(Icons.open_in_new),label:const Text('Bayar Otomatis dengan DOKU Checkout')),
-          const SizedBox(height:8),
           FilledButton.icon(
             onPressed:(){Navigator.pop(ctx);_startDokuPayment(transactionType:'installment',installmentId:installment['id'].toString());},
             icon:const Icon(Icons.qr_code_2),
