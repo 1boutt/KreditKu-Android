@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:intl/intl.dart';
 import 'package:app_links/app_links.dart';
@@ -1836,14 +1837,15 @@ class _AdminPageState extends State<AdminPage> {
       _adminMenu(Icons.verified_user_outlined,'Verifikasi Pelanggan','Periksa data pelanggan',6),
       _adminMenu(Icons.support_agent_outlined,'Akun CS','Kelola akun Customer Service',5),
       _adminMenu(Icons.qr_code_2,'Kode Marketing','Lihat dan bagikan kode referral',9),
+      _adminMenu(Icons.business_outlined,'Company Profile','Profil resmi perusahaan dan pemilik',10),
     ]),
     const SizedBox(height:8),Card(child:ListTile(leading:const Icon(Icons.refresh),title:const Text('Muat ulang data'),subtitle:const Text('Perbarui saldo dan informasi dashboard'),onTap:refresh)),
   ]);
   Widget _adminMenu(IconData icon,String title,String detail,int target)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>setState(()=>tab=target),child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF4FF),Colors.white])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:30,color:const Color(0xFF145DA0)),const SizedBox(height:8),Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),Text(detail,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(tab==8?'Kreditku Indo Digital':tab==2?'Kreditku Indo Digital - Metode Pembayaran':tab==3?'Kreditku Indo Digital - Transaksi Pembayaran':tab==9?'Kreditku Indo Digital - Kode Marketing':showArchivedApplications?'Kreditku Indo Digital - Arsip':'Kreditku Indo Digital - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
-    body:brandedBackground(tab==8 ? _adminDashboard() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
+    appBar:AppBar(title:Text(tab==8?'Kreditku Indo Digital':tab==10?'Company Profile - Kreditku Indo Digital':tab==2?'Kreditku Indo Digital - Metode Pembayaran':tab==3?'Kreditku Indo Digital - Transaksi Pembayaran':tab==9?'Kreditku Indo Digital - Kode Marketing':showArchivedApplications?'Kreditku Indo Digital - Arsip':'Kreditku Indo Digital - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
+    body:brandedBackground(tab==8 ? _adminDashboard() : tab==10 ? const CompanyProfilePage() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off,size:42),const Text('Data pengajuan belum dapat dimuat.'),Text(snap.error.toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:11,color:Colors.red)),TextButton.icon(onPressed:refresh,icon:const Icon(Icons.refresh),label:const Text('Muat ulang'))])));
       final rows=snap.data??[];
@@ -1975,6 +1977,81 @@ class _AdminPageState extends State<AdminPage> {
         NavigationDestination(icon:Icon(Icons.chat_bubble_outline),selectedIcon:Icon(Icons.chat_bubble_rounded),label:'Live Chat'),
       ],
     ),
+  );
+}
+
+
+const String _ahmadPortraitBase64 = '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';
+
+class CompanyProfilePage extends StatelessWidget {
+  const CompanyProfilePage({super.key});
+
+  Widget _section(String title, String body, IconData icon) => Card(
+    margin: const EdgeInsets.only(bottom: 12),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [Icon(icon, color: const Color(0xFF145DA0)), const SizedBox(width: 9),
+          Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF073D79))))]),
+        const SizedBox(height: 9),
+        Text(body, style: const TextStyle(fontSize: 13, height: 1.55, color: Color(0xFF34445A))),
+      ]),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      Card(clipBehavior: Clip.antiAlias, child: Container(
+        decoration: const BoxDecoration(gradient: LinearGradient(
+          begin: Alignment.topLeft, end: Alignment.bottomRight,
+          colors: [Color(0xFF073D79), Color(0xFF1679C8), Color(0xFF52A9E8)])),
+        child: Column(children: [
+          const SizedBox(height: 22),
+          const KreditKuLogo(size: 70),
+          const SizedBox(height: 12),
+          const Text('PT KREDITKU INDO DIGITAL', textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: .5)),
+          const SizedBox(height: 5),
+          const Text('Company Profile', style: TextStyle(color: Colors.white70, fontSize: 13)),
+          const SizedBox(height: 20),
+          Container(width: double.infinity, color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+            child: Column(children: [
+              ClipRRect(borderRadius: BorderRadius.circular(18),
+                child: Image.memory(base64Decode(_ahmadPortraitBase64), height: 250, width: 190, fit: BoxFit.cover)),
+              const SizedBox(height: 13),
+              const Text('AHMAD RIDWANSYAH', textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF073D79))),
+              const SizedBox(height: 4),
+              const Text('Pemilik Usaha', style: TextStyle(fontSize: 14, color: Color(0xFF1685B9), fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              const Text('PT Kreditku Indo Digital', style: TextStyle(color: Colors.black54)),
+            ]),
+          ),
+        ]),
+      )),
+      const SizedBox(height: 14),
+      _section('Tentang Perusahaan',
+        'PT Kreditku Indo Digital berfokus pada layanan penjualan smartphone dan kemudahan pembelian perangkat melalui skema pembayaran cicilan yang dikelola perusahaan. KreditKu hadir untuk membantu pelanggan memperoleh smartphone impian dengan proses pengajuan dan informasi pembayaran yang lebih praktis.',
+        Icons.apartment_outlined),
+      _section('Visi',
+        'Menjadi perusahaan penyedia solusi pembelian smartphone yang terpercaya, mudah diakses, dan mengutamakan pelayanan serta transparansi kepada pelanggan.',
+        Icons.visibility_outlined),
+      _section('Misi',
+        '• Menyediakan pilihan smartphone dari berbagai merek.\n• Memberikan informasi uang muka, tenor, dan cicilan secara jelas.\n• Menjalankan proses pengajuan dan verifikasi secara tertib.\n• Memberikan pelayanan pelanggan yang responsif dan profesional.',
+        Icons.flag_outlined),
+      _section('Bidang Usaha dan Layanan',
+        'Penjualan berbagai merek smartphone, layanan pengajuan pembelian secara cicilan, pengelolaan uang muka dan pembayaran angsuran, serta dukungan layanan pelanggan.',
+        Icons.phone_android_outlined),
+      _section('Komitmen Pelayanan',
+        'KreditKu berkomitmen menyampaikan rincian harga, uang muka, tenor, bunga, jadwal pembayaran, dan ketentuan transaksi sebelum pelanggan menyetujui pembelian.',
+        Icons.verified_user_outlined),
+      const Card(child: Padding(padding: EdgeInsets.all(14), child: Text(
+        'Catatan: Alamat kantor, nomor telepon resmi, email perusahaan, dan data legalitas dapat ditambahkan setelah data resminya diberikan.',
+        style: TextStyle(fontSize: 12, color: Colors.black54, height: 1.45)))),
+    ],
   );
 }
 
