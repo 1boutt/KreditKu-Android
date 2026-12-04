@@ -18,7 +18,7 @@ function safeEqual(a: string, b: string): boolean {
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   try {
-    const clientId = required("DOKU_CLIENT_ID");
+    // Dukung Client ID BRN yang sebelumnya tersimpan dengan nama secret DOKU_MERCHANT_ID.\n    const clientId = (Deno.env.get("DOKU_CLIENT_ID") ?? Deno.env.get("DOKU_MERCHANT_ID") ?? "").trim();\n    if (!clientId) throw new Error("Konfigurasi server belum lengkap: DOKU_CLIENT_ID (atau DOKU_MERCHANT_ID)");
     const secret = required("DOKU_CLIENT_SECRET");
     const headerClient = req.headers.get("Client-Id") ?? "";
     const requestId = req.headers.get("Request-Id") ?? "";
