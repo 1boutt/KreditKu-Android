@@ -1395,6 +1395,7 @@ class _AdminPageState extends State<AdminPage> {
   late Future<List<Map<String,dynamic>>> paymentMethods;
   late Future<List<Map<String,dynamic>>> downPayments;
   late Future<List<Map<String,dynamic>>> verifications;
+  late Future<List<Map<String,dynamic>>> marketingCodes;
   late Future<Map<String,num>> revenue;
   RealtimeChannel? paymentChannel;
   int tab = 8;
@@ -1406,7 +1407,7 @@ class _AdminPageState extends State<AdminPage> {
   @override
   void initState() {
     super.initState();
-    applications = loadApplications(); products = loadProducts(); paymentMethods = loadPaymentMethods(); downPayments=loadDownPayments(); verifications=loadVerifications(); revenue=loadRevenue();
+    applications = loadApplications(); products = loadProducts(); paymentMethods = loadPaymentMethods(); downPayments=loadDownPayments(); verifications=loadVerifications(); marketingCodes=loadMarketingCodes(); revenue=loadRevenue();
     applicationChannel = supabase.channel('admin-applications-live')
       .onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'credit_applications',
         callback: (_) { if (mounted) setState(() => applications = loadApplications()); })
@@ -1442,6 +1443,7 @@ class _AdminPageState extends State<AdminPage> {
   }
   Future<List<Map<String,dynamic>>> loadProducts() async => List<Map<String,dynamic>>.from(await supabase.from('products').select().order('created_at', ascending: false));
   Future<List<Map<String,dynamic>>> loadPaymentMethods() async => List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select().order('created_at', ascending: false));
+  Future<List<Map<String,dynamic>>> loadMarketingCodes() async => List<Map<String,dynamic>>.from(await supabase.from('marketing_referral_codes').select('code,is_active,created_at').order('code'));
   Future<List<Map<String,dynamic>>> loadVerifications() async { final rows=List<Map<String,dynamic>>.from(await supabase.from('customer_verifications').select('*').order('created_at',ascending:false)); if(rows.isEmpty)return rows; final ids=rows.map((r)=>r['customer_id'].toString()).toList(); final ps=List<Map<String,dynamic>>.from(await supabase.from('profiles').select('id,full_name,phone').inFilter('id',ids)); final map={for(final p in ps)p['id'].toString():p}; for(final r in rows){r['profile']=map[r['customer_id'].toString()];} return rows; }
   Future<List<Map<String,dynamic>>> loadDownPayments() async => List<Map<String,dynamic>>.from(await supabase.from('down_payment_submissions').select('*, credit_applications(id, product_id, proposed_down_payment, products(brand,model))').order('created_at',ascending:false));
   Future<Map<String,num>> loadRevenue() async {
@@ -1459,7 +1461,7 @@ class _AdminPageState extends State<AdminPage> {
     }
     return {'down_payment':downPaymentTotal,'installments':installmentTotal,'total':downPaymentTotal+installmentTotal};
   }
-  Future<void> refresh() async { setState(() { applications = loadApplications(); products = loadProducts(); paymentMethods = loadPaymentMethods(); downPayments=loadDownPayments(); verifications=loadVerifications(); revenue=loadRevenue(); }); }
+  Future<void> refresh() async { setState(() { applications = loadApplications(); products = loadProducts(); paymentMethods = loadPaymentMethods(); downPayments=loadDownPayments(); verifications=loadVerifications(); marketingCodes=loadMarketingCodes(); revenue=loadRevenue(); }); }
   Future<void> reviewVerification(Map<String,dynamic> row,String status) async {
     final note=TextEditingController();
     if(status=='rejected'){
@@ -1827,13 +1829,14 @@ class _AdminPageState extends State<AdminPage> {
       _adminMenu(Icons.payments_outlined,'Konfirmasi Uang Muka','Verifikasi pembayaran',3),
       _adminMenu(Icons.verified_user_outlined,'Verifikasi Pelanggan','Periksa data pelanggan',6),
       _adminMenu(Icons.support_agent_outlined,'Akun CS','Kelola akun Customer Service',5),
+      _adminMenu(Icons.qr_code_2,'Kode Marketing','Lihat dan bagikan kode referral',9),
     ]),
     const SizedBox(height:8),Card(child:ListTile(leading:const Icon(Icons.refresh),title:const Text('Muat ulang data'),subtitle:const Text('Perbarui saldo dan informasi dashboard'),onTap:refresh)),
   ]);
   Widget _adminMenu(IconData icon,String title,String detail,int target)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>setState(()=>tab=target),child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF4FF),Colors.white])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:30,color:const Color(0xFF145DA0)),const SizedBox(height:8),Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),Text(detail,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(tab==8?'KreditKu - Beranda Admin':tab==2?'KreditKu - Metode Pembayaran':tab==3?'KreditKu - Transaksi Pembayaran':showArchivedApplications?'KreditKu - Arsip':'KreditKu - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
+    appBar:AppBar(title:Text(tab==8?'KreditKu - Beranda Admin':tab==2?'KreditKu - Metode Pembayaran':tab==3?'KreditKu - Transaksi Pembayaran':tab==9?'KreditKu - Kode Marketing':showArchivedApplications?'KreditKu - Arsip':'KreditKu - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
     body:brandedBackground(tab==8 ? _adminDashboard() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off,size:42),const Text('Data pengajuan belum dapat dimuat.'),Text(snap.error.toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:11,color:Colors.red)),TextButton.icon(onPressed:refresh,icon:const Icon(Icons.refresh),label:const Text('Muat ulang'))])));
@@ -1919,6 +1922,19 @@ class _AdminPageState extends State<AdminPage> {
           if(status=='pending'||status=='reviewing')Row(children:[Expanded(child:OutlinedButton(onPressed:()=>reviewVerification(r,'rejected'),child:const Text('Perlu Perbaikan'))),const SizedBox(width:8),Expanded(child:FilledButton(onPressed:()=>reviewVerification(r,'approved'),child:const Text('Setujui Data')))]),
         ])));
       }).toList()));
+    }) : tab==9 ? FutureBuilder<List<Map<String,dynamic>>>(future:marketingCodes,builder:(context,snap){
+      if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+      if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(20),child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('Kode marketing gagal dimuat.'),TextButton.icon(onPressed:()=>setState(()=>marketingCodes=loadMarketingCodes()),icon:const Icon(Icons.refresh),label:const Text('Coba lagi'))])));
+      final rows=snap.data??[];
+      return RefreshIndicator(onRefresh:()async{setState(()=>marketingCodes=loadMarketingCodes());await marketingCodes;},child:ListView(padding:const EdgeInsets.all(12),children:[
+        const Card(child:Padding(padding:EdgeInsets.all(14),child:Text('Bagikan kode ini kepada marketing. Pelanggan wajib memasukkan salah satu kode aktif saat membuat akun KreditKu.',style:TextStyle(fontWeight:FontWeight.w500)))),
+        ...rows.map((r)=>Card(child:ListTile(
+          leading:const CircleAvatar(child:Icon(Icons.campaign_outlined)),
+          title:Text((r['code']??'').toString(),style:const TextStyle(fontWeight:FontWeight.bold,letterSpacing:1.2)),
+          subtitle:Text(r['is_active']==true?'Aktif • Bisa digunakan pelanggan':'Nonaktif'),
+          trailing:IconButton(tooltip:'Salin kode',icon:const Icon(Icons.copy),onPressed:()async{await Clipboard.setData(ClipboardData(text:r['code'].toString()));if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Kode '+r['code'].toString()+' disalin.')));}),
+        ))),
+      ]));
     }) : FutureBuilder<List<Map<String,dynamic>>>(future:paymentMethods,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return const Center(child:Text('Metode pembayaran gagal dimuat.'));
