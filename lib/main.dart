@@ -747,11 +747,34 @@ class _CustomerHistoryState extends State<CustomerHistory> {
 
   Future<void> _startFintarCheckout({required String applicationId,required String paymentType,String? installmentId}) async {
     try {
+      double paymentAmount=0;
+      if(paymentType=='down_payment'){
+        final app=await supabase.from('credit_applications').select('proposed_down_payment').eq('id',applicationId).single();
+        paymentAmount=(app['proposed_down_payment'] as num).toDouble();
+      }else{
+        final inst=await supabase.from('installments').select('amount_due,amount_paid').eq('id',installmentId!).single();
+        paymentAmount=((inst['amount_due'] as num)-(inst['amount_paid'] as num)).toDouble();
+      }
+      String? deliveryDate;
+      if(paymentAmount>1000000){
+        final today=DateTime.now();
+        final picked=await showDatePicker(context:context,initialDate:today.add(const Duration(days:7)),firstDate:DateTime(today.year,today.month,today.day),lastDate:today.add(const Duration(days:365)),helpText:'Pilih estimasi tanggal pengiriman');
+        if(picked==null)return;
+        final accepted=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+          title:const Text('Konfirmasi estimasi pengiriman'),
+          content:Text('Tanggal estimasi pengiriman yang akan ditampilkan pada halaman pembayaran Fintar adalah ${picked.day.toString().padLeft(2,'0')}-${picked.month.toString().padLeft(2,'0')}-${picked.year}. Pastikan tanggal ini sesuai dengan janji pengiriman KreditKu.'),
+          actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Ubah tanggal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Lanjutkan'))],
+        ));
+        if(accepted!=true)return;
+        deliveryDate='${picked.year.toString().padLeft(4,'0')}-${picked.month.toString().padLeft(2,'0')}-${picked.day.toString().padLeft(2,'0')}';
+      }
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Membuat transaksi Fintar Sandbox...')));
       final response=await supabase.functions.invoke('fintar-create-payment',body:{
         'application_id':applicationId,
         'payment_type':paymentType,
         if(installmentId!=null)'installment_id':installmentId,
+        if(deliveryDate!=null)'delivery_date':deliveryDate,
+        if(deliveryDate!=null)'delivery_terms_shown':true,
       });
       final data=Map<String,dynamic>.from(response.data as Map);
       final checkoutUrl=(data['checkout_url']??'').toString();
