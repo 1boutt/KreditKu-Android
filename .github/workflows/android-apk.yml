@@ -14,13 +14,109 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
       - name: Install Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
+
       - name: Generate Android platform files
         run: flutter create --platforms=android --org id.kreditku .
+
+      - name: Configure permanent Android release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64" || (echo "Missing GitHub secret: ANDROID_KEYSTORE_BASE64"; exit 1)
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || (echo "Missing GitHub secret: ANDROID_KEYSTORE_PASSWORD"; exit 1)
+          test -n "$ANDROID_KEY_ALIAS" || (echo "Missing GitHub secret: ANDROID_KEY_ALIAS"; exit 1)
+          test -n "$ANDROID_KEY_PASSWORD" || (echo "Missing GitHub secret: ANDROID_KEY_PASSWORD"; exit 1)
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/kreditku-release.jks"
+          cat > android/key.properties <<EOF
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=$RUNNER_TEMP/kreditku-release.jks
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+          groovy = Path("android/app/build.gradle")
+          kotlin = Path("android/app/build.gradle.kts")
+          if groovy.exists():
+              p = groovy
+              text = p.read_text()
+              if "signingConfigs {" not in text:
+                  block = """
+              signingConfigs {
+                  release {
+                      keyAlias keystoreProperties['keyAlias']
+                      keyPassword keystoreProperties['keyPassword']
+                      storeFile file(keystoreProperties['storeFile'])
+                      storePassword keystoreProperties['storePassword']
+                  }
+              }
+          """
+                  marker = "    buildTypes {"
+                  if marker not in text:
+                      raise SystemExit("Could not locate buildTypes in build.gradle")
+                  text = text.replace(marker, block + "\n" + marker, 1)
+              if "keystoreProperties" not in text.split("android {", 1)[0]:
+                  header = """
+          def keystoreProperties = new Properties()
+          def keystorePropertiesFile = rootProject.file('key.properties')
+          if (keystorePropertiesFile.exists()) {
+              keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+          }
+
+          """
+                  text = header + text
+              text = text.replace("signingConfig signingConfigs.debug", "signingConfig signingConfigs.release")
+              if "signingConfig signingConfigs.release" not in text:
+                  text = text.replace("release {", "release {\n            signingConfig signingConfigs.release", 1)
+              p.write_text(text)
+          elif kotlin.exists():
+              p = kotlin
+              text = p.read_text()
+              imports = "import java.util.Properties\nimport java.io.FileInputStream\n"
+              if "val keystoreProperties = Properties()" not in text:
+                  text = imports + """
+          val keystoreProperties = Properties()
+          val keystorePropertiesFile = rootProject.file("key.properties")
+          if (keystorePropertiesFile.exists()) {
+              keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+          }
+
+          """ + text
+              if "signingConfigs {" not in text:
+                  block = """
+              signingConfigs {
+                  create("release") {
+                      keyAlias = keystoreProperties["keyAlias"] as String
+                      keyPassword = keystoreProperties["keyPassword"] as String
+                      storeFile = file(keystoreProperties["storeFile"] as String)
+                      storePassword = keystoreProperties["storePassword"] as String
+                  }
+              }
+          """
+                  marker = "    buildTypes {"
+                  if marker not in text:
+                      raise SystemExit("Could not locate buildTypes in build.gradle.kts")
+                  text = text.replace(marker, block + "\n" + marker, 1)
+              text = text.replace('signingConfig = signingConfigs.getByName("debug")',
+                                  'signingConfig = signingConfigs.getByName("release")')
+              if 'signingConfig = signingConfigs.getByName("release")' not in text:
+                  text = text.replace('release {', 'release {\n            signingConfig = signingConfigs.getByName("release")', 1)
+              p.write_text(text)
+          else:
+              raise SystemExit("Flutter Android Gradle build file not found")
+          print("Permanent release signing configured; key material stays outside the repository.")
+          PY
+
       - name: Ensure Android network permissions
         run: |
           python3 - <<'PY'
@@ -70,25 +166,25 @@ jobs:
               raise SystemExit("KreditKu email verification deep link missing")
           print("Android permissions and KreditKu email verification deep link verified.")
           PY
+
       - name: Install dependencies
         run: flutter pub get
+
       - name: Analyze Dart code
         run: flutter analyze --no-fatal-infos
-      - name: Build release APK
+
+      - name: Build signed release APK
         run: flutter build apk --release
+
+      - name: Verify APK signature
+        run: |
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: KreditKu-Android-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
-
-# Rebuild workflow against the latest KreditKu source revision.
-
-# Build includes the Admin dashboard as the initial screen.
-
-# Ensure the most recent app source is used for the release APK.
-
-# Include final uang muka terminology update.
-
-# Rebuild after customer cancellation lock-refresh updates.
