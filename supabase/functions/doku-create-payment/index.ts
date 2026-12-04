@@ -84,7 +84,7 @@ Deno.serve(async (req: Request) => {
     const { data: existing } = await admin.from("doku_payment_transactions").select("*").eq(targetColumn, targetId).eq("status", "pending").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (existing?.payment_url) return json({ transaction: existing, reused: true });
 
-    const clientId = required("DOKU_CLIENT_ID");
+    // DOKU menggunakan BRN-... sebagai Client ID. Dukung nama secret lama yang pernah disimpan sebagai DOKU_MERCHANT_ID.\n    const clientId = (Deno.env.get("DOKU_CLIENT_ID") ?? Deno.env.get("DOKU_MERCHANT_ID") ?? "").trim();\n    if (!clientId) throw new Error("Konfigurasi server belum lengkap: DOKU_CLIENT_ID (atau DOKU_MERCHANT_ID)");
     const clientSecret = required("DOKU_CLIENT_SECRET");
     const baseUrl = (Deno.env.get("DOKU_ENV") ?? "sandbox").toLowerCase() === "production" ? "https://api.doku.com" : "https://api-sandbox.doku.com";
     const invoice = "KK" + Date.now().toString() + crypto.randomUUID().replaceAll("-", "").slice(0, 10);
