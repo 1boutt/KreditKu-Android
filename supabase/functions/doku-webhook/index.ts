@@ -48,7 +48,7 @@ Deno.serve(async (req: Request) => {
         console.error("doku-webhook completion:", completeError.message);
         return json({ error: "Pembaruan pembayaran gagal; DOKU dapat mengirim ulang notifikasi." }, 500);
       }
-    } else if (["FAILED", "EXPIRED", "CANCELLED"].includes(status)) {
+    } else if (["EXPIRED", "CANCELLED"].includes(status)) {
       await admin.from("doku_payment_transactions").update({ status: status.toLowerCase(), failure_reason: "Status dari DOKU: " + status, updated_at: new Date().toISOString() }).eq("id", tx.id).eq("status", "pending");
     }
     await admin.from("doku_webhook_events").upsert({
