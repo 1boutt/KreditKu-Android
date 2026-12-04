@@ -146,8 +146,8 @@ Deno.serve(async (req: Request) => {
       terminalId,
       validityPeriod: expires,
       additionalInfo: {
-        postalCode: Deno.env.get("DOKU_POSTAL_CODE") ?? "12190",
-        feeType: Deno.env.get("DOKU_FEE_TYPE") ?? "1",
+        postalCode: required("DOKU_POSTAL_CODE"),
+        feeType: required("DOKU_FEE_TYPE"),
       },
     };
     const signature = await signRequest(clientSecret, "POST", path, token, body, ts);
