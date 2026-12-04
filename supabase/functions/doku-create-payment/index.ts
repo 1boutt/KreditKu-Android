@@ -86,7 +86,7 @@ Deno.serve(async (req: Request) => {
 
     // DOKU menggunakan BRN-... sebagai Client ID. Dukung nama secret lama yang pernah disimpan sebagai DOKU_MERCHANT_ID.\n    const clientId = (Deno.env.get("DOKU_CLIENT_ID") ?? Deno.env.get("DOKU_MERCHANT_ID") ?? "").trim();\n    if (!clientId) throw new Error("Konfigurasi server belum lengkap: DOKU_CLIENT_ID (atau DOKU_MERCHANT_ID)");
     const clientSecret = required("DOKU_CLIENT_SECRET");
-    const baseUrl = (Deno.env.get("DOKU_ENV") ?? "sandbox").toLowerCase() === "production" ? "https://api.doku.com" : "https://api-sandbox.doku.com";
+    const baseUrl = (Deno.env.get("DOKU_ENV") ?? "production").toLowerCase() === "production" ? "https://api.doku.com" : "https://api-sandbox.doku.com";
     const invoice = "KK" + Date.now().toString() + crypto.randomUUID().replaceAll("-", "").slice(0, 10);
     const requestId = randomId();
     const timestamp = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
