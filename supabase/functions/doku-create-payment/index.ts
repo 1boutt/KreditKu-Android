@@ -113,8 +113,9 @@ Deno.serve(async (req: Request) => {
       const message = Array.isArray(result.message) ? result.message.join("; ") : String(result.message ?? result.error ?? "Respons Checkout DOKU tidak valid.");
       throw new Error("DOKU Checkout gagal dibuat (" + response.status + "): " + message);
     }
-    const expiresAt = payment.expired_date
-      ? new Date(Number(String(payment.expired_date).slice(0, 4)), Number(String(payment.expired_date).slice(4, 6)) - 1, Number(String(payment.expired_date).slice(6, 8)), Number(String(payment.expired_date).slice(8, 10)), Number(String(payment.expired_date).slice(10, 12)), Number(String(payment.expired_date).slice(12, 14))).toISOString()
+    const expiredDigits = String(payment.expired_date ?? "");
+    const expiresAt = /^\\d{14}$/.test(expiredDigits)
+      ? new Date(expiredDigits.slice(0, 4) + "-" + expiredDigits.slice(4, 6) + "-" + expiredDigits.slice(6, 8) + "T" + expiredDigits.slice(8, 10) + ":" + expiredDigits.slice(10, 12) + ":" + expiredDigits.slice(12, 14) + "+07:00").toISOString()
       : new Date(Date.now() + expiryMinutes * 60000).toISOString();
 
     const { data: transaction, error: insertError } = await admin.from("doku_payment_transactions").insert({
