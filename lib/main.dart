@@ -734,66 +734,95 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         await Navigator.push(context,MaterialPageRoute(builder:(_)=>CustomerContractApprovalPage(contract:Map<String,dynamic>.from(contract))));
         if(!mounted)return;
         final refreshed=await supabase.from('credit_contracts').select('contract_status').eq('id',contract['id']).maybeSingle();
-        if(refreshed?['contract_status']!='signed'&&refreshed?['contract_status']!='legacy'){
+        if(refreshed?['contract_status']!='signed'){
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Silakan setujui kontrak cicilan terlebih dahulu sebelum membayar uang muka.')));
           return;
         }
       }
-      await _startFintarCheckout(applicationId:row['id'].toString(),paymentType:'down_payment');
+      final methods=List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select().eq('is_active',true).order('created_at'));
+      if(!mounted)return;
+      if(methods.isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Metode pembayaran belum tersedia. Hubungi Admin.')));return;}
+      final selected=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>AlertDialog(
+        title:const Text('Bayar Uang Muka'),
+        content:SizedBox(width:380,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text('Nominal uang muka: ${money(row['proposed_down_payment'])}',style:const TextStyle(fontWeight:FontWeight.bold)),
+          const SizedBox(height:8),
+          const Text('Pilih metode pembayaran. Jika tersedia, aplikasi akan membuka tautan pembayaran Admin secara langsung:'),
+          const SizedBox(height:6),
+          ...methods.map((m)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            if((m['logo_path']??'').toString().isNotEmpty)Image.network(supabase.storage.from('product-images').getPublicUrl(m['logo_path'].toString()),height:42,fit:BoxFit.contain,alignment:Alignment.centerLeft),
+            Text((m['name']??'').toString(),style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
+            if((m['account_name']??'').toString().isNotEmpty)Text('Atas nama: ${m['account_name']}'),
+            if((m['qr_image_path']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:8),child:Image.network(supabase.storage.from('product-images').getPublicUrl(m['qr_image_path'].toString()),height:160,fit:BoxFit.contain)),
+            if((m['account_number']??'').toString().isNotEmpty)SelectableText('Nomor/ID: ${m['account_number']}'),
+            if((m['instructions']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(m['instructions'].toString())),
+            const SizedBox(height:8),
+            FilledButton.icon(onPressed:()=>Navigator.pop(ctx,m),icon:Icon((m['payment_url']??'').toString().trim().isNotEmpty?Icons.open_in_new:Icons.check),label:Text((m['payment_url']??'').toString().trim().isNotEmpty?'Lanjut ke Pembayaran':'Saya Sudah Membayar')),
+          ])))),
+        ]))),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))],
+      ));
+      if(selected==null)return;
+      final paymentUrl=(selected['payment_url']??'').toString().trim();
+      if(paymentUrl.isNotEmpty){
+        final uri=Uri.tryParse(paymentUrl);
+        if(uri==null||!(uri.scheme=='https'||uri.scheme=='http')){
+          if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Tautan pembayaran Admin tidak valid. Hubungi Admin.')));
+          return;
+        }
+        final launched=await launchUrl(uri,mode:LaunchMode.externalApplication);
+        if(!launched){
+          if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Halaman pembayaran tidak dapat dibuka. Coba lagi atau hubungi Admin.')));
+          return;
+        }
+        if(!mounted)return;
+        final confirmed=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+          title:const Text('Konfirmasi pembayaran'),
+          content:const Text('Setelah menyelesaikan pembayaran pada halaman yang terbuka, kembali ke KreditKu dan tekan “Saya sudah membayar”.'),
+          actions:[
+            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Belum')),
+            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Saya sudah membayar')),
+          ],
+        ));
+        if(confirmed!=true)return;
+      }
+      await supabase.from('down_payment_submissions').insert({'application_id':row['id'],'customer_id':supabase.auth.currentUser!.id,'payment_method':selected['name'],'status':'pending_review'});
+      if(!mounted)return;
+      setState(()=>apps=applications());
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Konfirmasi pembayaran terkirim. Statusnya tampil pada menu Cicilan dan menunggu verifikasi Admin.')));
+    } on PostgrestException catch(e) {
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Konfirmasi belum terkirim: ${e.message}')));
     } catch (_) {
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pembayaran belum dapat dibuat. Periksa koneksi atau hubungi Admin.')));
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Konfirmasi pembayaran gagal dikirim. Periksa koneksi lalu coba lagi.')));
     }
   }
 
-  Future<void> _startFintarCheckout({required String applicationId,required String paymentType,String? installmentId}) async {
+
+  Future<void> _showInstallmentPaymentMethods(Map<String,dynamic> contract,Map<String,dynamic> installment) async {
     try {
-      double paymentAmount=0;
-      if(paymentType=='down_payment'){
-        final app=await supabase.from('credit_applications').select('proposed_down_payment').eq('id',applicationId).single();
-        paymentAmount=(app['proposed_down_payment'] as num).toDouble();
-      }else{
-        final inst=await supabase.from('installments').select('amount_due,amount_paid').eq('id',installmentId!).single();
-        paymentAmount=((inst['amount_due'] as num)-(inst['amount_paid'] as num)).toDouble();
-      }
-      String? deliveryDate;
-      if(paymentAmount>1000000){
-        final today=DateTime.now();
-        final picked=await showDatePicker(context:context,initialDate:today.add(const Duration(days:7)),firstDate:DateTime(today.year,today.month,today.day),lastDate:today.add(const Duration(days:365)),helpText:'Pilih estimasi tanggal pengiriman');
-        if(picked==null)return;
-        final accepted=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-          title:const Text('Konfirmasi estimasi pengiriman'),
-          content:Text('Tanggal estimasi pengiriman yang akan ditampilkan pada halaman pembayaran Fintar adalah ${picked.day.toString().padLeft(2,'0')}-${picked.month.toString().padLeft(2,'0')}-${picked.year}. Pastikan tanggal ini sesuai dengan janji pengiriman KreditKu.'),
-          actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Ubah tanggal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Lanjutkan'))],
-        ));
-        if(accepted!=true)return;
-        deliveryDate='${picked.year.toString().padLeft(4,'0')}-${picked.month.toString().padLeft(2,'0')}-${picked.day.toString().padLeft(2,'0')}';
-      }
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Membuat transaksi Fintar Sandbox...')));
-      final response=await supabase.functions.invoke('fintar-create-payment',body:{
-        'application_id':applicationId,
-        'payment_type':paymentType,
-        if(installmentId!=null)'installment_id':installmentId,
-        if(deliveryDate!=null)'delivery_date':deliveryDate,
-        if(deliveryDate!=null)'delivery_terms_shown':true,
-      });
-      final data=Map<String,dynamic>.from(response.data as Map);
-      final checkoutUrl=(data['checkout_url']??'').toString();
-      final uri=Uri.tryParse(checkoutUrl);
-      if(uri==null||uri.scheme!='https')throw Exception('Tautan checkout tidak valid.');
-      final opened=await launchUrl(uri,mode:LaunchMode.externalApplication);
-      if(!opened)throw Exception('Halaman pembayaran tidak dapat dibuka.');
+      final methods=List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select().eq('is_active',true).order('created_at'));
       if(!mounted)return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Checkout Fintar terbuka. Selesaikan simulasi pembayaran Sandbox; status KreditKu akan berubah setelah webhook diterima.')));
-      setState(()=>apps=applications());
-    } catch (e) {
-      if(!mounted)return;
-      final message=e.toString().contains('FINTAR_API_KEY')
-        ? 'API key Fintar Sandbox belum dipasang di server.'
-        : e.toString().contains('FunctionsException')||e.toString().contains('401')
-          ? 'Sesi login tidak valid atau layanan pembayaran belum siap.'
-          : 'Transaksi belum dapat dibuat. Periksa pengaturan Fintar Sandbox.';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));
-    }
+      if(methods.isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Metode pembayaran belum tersedia. Hubungi Admin.')));return;}
+      await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+        title:const Text('Metode Pembayaran Cicilan'),
+        content:SizedBox(width:380,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text('Tagihan: ${money(((installment['amount_due'] as num)-((installment['amount_paid'] as num?)??0)))}',style:const TextStyle(fontWeight:FontWeight.bold)),
+          const SizedBox(height:8),
+          const Text('Silakan gunakan salah satu metode pembayaran yang didaftarkan Admin KreditKu. Setelah membayar, kirim bukti pembayaran kepada Admin untuk verifikasi.'),
+          const SizedBox(height:8),
+          ...methods.map((m)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            if((m['logo_path']??'').toString().isNotEmpty)Image.network(supabase.storage.from('product-images').getPublicUrl(m['logo_path'].toString()),height:40,fit:BoxFit.contain,alignment:Alignment.centerLeft),
+            Text((m['name']??'').toString(),style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
+            if((m['account_name']??'').toString().isNotEmpty)Text('Atas nama: ${m['account_name']}'),
+            if((m['account_number']??'').toString().isNotEmpty)SelectableText('Nomor/ID: ${m['account_number']}'),
+            if((m['qr_image_path']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:8),child:Image.network(supabase.storage.from('product-images').getPublicUrl(m['qr_image_path'].toString()),height:150,fit:BoxFit.contain)),
+            if((m['instructions']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(m['instructions'].toString())),
+            if((m['payment_url']??'').toString().trim().isNotEmpty)TextButton.icon(onPressed:()async{final uri=Uri.tryParse(m['payment_url'].toString().trim());if(uri!=null&&(uri.scheme=='https'||uri.scheme=='http'))await launchUrl(uri,mode:LaunchMode.externalApplication);},icon:const Icon(Icons.open_in_new),label:const Text('Buka tautan pembayaran')),
+          ])))),
+        ]))),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))],
+      ));
+    } catch (_) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Metode pembayaran belum dapat dimuat. Coba lagi.'))); }
   }
 
   @override
@@ -882,7 +911,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
               final installments=List<Map<String,dynamic>>.from(c['installments']??[])..sort((x,y)=>(x['installment_number'] as int).compareTo(y['installment_number'] as int));
               return Card(child:ExpansionTile(title:Text((c['products']?['brand']??'').toString()+' '+(c['products']?['model']??'').toString()),subtitle:Text(money(c['monthly_installment'])+' per bulan'),children:[
                 ListTile(title:Text('Total: '+money(c['total_payable'])),subtitle:Text('Uang muka: '+money(c['down_payment'])+' • Tenor '+c['tenor_months'].toString()+' bulan')),
-                ...installments.map((i)=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[ListTile(dense:true,title:Text('Cicilan '+i['installment_number'].toString()+' • Jatuh tempo '+i['due_date'].toString()),subtitle:Text('Tagihan '+money(i['amount_due'])+' • Dibayar '+money(i['amount_paid']))),if(((i['amount_due'] as num?)??0)>((i['amount_paid'] as num?)??0))Padding(padding:const EdgeInsets.fromLTRB(16,0,16,10),child:Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:()=>_startFintarCheckout(applicationId:c['application_id'].toString(),paymentType:'installment',installmentId:i['id'].toString()),icon:const Icon(Icons.payment),label:const Text('Bayar Cicilan'))))])),
+                ...installments.map((i)=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[ListTile(dense:true,title:Text('Cicilan '+i['installment_number'].toString()+' • Jatuh tempo '+i['due_date'].toString()),subtitle:Text('Tagihan '+money(i['amount_due'])+' • Dibayar '+money(i['amount_paid']))),if(((i['amount_due'] as num?)??0)>((i['amount_paid'] as num?)??0))Padding(padding:const EdgeInsets.fromLTRB(16,0,16,10),child:Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:()=>_showInstallmentPaymentMethods(c,i),icon:const Icon(Icons.payment),label:const Text('Lihat Metode Bayar'))))])),
               ]));
             }),
           ],
