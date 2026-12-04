@@ -1,86 +1,66 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+function required(name: string): string { const v = Deno.env.get(name)?.trim(); if (!v) throw new Error("Konfigurasi server belum lengkap: " + name); return v; }
+function b64(bytes: ArrayBuffer): string { return btoa(String.fromCharCode(...new Uint8Array(bytes))); }
 function hex(bytes: ArrayBuffer): string { return Array.from(new Uint8Array(bytes)).map(v => v.toString(16).padStart(2, "0")).join(""); }
-function decodeB64(value: string): Uint8Array { return Uint8Array.from(atob(value), c => c.charCodeAt(0)); }
-function safeEqual(a: Uint8Array, b: Uint8Array): boolean {
+async function expectedSignature(clientId: string, secret: string, requestId: string, timestamp: string, rawBody: string): Promise<string> {
+  const digest = b64(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawBody)));
+  const component = "Client-Id:" + clientId + "\nRequest-Id:" + requestId + "\nRequest-Timestamp:" + timestamp + "\nRequest-Target:/functions/v1/doku-webhook\nDigest:" + digest;
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return "HMACSHA256=" + b64(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(component)));
+}
+function safeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  let diff = 0; for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
-async function expectedSignature(secret: string, token: string, timestamp: string, rawBody: string): Promise<Uint8Array> {
-  const parsed = JSON.parse(rawBody);
-  const minified = JSON.stringify(parsed);
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(minified));
-  const stringToSign = "POST:/functions/v1/doku-webhook:" + token + ":" + hex(digest).toLowerCase() + ":" + timestamp;
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-512" }, false, ["sign"]);
-  return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(stringToSign)));
-}
-
 Deno.serve(async (req: Request) => {
-  if (req.method !== "POST") return json({ responseCode: "4055600", responseMessage: "Method not allowed" }, 405);
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   try {
-    const clientId = Deno.env.get("DOKU_CLIENT_ID")?.trim();
-    const clientSecret = Deno.env.get("DOKU_CLIENT_SECRET")?.trim();
-    if (!clientId || !clientSecret) return json({ responseCode: "5005600", responseMessage: "Merchant configuration unavailable" }, 503);
-    const partnerId = req.headers.get("X-PARTNER-ID") ?? "";
-    const timestamp = req.headers.get("X-TIMESTAMP") ?? "";
-    const signature = req.headers.get("X-SIGNATURE") ?? "";
-    const externalId = req.headers.get("X-EXTERNAL-ID") ?? "";
-    const authorization = req.headers.get("Authorization") ?? "";
-    const token = authorization.replace(/^Bearer\s+/i, "");
-    if (partnerId !== clientId || !timestamp || !signature || !externalId || !token) {
-      return json({ responseCode: "4015600", responseMessage: "Invalid notification headers" }, 401);
-    }
+    const clientId = required("DOKU_CLIENT_ID");
+    const secret = required("DOKU_CLIENT_SECRET");
+    const headerClient = req.headers.get("Client-Id") ?? "";
+    const requestId = req.headers.get("Request-Id") ?? "";
+    const timestamp = req.headers.get("Request-Timestamp") ?? "";
+    const supplied = req.headers.get("Signature") ?? "";
+    if (headerClient !== clientId || !requestId || !timestamp || !supplied) return json({ error: "Header notifikasi DOKU tidak lengkap." }, 401);
     const rawBody = await req.text();
-    const expected = await expectedSignature(clientSecret, token, timestamp, rawBody);
-    let supplied: Uint8Array;
-    try { supplied = decodeB64(signature); } catch { return json({ responseCode: "4015600", responseMessage: "Invalid signature" }, 401); }
-    if (!safeEqual(expected, supplied)) return json({ responseCode: "4015600", responseMessage: "Invalid signature" }, 401);
-
+    const expected = await expectedSignature(clientId, secret, requestId, timestamp, rawBody);
+    if (!safeEqual(expected, supplied)) return json({ error: "Signature notifikasi DOKU tidak valid." }, 401);
     const body = JSON.parse(rawBody);
-    const orderId = String(body.originalPartnerReferenceNo ?? body.partnerReferenceNo ?? "");
-    const status = String(body.latestTransactionStatus ?? "");
-    if (!orderId) return json({ responseCode: "4005600", responseMessage: "Transaction reference missing" }, 400);
+    const invoice = String(body?.order?.invoice_number ?? "");
+    const status = String(body?.transaction?.status ?? "").toUpperCase();
+    const paidAmount = Number(body?.order?.amount ?? NaN);
+    if (!invoice) return json({ error: "Nomor invoice tidak ditemukan." }, 400);
 
-    const secretKeys = Deno.env.get("SUPABASE_SECRET_KEYS");
-    const serviceKey = secretKeys ? JSON.parse(secretKeys).default : Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!serviceKey) return json({ responseCode: "5005600", responseMessage: "Database configuration unavailable" }, 503);
-    const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey, { auth: { persistSession: false } });
-    const { data: tx, error } = await admin.from("doku_payment_transactions").select("*").eq("merchant_order_id", orderId).maybeSingle();
-    if (error || !tx) return json({ responseCode: "4045600", responseMessage: "Transaction not found" }, 404);
+    const keys = Deno.env.get("SUPABASE_SECRET_KEYS");
+    const serviceKey = keys ? JSON.parse(keys).default : Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceKey) return json({ error: "Konfigurasi database server belum tersedia." }, 503);
+    const admin = createClient(required("SUPABASE_URL"), serviceKey, { auth: { persistSession: false } });
+    const { data: tx, error } = await admin.from("doku_payment_transactions").select("*").eq("merchant_order_id", invoice).maybeSingle();
+    if (error || !tx) return json({ error: "Transaksi tidak ditemukan." }, 404);
+    if (Math.round(paidAmount) !== Math.round(Number(tx.amount))) return json({ error: "Nominal notifikasi tidak cocok dengan tagihan." }, 400);
 
-    const paidValue = Number(body.amount?.value ?? body.paidAmount?.value ?? NaN);
-    if (status === "00") {
-      if (!Number.isFinite(paidValue) || Math.abs(paidValue - Number(tx.amount)) > 0.009) {
-        return json({ responseCode: "4005600", responseMessage: "Payment amount mismatch" }, 400);
-      }
-      const { error: completeError } = await admin.rpc("complete_doku_payment", {
-        p_transaction_id: tx.id,
-        p_paid_at: body.paidTime ?? body.transactionDate ?? new Date().toISOString(),
-      });
+    if (status === "SUCCESS") {
+      const { error: completeError } = await admin.rpc("complete_doku_payment", { p_transaction_id: tx.id, p_paid_at: body?.transaction?.date ?? new Date().toISOString() });
       if (completeError) {
         console.error("doku-webhook completion:", completeError.message);
-        return json({ responseCode: "5005600", responseMessage: "Payment update failed; please retry" }, 500);
+        return json({ error: "Pembaruan pembayaran gagal; DOKU dapat mengirim ulang notifikasi." }, 500);
       }
-    } else if (status === "03" || status === "06") {
-      await admin.from("doku_payment_transactions").update({ status: "failed", failure_reason: String(body.transactionStatusDesc ?? "DOKU payment failed"), updated_at: new Date().toISOString() }).eq("id", tx.id).eq("status", "pending");
+    } else if (["FAILED", "EXPIRED", "CANCELLED"].includes(status)) {
+      await admin.from("doku_payment_transactions").update({ status: status.toLowerCase(), failure_reason: "Status dari DOKU: " + status, updated_at: new Date().toISOString() }).eq("id", tx.id).eq("status", "pending");
     }
-
-    const eventKey = externalId + ":" + orderId + ":" + status;
     await admin.from("doku_webhook_events").upsert({
-      event_key: eventKey,
-      merchant_order_id: orderId,
-      doku_transaction_id: String(body.originalReferenceNo ?? ""),
+      event_key: requestId + ":" + invoice + ":" + status,
+      merchant_order_id: invoice,
+      doku_transaction_id: String(body?.transaction?.original_request_id ?? ""),
       event_status: status,
       processed_at: new Date().toISOString(),
     }, { onConflict: "event_key", ignoreDuplicates: true });
-
-    return json({ responseCode: "2005600", responseMessage: "Request has been processed successfully" });
+    return json({ message: "Payment notification processed" });
   } catch (error) {
     console.error("doku-webhook:", error instanceof Error ? error.message : "unknown");
-    return json({ responseCode: "5005600", responseMessage: "Internal processing error" }, 500);
+    return json({ error: error instanceof Error ? error.message : "Internal processing error" }, 500);
   }
 });
