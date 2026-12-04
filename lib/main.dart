@@ -724,6 +724,21 @@ class _CustomerHistoryState extends State<CustomerHistory> {
   }
   Future<void> payDownPayment(Map<String,dynamic> row) async {
     try {
+      final contract=await supabase.from('credit_contracts').select('*, installments(*)').eq('application_id',row['id']).maybeSingle();
+      if(contract==null){
+        if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Kontrak cicilan belum tersedia. Hubungi Admin KreditKu.')));
+        return;
+      }
+      if(contract['contract_status']!='signed'&&contract['contract_status']!='legacy'){
+        if(!mounted)return;
+        await Navigator.push(context,MaterialPageRoute(builder:(_)=>CustomerContractApprovalPage(contract:Map<String,dynamic>.from(contract))));
+        if(!mounted)return;
+        final refreshed=await supabase.from('credit_contracts').select('contract_status').eq('id',contract['id']).maybeSingle();
+        if(refreshed?['contract_status']!='signed'){
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Silakan setujui kontrak cicilan terlebih dahulu sebelum membayar uang muka.')));
+          return;
+        }
+      }
       final methods=List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select().eq('is_active',true).order('created_at'));
       if(!mounted)return;
       if(methods.isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Metode pembayaran belum tersedia. Hubungi Admin.')));return;}
