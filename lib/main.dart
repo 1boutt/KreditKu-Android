@@ -1984,7 +1984,7 @@ class KreditKuLogo extends StatelessWidget {
   const KreditKuLogo({super.key,this.size=64,this.showText=true});
   @override
   Widget build(BuildContext context)=>Column(mainAxisSize:MainAxisSize.min,children:[
-    Container(width:size,height:size,decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(size*0.24),boxShadow:[BoxShadow(color:const Color(0xFF145DA0).withOpacity(0.13),blurRadius:size*0.14,offset:Offset(0,size*0.05))]),padding:EdgeInsets.all(size*0.13),child:CustomPaint(painter:KreditKuMarkPainter()),
+    Container(width:size,height:size,decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(size*0.24),boxShadow:[BoxShadow(color:const Color(0xFF145DA0).withOpacity(0.13),blurRadius:size*0.14,offset:Offset(0,size*0.05))]),padding:EdgeInsets.all(size*0.13),child:CustomPaint(painter:KreditKuMarkPainter())),
     if(showText) Padding(padding:const EdgeInsets.only(top:6),child:Text('kreditku',style:TextStyle(fontSize:size*0.23,fontWeight:FontWeight.w800,color:const Color(0xFF073D79),letterSpacing:0.1))),
   ]);
 }
