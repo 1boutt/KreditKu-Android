@@ -1808,8 +1808,14 @@ class _AdminPageState extends State<AdminPage> {
   }
   Widget field(TextEditingController c,String label)=>Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:c,keyboardType: (label=='Merek' || label=='Model') ? TextInputType.text : const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
   Widget _adminDashboard()=>ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('Dashboard Admin',style:TextStyle(fontSize:23,fontWeight:FontWeight.bold,color:Color(0xFF12345A))),
-    const Text('Ringkasan pembayaran dan pengelolaan KreditKu.',style:TextStyle(color:Colors.black54)),
+    Card(clipBehavior:Clip.antiAlias,child:Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:16,vertical:14),decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF8FF),Color(0xFFFFFFFF)],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Row(children:[
+      const KreditKuLogo(size:66),const SizedBox(width:14),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text('Kreditku Indo Digital',maxLines:2,overflow:TextOverflow.visible,style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,color:Color(0xFF073D79),height:1.15)),
+        SizedBox(height:5),Text('Dashboard Admin',style:TextStyle(fontSize:13,fontWeight:FontWeight.w700,color:Color(0xFF1685B9))),
+        Text('Ringkasan pembayaran dan pengelolaan',style:TextStyle(fontSize:11,color:Colors.black54)),
+      ])),
+    ]))),
+
     const SizedBox(height:12),
     FutureBuilder<Map<String,num>>(future:revenue,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Card(child:Padding(padding:EdgeInsets.all(18),child:Center(child:CircularProgressIndicator())));
@@ -1836,7 +1842,7 @@ class _AdminPageState extends State<AdminPage> {
   Widget _adminMenu(IconData icon,String title,String detail,int target)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>setState(()=>tab=target),child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF4FF),Colors.white])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:30,color:const Color(0xFF145DA0)),const SizedBox(height:8),Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),Text(detail,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(tab==8?'KreditKu - Beranda Admin':tab==2?'KreditKu - Metode Pembayaran':tab==3?'KreditKu - Transaksi Pembayaran':tab==9?'KreditKu - Kode Marketing':showArchivedApplications?'KreditKu - Arsip':'KreditKu - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
+    appBar:AppBar(title:Text(tab==8?'Kreditku Indo Digital':tab==2?'Kreditku Indo Digital - Metode Pembayaran':tab==3?'Kreditku Indo Digital - Transaksi Pembayaran':tab==9?'Kreditku Indo Digital - Kode Marketing':showArchivedApplications?'Kreditku Indo Digital - Arsip':'Kreditku Indo Digital - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
     body:brandedBackground(tab==8 ? _adminDashboard() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off,size:42),const Text('Data pengajuan belum dapat dimuat.'),Text(snap.error.toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:11,color:Colors.red)),TextButton.icon(onPressed:refresh,icon:const Icon(Icons.refresh),label:const Text('Muat ulang'))])));
@@ -1978,12 +1984,26 @@ class KreditKuLogo extends StatelessWidget {
   const KreditKuLogo({super.key,this.size=64,this.showText=true});
   @override
   Widget build(BuildContext context)=>Column(mainAxisSize:MainAxisSize.min,children:[
-    Container(width:size,height:size,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF0B4FA8),Color(0xFF2386D8)],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(size*0.24),boxShadow:[BoxShadow(color:const Color(0xFF145DA0).withOpacity(0.18),blurRadius:size*0.16,offset:Offset(0,size*0.06))]),child:Stack(alignment:Alignment.center,children:[
-      Icon(Icons.phone_android,color:Colors.white,size:size*0.66),
-      Positioned(right:size*0.13,bottom:size*0.13,child:Container(width:size*0.27,height:size*0.27,decoration:const BoxDecoration(color:Color(0xFFFFC247),shape:BoxShape.circle),child:Icon(Icons.check,color:Color(0xFF0B4FA8),size:size*0.18))),
-    ])),
-    if(showText) Padding(padding:const EdgeInsets.only(top:6),child:Text('KreditKu',style:TextStyle(fontSize:size*0.23,fontWeight:FontWeight.w800,color:const Color(0xFF145DA0),letterSpacing:0.3))),
+    Container(width:size,height:size,decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(size*0.24),boxShadow:[BoxShadow(color:const Color(0xFF145DA0).withOpacity(0.13),blurRadius:size*0.14,offset:Offset(0,size*0.05))]),padding:EdgeInsets.all(size*0.13),child:CustomPaint(painter:KreditKuMarkPainter()),
+    if(showText) Padding(padding:const EdgeInsets.only(top:6),child:Text('kreditku',style:TextStyle(fontSize:size*0.23,fontWeight:FontWeight.w800,color:const Color(0xFF073D79),letterSpacing:0.1))),
   ]);
+}
+
+class KreditKuMarkPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas,Size size) {
+    final sx=size.width/100, sy=size.height/100;
+    canvas.save(); canvas.scale(sx,sy);
+    final cyan=Paint()..color=const Color(0xFF08B7E8);
+    final blue=Paint()..color=const Color(0xFF0796D2);
+    final navy=Paint()..color=const Color(0xFF07518F);
+    final top=Path()..moveTo(8,42)..lineTo(47,3)..lineTo(94,3)..lineTo(27,70)..close();
+    final mid=Path()..moveTo(43,57)..lineTo(65,35)..lineTo(94,35)..lineTo(57,72)..close();
+    final lower=Path()..moveTo(43,57)..lineTo(57,72)..lineTo(94,98)..lineTo(62,98)..lineTo(29,68)..close();
+    canvas.drawPath(top,cyan); canvas.drawPath(mid,blue); canvas.drawPath(lower,navy);
+    canvas.restore();
+  }
+  @override bool shouldRepaint(covariant KreditKuMarkPainter oldDelegate)=>false;
 }
 
 class PromoBanner extends StatefulWidget {
