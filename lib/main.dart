@@ -437,7 +437,7 @@ class _CustomerPageState extends State<CustomerPage> {
   });
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('KreditKu'),actions:[if(tab!=0)IconButton(tooltip:'Beranda',onPressed:()=>setState(()=>tab=0),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Notifikasi',onPressed:()=>setState(()=>tab=5),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
-    body:brandedBackground(tab==0?_home():tab==1?_statusPage():tab==2?_productsPage():tab==3?const CustomerHistory():tab==4?const CustomerProfile():const CustomerNotificationsPage()),
+    body:brandedBackground(tab==0?_home():tab==1?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==2?_productsPage():tab==3?const CustomerHistory():tab==4?const CustomerProfile():const CustomerNotificationsPage()),
     floatingActionButton:tab==0?FloatingActionButton.extended(
       onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),
       icon:const Icon(Icons.chat_bubble_outline),label:const Text('Chat Admin'),
@@ -1333,6 +1333,8 @@ class _AdminPageState extends State<AdminPage> {
   late Future<List<Map<String,dynamic>>> paymentMethods;
   late Future<List<Map<String,dynamic>>> downPayments;
   late Future<List<Map<String,dynamic>>> verifications;
+  late Future<Map<String,num>> revenue;
+  RealtimeChannel? paymentChannel;
   int tab = 8;
   bool showArchivedApplications=false;
   String selectedAdminBrand='SEMUA';
@@ -1342,13 +1344,16 @@ class _AdminPageState extends State<AdminPage> {
   @override
   void initState() {
     super.initState();
-    applications = loadApplications(); products = loadProducts(); paymentMethods = loadPaymentMethods(); downPayments=loadDownPayments(); verifications=loadVerifications();
+    applications = loadApplications(); products = loadProducts(); paymentMethods = loadPaymentMethods(); downPayments=loadDownPayments(); verifications=loadVerifications(); revenue=loadRevenue();
     applicationChannel = supabase.channel('admin-applications-live')
       .onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'credit_applications',
         callback: (_) { if (mounted) setState(() => applications = loadApplications()); })
       .subscribe();
     downPaymentChannel = supabase.channel('admin-down-payment-live')
-      .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'down_payment_submissions',callback:(_){if(mounted)setState(()=>downPayments=loadDownPayments());})
+      .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'down_payment_submissions',callback:(_){if(mounted)setState(()=>{downPayments=loadDownPayments();revenue=loadRevenue();});})
+      .subscribe();
+    paymentChannel = supabase.channel('admin-installment-payments-live')
+      .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'payments',callback:(_){if(mounted)setState(()=>revenue=loadRevenue());})
       .subscribe();
   }
   @override
@@ -1357,6 +1362,8 @@ class _AdminPageState extends State<AdminPage> {
     if (c != null) supabase.removeChannel(c);
     final d = downPaymentChannel;
     if (d != null) supabase.removeChannel(d);
+    final p = paymentChannel;
+    if (p != null) supabase.removeChannel(p);
     super.dispose();
   }
   Future<List<Map<String,dynamic>>> loadApplications() async {
@@ -1375,7 +1382,22 @@ class _AdminPageState extends State<AdminPage> {
   Future<List<Map<String,dynamic>>> loadPaymentMethods() async => List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select().order('created_at', ascending: false));
   Future<List<Map<String,dynamic>>> loadVerifications() async { final rows=List<Map<String,dynamic>>.from(await supabase.from('customer_verifications').select('*').order('created_at',ascending:false)); if(rows.isEmpty)return rows; final ids=rows.map((r)=>r['customer_id'].toString()).toList(); final ps=List<Map<String,dynamic>>.from(await supabase.from('profiles').select('id,full_name,phone').inFilter('id',ids)); final map={for(final p in ps)p['id'].toString():p}; for(final r in rows){r['profile']=map[r['customer_id'].toString()];} return rows; }
   Future<List<Map<String,dynamic>>> loadDownPayments() async => List<Map<String,dynamic>>.from(await supabase.from('down_payment_submissions').select('*, credit_applications(id, product_id, proposed_down_payment, products(brand,model))').order('created_at',ascending:false));
-  Future<void> refresh() async { setState(() { applications = loadApplications(); products = loadProducts(); paymentMethods = loadPaymentMethods(); downPayments=loadDownPayments(); verifications=loadVerifications(); }); }
+  Future<Map<String,num>> loadRevenue() async {
+    final results=await Future.wait([
+      supabase.from('down_payment_submissions').select('application_id,credit_applications(proposed_down_payment)').eq('status','verified'),
+      supabase.from('payments').select('amount').eq('status','verified'),
+    ]);
+    num downPaymentTotal=0, installmentTotal=0;
+    for(final row in List<Map<String,dynamic>>.from(results[0] as List)){
+      final app=row['credit_applications'] as Map<String,dynamic>?;
+      downPaymentTotal+=(app?['proposed_down_payment'] as num?)??0;
+    }
+    for(final row in List<Map<String,dynamic>>.from(results[1] as List)){
+      installmentTotal+=(row['amount'] as num?)??0;
+    }
+    return {'down_payment':downPaymentTotal,'installments':installmentTotal,'total':downPaymentTotal+installmentTotal};
+  }
+  Future<void> refresh() async { setState(() { applications = loadApplications(); products = loadProducts(); paymentMethods = loadPaymentMethods(); downPayments=loadDownPayments(); verifications=loadVerifications(); revenue=loadRevenue(); }); }
   Future<void> reviewVerification(Map<String,dynamic> row,String status) async {
     final note=TextEditingController();
     if(status=='rejected'){
@@ -1723,16 +1745,30 @@ class _AdminPageState extends State<AdminPage> {
   Widget field(TextEditingController c,String label)=>Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:c,keyboardType: (label=='Merek' || label=='Model') ? TextInputType.text : const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
   Widget _adminDashboard()=>ListView(padding:const EdgeInsets.all(16),children:[
     const Text('Dashboard Admin',style:TextStyle(fontSize:23,fontWeight:FontWeight.bold,color:Color(0xFF12345A))),
-    const Text('Kelola layanan KreditKu dari satu tempat.',style:TextStyle(color:Colors.black54)),
-    const SizedBox(height:14),
-    GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:1.25,children:[
-      _adminMenu(Icons.assignment_outlined,'Pengajuan','Periksa pesanan',0),
+    const Text('Ringkasan pembayaran dan pengelolaan KreditKu.',style:TextStyle(color:Colors.black54)),
+    const SizedBox(height:12),
+    FutureBuilder<Map<String,num>>(future:revenue,builder:(context,snap){
+      if(snap.connectionState!=ConnectionState.done)return const Card(child:Padding(padding:EdgeInsets.all(18),child:Center(child:CircularProgressIndicator())));
+      if(snap.hasError)return Card(child:ListTile(leading:const Icon(Icons.cloud_off,color:Colors.red),title:const Text('Saldo pembayaran belum dapat dimuat'),subtitle:const Text('Tarik layar ke bawah atau tekan muat ulang.')));
+      final data=snap.data??{};
+      return Card(clipBehavior:Clip.antiAlias,child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF0B4FA8),Color(0xFF2386D8)],begin:Alignment.topLeft,end:Alignment.bottomRight)),padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        const Row(children:[Icon(Icons.account_balance_wallet,color:Colors.white),SizedBox(width:8),Text('Total pembayaran terverifikasi',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w600))]),
+        const SizedBox(height:8),Text(money(data['total']),style:const TextStyle(color:Colors.white,fontSize:25,fontWeight:FontWeight.w900)),
+        const Divider(color:Colors.white54,height:20),
+        Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Uang muka',style:TextStyle(color:Colors.white70,fontSize:12)),Text(money(data['down_payment']),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold))])),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Cicilan',style:TextStyle(color:Colors.white70,fontSize:12)),Text(money(data['installments']),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold))]))]),
+        const SizedBox(height:6),const Text('Hanya pembayaran yang sudah diverifikasi Admin.',style:TextStyle(color:Colors.white70,fontSize:11)),
+      ])));
+    }),
+    const SizedBox(height:12),
+    const Text('Menu pengelolaan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold,color:Color(0xFF12345A))),
+    const SizedBox(height:8),
+    GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:1.35,children:[
       _adminMenu(Icons.account_balance_outlined,'Metode Pembayaran','Atur rekening dan QRIS',7),
       _adminMenu(Icons.payments_outlined,'Konfirmasi Uang Muka','Verifikasi pembayaran',3),
-      _adminMenu(Icons.verified_user_outlined,'Verifikasi','Data pelanggan',6),
-      _adminMenu(Icons.chat_bubble_outline,'Live Chat','Pesan pelanggan',4),
+      _adminMenu(Icons.verified_user_outlined,'Verifikasi Pelanggan','Periksa data pelanggan',6),
+      _adminMenu(Icons.support_agent_outlined,'Akun CS','Kelola akun Customer Service',5),
     ]),
-    const SizedBox(height:8),Card(child:ListTile(leading:const Icon(Icons.refresh),title:const Text('Muat ulang data'),onTap:refresh)),
+    const SizedBox(height:8),Card(child:ListTile(leading:const Icon(Icons.refresh),title:const Text('Muat ulang data'),subtitle:const Text('Perbarui saldo dan informasi dashboard'),onTap:refresh)),
   ]);
   Widget _adminMenu(IconData icon,String title,String detail,int target)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>setState(()=>tab=target),child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF4FF),Colors.white])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:30,color:const Color(0xFF145DA0)),const SizedBox(height:8),Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),Text(detail,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
   @override
@@ -1844,14 +1880,16 @@ class _AdminPageState extends State<AdminPage> {
       ]);
     })),
     bottomNavigationBar:NavigationBar(
-      selectedIndex: const [8,1,7,5,2].contains(tab) ? [8,1,7,5,2].indexOf(tab) : 0,
-      onDestinationSelected:(index)=>setState(()=>tab=[8,1,7,5,2][index]),
+      height:68,
+      labelBehavior:NavigationDestinationLabelBehavior.alwaysShow,
+      selectedIndex: const [8,0,1,2,4].contains(tab) ? [8,0,1,2,4].indexOf(tab) : 0,
+      onDestinationSelected:(index)=>setState(()=>tab=[8,0,1,2,4][index]),
       destinations:const [
-        NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:'Beranda'),
-        NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android),label:'Produk'),
-        NavigationDestination(icon:Icon(Icons.account_balance_outlined),selectedIcon:Icon(Icons.account_balance),label:'Metode Bayar'),
-        NavigationDestination(icon:Icon(Icons.manage_accounts_outlined),selectedIcon:Icon(Icons.manage_accounts),label:'Akun CS'),
-        NavigationDestination(icon:Icon(Icons.receipt_long_outlined),selectedIcon:Icon(Icons.receipt_long),label:'Pembayaran'),
+        NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home_rounded),label:'Beranda'),
+        NavigationDestination(icon:Icon(Icons.assignment_outlined),selectedIcon:Icon(Icons.assignment_rounded),label:'Pengajuan'),
+        NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android_rounded),label:'Produk'),
+        NavigationDestination(icon:Icon(Icons.receipt_long_outlined),selectedIcon:Icon(Icons.receipt_long_rounded),label:'Transaksi'),
+        NavigationDestination(icon:Icon(Icons.chat_bubble_outline),selectedIcon:Icon(Icons.chat_bubble_rounded),label:'Live Chat'),
       ],
     ),
   );
