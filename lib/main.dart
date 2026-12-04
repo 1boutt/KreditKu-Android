@@ -11,6 +11,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 const supabaseUrl = 'https://ghrutmazeuygkfmzjwtf.supabase.co';
 const supabaseAnonKey = 'sb_publishable_UDVIAsB2DsrYDwWuyvXXwg_W7pnm_sb';
@@ -782,7 +783,13 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         content:SizedBox(width:380,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('Nominal uang muka: ${money(row['proposed_down_payment'])}',style:const TextStyle(fontWeight:FontWeight.bold)),
           const SizedBox(height:8),
-          const Text('Pilih metode pembayaran. Jika tersedia, aplikasi akan membuka tautan pembayaran Admin secara langsung:'),
+          FilledButton.icon(
+            onPressed:()=>Navigator.pop(ctx, {'_doku_qris':true}),
+            icon:const Icon(Icons.qr_code_2),
+            label:const Text('Bayar Otomatis dengan DOKU QRIS'),
+          ),
+          const SizedBox(height:8),
+          const Text('Atau pilih metode pembayaran manual yang didaftarkan Admin:'),
           const SizedBox(height:6),
           ...methods.map((m)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
             if((m['logo_path']??'').toString().isNotEmpty)InkWell(onTap:()=>showPaymentImageDialog(context,m['logo_path'].toString(),'Foto Rekening / Metode Pembayaran'),child:Image.network(supabase.storage.from('product-images').getPublicUrl(m['logo_path'].toString()),height:70,fit:BoxFit.contain,alignment:Alignment.centerLeft)),
@@ -798,6 +805,10 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))],
       ));
       if(selected==null)return;
+      if(selected['_doku_qris']==true){
+        await _startDokuPayment(transactionType:'down_payment', applicationId:row['id'].toString());
+        return;
+      }
       final paymentUrl=(selected['payment_url']??'').toString().trim();
       if(paymentUrl.isNotEmpty){
         final uri=Uri.tryParse(paymentUrl);
@@ -833,6 +844,75 @@ class _CustomerHistoryState extends State<CustomerHistory> {
   }
 
 
+  Future<void> _startDokuPayment({required String transactionType,String? applicationId,String? installmentId,String? downPaymentSubmissionId}) async {
+    try {
+      final response=await supabase.functions.invoke('doku-create-payment',body:{
+        'transaction_type':transactionType,
+        'payment_channel':'QRIS',
+        if(applicationId!=null)'application_id':applicationId,
+        if(installmentId!=null)'installment_id':installmentId,
+        if(downPaymentSubmissionId!=null)'down_payment_submission_id':downPaymentSubmissionId,
+      });
+      final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
+      if(response.status>=400||payload['error']!=null){
+        throw Exception((payload['error']??'Pembayaran DOKU belum dapat dibuat.').toString());
+      }
+      final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
+      if(!mounted)return;
+      await showDialog<void>(context:context,builder:(dialogContext){
+        bool checking=false;
+        String message='Silakan scan QRIS menggunakan aplikasi pembayaran pilihan Anda.';
+        return StatefulBuilder(builder:(ctx,setDialogState)=>AlertDialog(
+          title:const Text('Pembayaran DOKU QRIS'),
+          content:SizedBox(width:320,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+            Text('Nominal: ${money(tx['amount'])}',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:17)),
+            const SizedBox(height:12),
+            Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(12)),child:QrImageView(data:tx['payment_code'].toString(),size:230,backgroundColor:Colors.white)),
+            const SizedBox(height:10),
+            const Text('Buka aplikasi mobile banking atau dompet digital, pilih Scan QRIS, lalu pindai kode di atas.',textAlign:TextAlign.center),
+            const SizedBox(height:8),
+            Text(message,textAlign:TextAlign.center,style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w600)),
+            if(tx['expires_at']!=null)Padding(padding:const EdgeInsets.only(top:8),child:Text('Berlaku sampai: ${DateFormat('dd-MM-yyyy HH:mm').format(DateTime.parse(tx['expires_at'].toString()).toLocal())}',style:const TextStyle(fontSize:12,color:Colors.black54))),
+          ]))),
+          actions:[
+            TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup')),
+            FilledButton.icon(
+              onPressed:checking?null:()async{
+                setDialogState(()=>checking=true);
+                try{
+                  final check=await supabase.functions.invoke('doku-payment-status',body:{'transaction_id':tx['id']});
+                  final data=check.data is Map?Map<String,dynamic>.from(check.data as Map):<String,dynamic>{};
+                  if(check.status>=400||data['error']!=null)throw Exception((data['error']??'Status belum dapat diperiksa.').toString());
+                  if(data['status']=='paid'){
+                    setDialogState(()=>message='Pembayaran berhasil diterima!');
+                    await Future.delayed(const Duration(milliseconds:500));
+                    if(ctx.mounted)Navigator.pop(ctx);
+                    if(mounted){
+                      setState(()=>apps=applications());
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pembayaran DOKU berhasil. Status pembayaran telah diperbarui otomatis.')));
+                    }
+                  }else if(data['status']=='expired'){
+                    setDialogState(()=>message='QRIS sudah kedaluwarsa. Silakan buat transaksi baru.');
+                  }else{
+                    setDialogState(()=>message='Belum terdeteksi pembayaran. Jika sudah membayar, tunggu sebentar lalu periksa kembali.');
+                  }
+                }catch(e){
+                  setDialogState(()=>message=e.toString().replaceFirst('Exception: ',''));
+                }finally{
+                  if(ctx.mounted)setDialogState(()=>checking=false);
+                }
+              },
+              icon:checking?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.refresh),
+              label:Text(checking?'Memeriksa...':'Saya Sudah Membayar • Periksa Status'),
+            ),
+          ],
+        ));
+      });
+    }catch(e){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+    }
+  }
+
   Future<void> _showInstallmentPaymentMethods(Map<String,dynamic> contract,Map<String,dynamic> installment) async {
     try {
       final methods=List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select().eq('is_active',true).order('created_at'));
@@ -843,7 +923,13 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         content:SizedBox(width:380,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('Tagihan: ${money(((installment['amount_due'] as num)-((installment['amount_paid'] as num?)??0)))}',style:const TextStyle(fontWeight:FontWeight.bold)),
           const SizedBox(height:8),
-          const Text('Silakan gunakan salah satu metode pembayaran yang didaftarkan Admin KreditKu. Setelah membayar, kirim bukti pembayaran kepada Admin untuk verifikasi.'),
+          FilledButton.icon(
+            onPressed:(){Navigator.pop(ctx);_startDokuPayment(transactionType:'installment',installmentId:installment['id'].toString());},
+            icon:const Icon(Icons.qr_code_2),
+            label:const Text('Bayar Otomatis dengan DOKU QRIS'),
+          ),
+          const SizedBox(height:8),
+          const Text('Atau gunakan metode pembayaran manual yang didaftarkan Admin KreditKu.'),
           const SizedBox(height:8),
           ...methods.map((m)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             if((m['logo_path']??'').toString().isNotEmpty)InkWell(onTap:()=>showPaymentImageDialog(context,m['logo_path'].toString(),'Foto Rekening / Metode Pembayaran'),child:Image.network(supabase.storage.from('product-images').getPublicUrl(m['logo_path'].toString()),height:70,fit:BoxFit.contain,alignment:Alignment.centerLeft)),
@@ -911,6 +997,11 @@ class _CustomerHistoryState extends State<CustomerHistory> {
               if(submission!=null) ...[
                 const SizedBox(height:8),
                 Text(submission['status']=='verified'?'Pembayaran uang muka anda telah di verifikasi dan telah kami terima. Kami akan memproses dan mengirimkan pesanan anda segera.':submission['status']=='rejected'?'Pembayaran uang muka perlu diperiksa kembali':'Konfirmasi pembayaran uang muka terkirim • Menunggu verifikasi Admin',style:const TextStyle(fontWeight:FontWeight.w600)),
+                if(submission['payment_method']=='DOKU QRIS'&&submission['status']=='pending_review')
+                  Align(alignment:Alignment.centerLeft,child:TextButton.icon(
+                    onPressed:()=>_startDokuPayment(transactionType:'down_payment',downPaymentSubmissionId:submission['id'].toString()),
+                    icon:const Icon(Icons.qr_code_2),label:const Text('Lihat QRIS / Periksa Pembayaran'),
+                  )),
               ],
             ] else Text(statusLabel(r['status'],r['cancellation_source']))          ]))),
           );
