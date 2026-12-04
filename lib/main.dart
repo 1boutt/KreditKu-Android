@@ -198,7 +198,7 @@ class _LoginPageState extends State<LoginPage> {
       const Text('Wujudkan Smartphone impian anda bersama kami.', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF145DA0),fontSize:15)),
       const SizedBox(height: 16),
       ClipRRect(borderRadius:BorderRadius.circular(18),child:SizedBox(height:116,width:double.infinity,child:Stack(fit:StackFit.expand,children:[
-        Image.network('https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?auto=format&fit=crop&w=1200&q=85',fit:BoxFit.cover,errorBuilder:(c,e,s)=>Container(color:const Color(0xFF145DA0))),
+        Image.network('https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?auto=format&fit=crop&w=1200&q=85',fit:BoxFit.cover,loadingBuilder:(context,child,progress)=>progress==null?child:Container(color:const Color(0xFF145DA0),child:const Center(child:CircularProgressIndicator(color:Colors.white,strokeWidth:2))),errorBuilder:(c,e,s)=>Container(color:const Color(0xFF145DA0))),
         Container(decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.centerLeft,end:Alignment.centerRight,colors:[Color(0xDD082D69),Color(0x332B72C7)]))),
         const Padding(padding:EdgeInsets.all(14),child:Align(alignment:Alignment.centerLeft,child:Text('Upgrade smartphone\nimpian Anda bersama KreditKu',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:17,height:1.2)))),
       ]))),
@@ -1882,7 +1882,7 @@ class _PromoBannerState extends State<PromoBanner> {
       margin:const EdgeInsets.symmetric(horizontal:2,vertical:2),
       decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF073B83),Color(0xFF1478C9),Color(0xFF0C4B9A)],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(20),boxShadow:[BoxShadow(color:const Color(0xFF145DA0).withOpacity(.18),blurRadius:14,offset:const Offset(0,6))]),
       child:ClipRRect(borderRadius:BorderRadius.circular(20),child:Stack(children:[
-        Positioned.fill(child:Image.network(imageUrl,fit:BoxFit.cover,errorBuilder:(c,e,s)=>Container(color:const Color(0xFF0B4FA8)))),
+        Positioned.fill(child:Image.network(imageUrl,fit:BoxFit.cover,loadingBuilder:(context,child,progress)=>progress==null?child:Container(color:const Color(0xFF0B4FA8),child:const Center(child:CircularProgressIndicator(color:Colors.white,strokeWidth:2))),errorBuilder:(c,e,s)=>Container(color:const Color(0xFF0B4FA8)))),
         Positioned.fill(child:Container(color:Colors.black.withOpacity(.56))),
         Positioned(right:-22,top:-28,child:Icon(icon,size:180,color:Colors.white.withOpacity(.10))),
         Positioned(right:10,bottom:-22,child:Icon(Icons.verified_user,size:110,color:const Color(0xFFFFC247).withOpacity(.15))),
