@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:gal/gal.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -120,6 +121,29 @@ class _AuthGateState extends State<AuthGate> {
   );
 }
 
+Future<void> showPaymentImageDialog(BuildContext context, String path, String title) async {
+  final url = supabase.storage.from('product-images').getPublicUrl(path);
+  await showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+    title: Text(title),
+    content: SizedBox(width: double.maxFinite, height: MediaQuery.of(dialogContext).size.height * 0.58,
+      child: InteractiveViewer(minScale: 0.7, maxScale: 5, child: Center(child: Image.network(url, fit: BoxFit.contain,
+        errorBuilder: (context, error, stack) => const Text('Gambar tidak dapat ditampilkan.'),
+        loadingBuilder: (context, child, progress) => progress == null ? child : const Center(child: CircularProgressIndicator()))))),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Tutup')),
+      FilledButton.icon(onPressed: () async {
+        try {
+          final bytes = await supabase.storage.from('product-images').download(path);
+          await Gal.putImageBytes(bytes, name: 'KreditKu_image');
+          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gambar berhasil disimpan ke galeri.')));
+        } catch (_) {
+          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gambar belum dapat diunduh. Periksa koneksi dan izin galeri.')));
+        }
+      }, icon: const Icon(Icons.download), label: const Text('Unduh gambar')),
+    ],
+  ));
+}
+
 class LoginPage extends StatefulWidget {
   final String? successMessage;
   const LoginPage({super.key, this.successMessage});
@@ -158,13 +182,23 @@ class _LoginPageState extends State<LoginPage> {
       setState(() => error = 'Isi nama lengkap dan gunakan kata sandi minimal 6 karakter.');
       return;
     }
+    final referral = referralCode.text.trim().toUpperCase();
+    if (referral.isEmpty) {
+      setState(() => error = 'Kode marketing/referral wajib diisi untuk melanjutkan pendaftaran.');
+      return;
+    }
     setState(() { busy = true; error = null; });
     try {
+      final validReferral = await supabase.rpc('validate_marketing_referral_code', params: {'p_code': referral});
+      if (validReferral != true) {
+        if (mounted) setState(() { busy = false; error = 'Kode marketing tidak valid atau sudah tidak aktif. Periksa kembali kode dari marketing Anda.'; });
+        return;
+      }
       final response = await supabase.auth.signUp(
         email: email.text.trim(),
         password: password.text,
         emailRedirectTo: emailVerificationRedirect,
-        data: {'full_name': fullName.text.trim(), 'phone': phone.text.trim(), 'referral_code': referralCode.text.trim().toUpperCase()},
+        data: {'full_name': fullName.text.trim(), 'phone': phone.text.trim(), 'referral_code': referral},
       );
       if (mounted && response.session == null) {
         setState(() { registering = false; error = null; });
@@ -208,7 +242,7 @@ class _LoginPageState extends State<LoginPage> {
         const SizedBox(height: 12),
         TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Nomor HP', border: OutlineInputBorder())),
         const SizedBox(height: 12),
-        TextField(controller: referralCode, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Kode referral (opsional)', hintText: 'Masukkan kode referral jika ada', border: OutlineInputBorder())),
+        TextField(controller: referralCode, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Kode marketing / referral *', hintText: 'Masukkan kode dari marketing', helperText: 'Wajib diisi agar pendaftaran dapat dilanjutkan', border: OutlineInputBorder())),
         const SizedBox(height: 12),
       ],
       TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder())),
@@ -750,10 +784,10 @@ class _CustomerHistoryState extends State<CustomerHistory> {
           const Text('Pilih metode pembayaran. Jika tersedia, aplikasi akan membuka tautan pembayaran Admin secara langsung:'),
           const SizedBox(height:6),
           ...methods.map((m)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-            if((m['logo_path']??'').toString().isNotEmpty)Image.network(supabase.storage.from('product-images').getPublicUrl(m['logo_path'].toString()),height:42,fit:BoxFit.contain,alignment:Alignment.centerLeft),
+            if((m['logo_path']??'').toString().isNotEmpty)InkWell(onTap:()=>showPaymentImageDialog(context,m['logo_path'].toString(),'Foto Rekening / Metode Pembayaran'),child:Image.network(supabase.storage.from('product-images').getPublicUrl(m['logo_path'].toString()),height:70,fit:BoxFit.contain,alignment:Alignment.centerLeft)),
             Text((m['name']??'').toString(),style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
             if((m['account_name']??'').toString().isNotEmpty)Text('Atas nama: ${m['account_name']}'),
-            if((m['qr_image_path']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:8),child:Image.network(supabase.storage.from('product-images').getPublicUrl(m['qr_image_path'].toString()),height:160,fit:BoxFit.contain)),
+            if((m['qr_image_path']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:8),child:InkWell(onTap:()=>showPaymentImageDialog(context,m['qr_image_path'].toString(),'Foto QRIS'),child:Image.network(supabase.storage.from('product-images').getPublicUrl(m['qr_image_path'].toString()),height:160,fit:BoxFit.contain))),
             if((m['account_number']??'').toString().isNotEmpty)SelectableText('Nomor/ID: ${m['account_number']}'),
             if((m['instructions']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(m['instructions'].toString())),
             const SizedBox(height:8),
@@ -811,11 +845,11 @@ class _CustomerHistoryState extends State<CustomerHistory> {
           const Text('Silakan gunakan salah satu metode pembayaran yang didaftarkan Admin KreditKu. Setelah membayar, kirim bukti pembayaran kepada Admin untuk verifikasi.'),
           const SizedBox(height:8),
           ...methods.map((m)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            if((m['logo_path']??'').toString().isNotEmpty)Image.network(supabase.storage.from('product-images').getPublicUrl(m['logo_path'].toString()),height:40,fit:BoxFit.contain,alignment:Alignment.centerLeft),
+            if((m['logo_path']??'').toString().isNotEmpty)InkWell(onTap:()=>showPaymentImageDialog(context,m['logo_path'].toString(),'Foto Rekening / Metode Pembayaran'),child:Image.network(supabase.storage.from('product-images').getPublicUrl(m['logo_path'].toString()),height:70,fit:BoxFit.contain,alignment:Alignment.centerLeft)),
             Text((m['name']??'').toString(),style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
             if((m['account_name']??'').toString().isNotEmpty)Text('Atas nama: ${m['account_name']}'),
             if((m['account_number']??'').toString().isNotEmpty)SelectableText('Nomor/ID: ${m['account_number']}'),
-            if((m['qr_image_path']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:8),child:Image.network(supabase.storage.from('product-images').getPublicUrl(m['qr_image_path'].toString()),height:150,fit:BoxFit.contain)),
+            if((m['qr_image_path']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:8),child:InkWell(onTap:()=>showPaymentImageDialog(context,m['qr_image_path'].toString(),'Foto QRIS'),child:Image.network(supabase.storage.from('product-images').getPublicUrl(m['qr_image_path'].toString()),height:150,fit:BoxFit.contain))),
             if((m['instructions']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(m['instructions'].toString())),
             if((m['payment_url']??'').toString().trim().isNotEmpty)TextButton.icon(onPressed:()async{final uri=Uri.tryParse(m['payment_url'].toString().trim());if(uri!=null&&(uri.scheme=='https'||uri.scheme=='http'))await launchUrl(uri,mode:LaunchMode.externalApplication);},icon:const Icon(Icons.open_in_new),label:const Text('Buka tautan pembayaran')),
           ])))),
