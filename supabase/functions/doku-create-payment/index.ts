@@ -49,6 +49,8 @@ async function signRequest(secret: string, method: string, path: string, token: 
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  let adminClient: any = null;
+  let createdSubmissionId: string | null = null;
   try {
     const auth = req.headers.get("Authorization") ?? "";
     const jwt = auth.replace(/^Bearer\s+/i, "");
@@ -58,9 +60,18 @@ Deno.serve(async (req: Request) => {
     const serviceKey = secretKeysRaw ? JSON.parse(secretKeysRaw).default : Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!serviceKey) return json({ error: "Konfigurasi database server belum tersedia." }, 503);
     const admin = createClient(required("SUPABASE_URL"), serviceKey, { auth: { persistSession: false } });
+    adminClient = admin;
     const { data: userData, error: userError } = await admin.auth.getUser(jwt);
     if (userError || !userData.user) return json({ error: "Sesi login tidak valid. Silakan login kembali." }, 401);
     const userId = userData.user.id;
+    // Fail before creating any DP submission if merchant credentials are not configured.
+    required("DOKU_CLIENT_ID");
+    required("DOKU_CLIENT_SECRET");
+    required("DOKU_PRIVATE_KEY_PEM");
+    required("DOKU_MERCHANT_ID");
+    required("DOKU_TERMINAL_ID");
+    required("DOKU_POSTAL_CODE");
+    required("DOKU_FEE_TYPE");
 
     const input = await req.json();
     const transactionType = input.transaction_type;
@@ -101,6 +112,7 @@ Deno.serve(async (req: Request) => {
           const { data: created, error: createError } = await admin.from("down_payment_submissions").insert({ application_id: app.id, customer_id: userId, payment_method: "DOKU QRIS", status: "pending_review" }).select("id,application_id,customer_id,status,payment_method").single();
           if (createError || !created) return json({ error: "Pengajuan pembayaran DP tidak dapat dibuat." }, 400);
           targetId = String(created.id);
+          createdSubmissionId = targetId;
           target = created as Record<string, unknown>;
         }
       }
@@ -188,6 +200,9 @@ Deno.serve(async (req: Request) => {
     if (insertError || !transaction) throw new Error("QR berhasil dibuat tetapi pencatatan transaksi gagal. Hubungi Admin sebelum mencoba membayar ulang.");
     return json({ transaction, reused: false });
   } catch (error) {
+    if (adminClient && createdSubmissionId) {
+      try { await adminClient.from("down_payment_submissions").delete().eq("id", createdSubmissionId); } catch (_) {}
+    }
     console.error("doku-create-payment:", error instanceof Error ? error.message : "unknown");
     return json({ error: error instanceof Error ? error.message : "Pembayaran belum dapat dibuat." }, 400);
   }
