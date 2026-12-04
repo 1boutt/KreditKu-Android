@@ -774,7 +774,6 @@ class _CustomerHistoryState extends State<CustomerHistory> {
           return;
         }
       }
-      // Pembayaran otomatis diarahkan langsung ke halaman DOKU Checkout.
       await _startDokuPayment(transactionType:'down_payment',applicationId:row['id'].toString());
     } on PostgrestException catch(e) {
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pembayaran belum dapat dibuat: ${e.message}')));
@@ -806,10 +805,154 @@ class _CustomerHistoryState extends State<CustomerHistory> {
   }
 
   Future<void> _showInstallmentPaymentMethods(Map<String,dynamic> contract,Map<String,dynamic> installment) async {
-    // Tombol Bayar cicilan membuka DOKU Checkout secara langsung.
     await _startDokuPayment(transactionType:'installment',installmentId:installment['id'].toString());
   }
 
+  @override
+  Widget build(BuildContext context) => DefaultTabController(length: 2, child: Column(children: [
+    const TabBar(tabs: [Tab(text:'Pengajuan'), Tab(text:'Cicilan')]),
+    Expanded(child: TabBarView(children: [
+      FutureBuilder<List<Map<String,dynamic>>>(future: apps, builder:(context,snap) {
+        if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+        if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off,size:42),const Text('Data pengajuan belum dapat dimuat.'),Text(snap.error.toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:11,color:Colors.red)),TextButton.icon(onPressed:()=>setState(()=>apps=applications()),icon:const Icon(Icons.refresh),label:const Text('Muat ulang'))])));
+        final rows=snap.data??[];
+        if(rows.isEmpty)return const Center(child:Text('Belum ada pengajuan.'));
+        for (final r in rows) { previousStatuses[r['id'].toString()] = (r['status'] ?? '').toString(); }
+        return RefreshIndicator(onRefresh:() async { setState(() => apps=applications()); await apps; }, child:ListView(padding:const EdgeInsets.all(12),children:rows.map((r) {
+          final productName=(r['products']?['brand']??'').toString()+' '+(r['products']?['model']??'').toString();
+          final submissions=List<Map<String,dynamic>>.from(r['down_payment_submissions']??[]);
+          final submission=submissions.isEmpty?null:submissions.first;
+          final approved=r['status']=='approved';
+          return Card(child:InkWell(
+            borderRadius:BorderRadius.circular(12),
+            onTap:()=>showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+              title:Text(productName),
+              content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text('No. Pesanan: ${r['order_number'] ?? '-'}',style:const TextStyle(fontWeight:FontWeight.bold)),
+                Text('Status pengajuan: ${statusLabel(r['status'],r['cancellation_source'])}'),
+                Text('Uang muka: ${money(r['proposed_down_payment'])}'),
+                Text('Tenor: ${r['tenor_months']} bulan'),
+                Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'}'),
+                Text('Status pengiriman: ${r['shipping_status']??'Di proses'}'),
+                const Divider(),
+                const Text('Alamat pengiriman',style:TextStyle(fontWeight:FontWeight.bold)),
+                Text('${r['shipping_street']??'-'} No. ${r['shipping_house_number']??'-'}, RT/RW ${r['shipping_rt_rw']??'-'}'),
+                Text('Kel. ${r['shipping_kelurahan']??'-'}, Kec. ${r['shipping_kecamatan']??'-'}'),
+                Text('${r['shipping_city']??'-'} ${r['shipping_postal_code']??''}'),
+              ])),
+              actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))],
+            )),
+            child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(productName,style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
+            const SizedBox(height:4),Text('No. Pesanan: ${r['order_number'] ?? '-'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w700)),
+            const SizedBox(height:5),Text('Uang muka ${money(r['proposed_down_payment'])} • ${r['tenor_months']} bulan'),
+            Text('Status pengajuan: ${statusLabel(r['status'],r['cancellation_source'])}',style:const TextStyle(fontWeight:FontWeight.w600)),
+            Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'} • Pengiriman: ${r['shipping_status']??'Di proses'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w600)),
+            if(approved) ...[
+              const SizedBox(height:8),
+              const Text('Selamat pengajuan cicilan Anda telah disetujui. Silakan lakukan pembayaran uang muka agar produk segera dikirim.',style:TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w600)),
+              const SizedBox(height:10),
+              Wrap(spacing:8,runSpacing:8,children:[
+                OutlinedButton.icon(onPressed:submission==null?()=>cancelApplication(r):null,icon:const Icon(Icons.cancel_outlined),label:const Text('Batalkan Pengajuan')),
+                FilledButton.icon(onPressed:submission==null?()=>payDownPayment(r):null,icon:const Icon(Icons.payment),label:const Text('Bayar Sekarang')),
+              ]),
+              if(submission!=null) ...[
+                const SizedBox(height:8),
+                Text(submission['status']=='verified'?'Pembayaran uang muka anda telah di verifikasi dan telah kami terima. Kami akan memproses dan mengirimkan pesanan anda segera.':submission['status']=='rejected'?'Pembayaran uang muka perlu diperiksa kembali':'Konfirmasi pembayaran uang muka terkirim • Menunggu verifikasi Admin',style:const TextStyle(fontWeight:FontWeight.w600)),
+                if(submission['payment_method']=='DOKU Checkout'&&submission['status']=='pending_review')
+                  Align(alignment:Alignment.centerLeft,child:TextButton.icon(
+                    onPressed:()=>setState(()=>apps=applications()),
+                    icon:const Icon(Icons.refresh),label:const Text('Perbarui Status Pembayaran'),
+                  )),
+              ],
+            ] else Text(statusLabel(r['status'],r['cancellation_source']))          ]))),
+          );
+        }).toList()));
+      }),
+      FutureBuilder<Map<String,dynamic>>(future: _loadCicilanData(), builder:(context,snap) {
+        if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+        if(snap.hasError)return const Center(child:Text('Data cicilan dan pembayaran belum dapat dimuat. Tarik layar ke bawah untuk mencoba lagi.'));
+        final data=snap.data??{};
+        final contracts=List<Map<String,dynamic>>.from(data['contracts']??[]);
+        final activeContracts=List<Map<String,dynamic>>.from(data['active_contracts']??[]);
+        final downPayments=List<Map<String,dynamic>>.from(data['down_payments']??[]);
+        final paymentRows=List<Map<String,dynamic>>.from(data['payments']??[]);
+        final hasContent=contracts.isNotEmpty||downPayments.isNotEmpty||paymentRows.isNotEmpty;
+        if(!hasContent)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Belum ada kontrak atau riwayat pembayaran. Informasi akan tampil setelah pengajuan disetujui.',textAlign:TextAlign.center)));
+        return RefreshIndicator(onRefresh:() async {setState(()=>apps=applications());},child:ListView(padding:const EdgeInsets.all(12),children:[
+          if(contracts.isNotEmpty)...[
+            const Padding(padding:EdgeInsets.all(4),child:Text('Kontrak cicilan digital',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
+            ...contracts.map((contract){
+              final signed=contract['contract_status']=='signed'||contract['contract_status']=='legacy';
+              return Card(child:ListTile(
+                leading:Icon(signed?Icons.verified_user:Icons.draw,color:signed?Colors.green:const Color(0xFF145DA0)),
+                title:Text((contract['products']?['brand']??'').toString()+' '+(contract['products']?['model']??'').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
+                subtitle:Text(signed?'Kontrak telah disetujui pelanggan':'Menunggu persetujuan kontrak • '+money(contract['monthly_installment'])+' per bulan'),
+                trailing:const Icon(Icons.chevron_right),
+                onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CustomerContractApprovalPage(contract:contract))).then((_) {if(mounted)setState(()=>apps=applications());}),
+              ));
+            }),
+          ],
+          if(activeContracts.isNotEmpty)...[
+            const Padding(padding:EdgeInsets.fromLTRB(4,14,4,8),child:Text('Jadwal cicilan aktif',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
+            ...activeContracts.map((c) {
+              final installments=List<Map<String,dynamic>>.from(c['installments']??[])..sort((x,y)=>(x['installment_number'] as int).compareTo(y['installment_number'] as int));
+              return Card(child:ExpansionTile(title:Text((c['products']?['brand']??'').toString()+' '+(c['products']?['model']??'').toString()),subtitle:Text(money(c['monthly_installment'])+' per bulan'),children:[
+                ListTile(title:Text('Total: '+money(c['total_payable'])),subtitle:Text('Uang muka: '+money(c['down_payment'])+' • Tenor '+c['tenor_months'].toString()+' bulan')),
+                ...installments.map((i)=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[ListTile(dense:true,title:Text('Cicilan '+i['installment_number'].toString()+' • Jatuh tempo '+i['due_date'].toString()),subtitle:Text('Tagihan '+money(i['amount_due'])+' • Dibayar '+money(i['amount_paid']))),if(((i['amount_due'] as num?)??0)>((i['amount_paid'] as num?)??0))Padding(padding:const EdgeInsets.fromLTRB(16,0,16,10),child:Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:()=>_showInstallmentPaymentMethods(c,i),icon:const Icon(Icons.payment),label:const Text('Lihat Metode Bayar'))))])),
+              ]));
+            }),
+          ],
+          if(downPayments.isNotEmpty||paymentRows.isNotEmpty)...[
+            const Padding(padding:EdgeInsets.fromLTRB(4,16,4,8),child:Text('Riwayat pembayaran & kuitansi',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
+            ...downPayments.map((p){
+              Map<String,dynamic>? contract;
+              for(final item in contracts){if(item['application_id'].toString()==p['application_id'].toString()){contract=item;break;}}
+              final verified=p['status']=='verified';
+              final created=DateTime.parse(p['created_at'].toString()).toLocal();
+              final receiptNo='DP-'+p['application_id'].toString().substring(0,8).toUpperCase();
+              return Card(child:ListTile(
+                leading:Icon(Icons.receipt_long,color:verified?Colors.green:Colors.orange),
+                title:const Text('Pembayaran uang muka'),
+                subtitle:Text((p['payment_method']??'-').toString()+' • '+DateFormat('dd/MM/yyyy HH:mm').format(created)+' • '+(verified?'Terverifikasi':'Menunggu verifikasi')),
+                trailing:verified?IconButton(tooltip:'Lihat kuitansi',icon:const Icon(Icons.visibility_outlined),onPressed:()=>showDigitalReceipt(title:'Pembayaran uang muka',receiptNo:receiptNo,amount:money(contract?['down_payment']),method:(p['payment_method']??'-').toString(),date:DateFormat('dd/MM/yyyy HH:mm').format(created),status:'Terverifikasi')):const Icon(Icons.hourglass_top),
+              ));
+            }),
+            ...paymentRows.map((p){
+              final verified=p['status']=='verified';
+              final date=DateTime.parse(p['created_at'].toString()).toLocal();
+              return Card(child:ListTile(
+                leading:Icon(Icons.receipt_long,color:verified?Colors.green:Colors.orange),
+                title:Text('Pembayaran cicilan • '+money(p['amount'])),
+                subtitle:Text((p['method']??'-').toString()+' • '+DateFormat('dd/MM/yyyy HH:mm').format(date)+' • '+(verified?'Terverifikasi':p['status']=='rejected'?'Ditolak':'Menunggu verifikasi')),
+                trailing:verified?IconButton(tooltip:'Lihat kuitansi',icon:const Icon(Icons.visibility_outlined),onPressed:()=>showDigitalReceipt(title:'Pembayaran cicilan',receiptNo:'KK-'+p['id'].toString().substring(0,8).toUpperCase(),amount:money(p['amount']),method:(p['method']??'-').toString(),date:DateFormat('dd/MM/yyyy HH:mm').format(date),status:'Terverifikasi')):const Icon(Icons.hourglass_top),
+              ));
+            }),
+          ],
+        ]));
+      }),
+    ])),
+  ]));
+}
+
+String statusLabel(dynamic status,[dynamic statusSource]) {
+  switch (status?.toString()) {
+    case 'submitted': return 'Menunggu review';
+    case 'reviewing': return 'Sedang direview';
+    case 'approved': return 'Disetujui';
+    case 'rejected': return 'Ditolak';
+    case 'cancelled': return statusSource=='customer' ? 'Dibatalkan oleh pelanggan' : statusSource=='system' ? 'Dibatalkan oleh system' : 'Dibatalkan';
+    default: return (status ?? '-').toString();
+  }
+}
+
+class CustomerProfile extends StatefulWidget {
+  const CustomerProfile({super.key});
+  @override State<CustomerProfile> createState()=>_CustomerProfileState();
+}
+class _CustomerProfileState extends State<CustomerProfile> {
+  final shippingAddress=TextEditingController();
+  Future<Map<String,dynamic>?> load() async => await supabase.from('profiles').select('full_name,phone,role,created_at,terms_accepted,terms_accepted_at,referral_code,referred_by_code,shipping_address').eq('id',supabase.auth.currentUser!.id).maybeSingle();
   Future<void> saveShippingAddress() async {try{await supabase.from('profiles').update({'shipping_address':shippingAddress.text.trim()}).eq('id',supabase.auth.currentUser!.id);if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Alamat pengiriman berhasil disimpan.')));}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Alamat belum dapat disimpan. Coba lagi.')));}}
   @override void dispose(){shippingAddress.dispose();super.dispose();}
   Future<void> acceptTerms() async {try{await supabase.from('profiles').update({'terms_accepted':true,'terms_accepted_at':DateTime.now().toIso8601String()}).eq('id',supabase.auth.currentUser!.id);if(mounted)setState((){});}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Persetujuan belum tersimpan. Coba lagi.')));}}
