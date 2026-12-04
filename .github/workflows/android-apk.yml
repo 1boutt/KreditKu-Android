@@ -86,7 +86,8 @@ jobs:
               text = p.read_text()
               imports = "import java.util.Properties\nimport java.io.FileInputStream\n"
               if "val keystoreProperties = Properties()" not in text:
-                  text = text.replace("android {", imports + """
+                  text = imports + text
+              text = text.replace("android {", """
           val keystoreProperties = Properties()
           val keystorePropertiesFile = rootProject.file("key.properties")
           if (keystorePropertiesFile.exists()) {
