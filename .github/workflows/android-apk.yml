@@ -74,7 +74,9 @@ jobs:
           }
 
           """
-                  text = header + text
+                  if "android {" not in text:
+                  raise SystemExit("Could not locate android block in build.gradle")
+              text = text.replace("android {", header + "android {", 1)
               text = text.replace("signingConfig signingConfigs.debug", "signingConfig signingConfigs.release")
               if "signingConfig signingConfigs.release" not in text:
                   text = text.replace("release {", "release {\n            signingConfig signingConfigs.release", 1)
@@ -84,14 +86,14 @@ jobs:
               text = p.read_text()
               imports = "import java.util.Properties\nimport java.io.FileInputStream\n"
               if "val keystoreProperties = Properties()" not in text:
-                  text = imports + """
+                  text = text.replace("android {", imports + """
           val keystoreProperties = Properties()
           val keystorePropertiesFile = rootProject.file("key.properties")
           if (keystorePropertiesFile.exists()) {
               keystoreProperties.load(FileInputStream(keystorePropertiesFile))
           }
 
-          """ + text
+          android {""", 1)
               if "signingConfigs {" not in text:
                   block = """
               signingConfigs {
