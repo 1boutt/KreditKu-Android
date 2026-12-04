@@ -45,58 +45,33 @@ jobs:
           EOF
           python3 - <<'PY'
           from pathlib import Path
-          groovy = Path("android/app/build.gradle")
-          kotlin = Path("android/app/build.gradle.kts")
-          if groovy.exists():
-              p = groovy
-              text = p.read_text()
-              if "signingConfigs {" not in text:
-                  block = """
-              signingConfigs {
-                  release {
-                      keyAlias keystoreProperties['keyAlias']
-                      keyPassword keystoreProperties['keyPassword']
-                      storeFile file(keystoreProperties['storeFile'])
-                      storePassword keystoreProperties['storePassword']
-                  }
-              }
-          """
-                  marker = "    buildTypes {"
-                  if marker not in text:
-                      raise SystemExit("Could not locate buildTypes in build.gradle")
-                  text = text.replace(marker, block + "\n" + marker, 1)
-              if "keystoreProperties" not in text.split("android {", 1)[0]:
-                  header = """
-          def keystoreProperties = new Properties()
-          def keystorePropertiesFile = rootProject.file('key.properties')
-          if (keystorePropertiesFile.exists()) {
-              keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
-          }
 
-          """
-                  if "android {" not in text:
-                  raise SystemExit("Could not locate android block in build.gradle")
-              text = text.replace("android {", header + "android {", 1)
-              text = text.replace("signingConfig signingConfigs.debug", "signingConfig signingConfigs.release")
-              if "signingConfig signingConfigs.release" not in text:
-                  text = text.replace("release {", "release {\n            signingConfig signingConfigs.release", 1)
-              p.write_text(text)
-          elif kotlin.exists():
-              p = kotlin
-              text = p.read_text()
-              imports = "import java.util.Properties\nimport java.io.FileInputStream\n"
-              if "val keystoreProperties = Properties()" not in text:
-                  text = imports + text
-              text = text.replace("android {", """
+          p = Path("android/app/build.gradle.kts")
+          if not p.exists():
+              raise SystemExit("Expected Flutter Kotlin Gradle file was not generated")
+
+          s = p.read_text()
+          imports = "import java.util.Properties\nimport java.io.FileInputStream\n"
+          if "import java.util.Properties" not in s:
+              s = imports + s
+
+          props = """
           val keystoreProperties = Properties()
           val keystorePropertiesFile = rootProject.file("key.properties")
-          if (keystorePropertiesFile.exists()) {
-              keystoreProperties.load(FileInputStream(keystorePropertiesFile))
-          }
+          keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 
-          android {""", 1)
-              if "signingConfigs {" not in text:
-                  block = """
+          """
+          if "val keystoreProperties = Properties()" not in s:
+              marker = 'plugins {'
+              pos = s.find(marker)
+              if pos < 0:
+                  raise SystemExit("Gradle plugins block not found")
+              close = s.find('}', pos)
+              if close < 0:
+                  raise SystemExit("Gradle plugins block is incomplete")
+              s = s[:close + 1] + "\n\n" + props + s[close + 1:]
+
+          signing = """
               signingConfigs {
                   create("release") {
                       keyAlias = keystoreProperties["keyAlias"] as String
@@ -105,19 +80,26 @@ jobs:
                       storePassword = keystoreProperties["storePassword"] as String
                   }
               }
+
           """
-                  marker = "    buildTypes {"
-                  if marker not in text:
-                      raise SystemExit("Could not locate buildTypes in build.gradle.kts")
-                  text = text.replace(marker, block + "\n" + marker, 1)
-              text = text.replace('signingConfig = signingConfigs.getByName("debug")',
-                                  'signingConfig = signingConfigs.getByName("release")')
-              if 'signingConfig = signingConfigs.getByName("release")' not in text:
-                  text = text.replace('release {', 'release {\n            signingConfig = signingConfigs.getByName("release")', 1)
-              p.write_text(text)
-          else:
-              raise SystemExit("Flutter Android Gradle build file not found")
-          print("Permanent release signing configured; key material stays outside the repository.")
+          if "create(\"release\")" not in s:
+              marker = "    buildTypes {"
+              if marker not in s:
+                  raise SystemExit("Gradle buildTypes block not found")
+              s = s.replace(marker, signing + marker, 1)
+
+          s = s.replace(
+              'signingConfig = signingConfigs.getByName("debug")',
+              'signingConfig = signingConfigs.getByName("release")'
+          )
+          if 'signingConfig = signingConfigs.getByName("release")' not in s:
+              s = s.replace(
+                  '        release {',
+                  '        release {\n            signingConfig = signingConfigs.getByName("release")',
+                  1
+              )
+          p.write_text(s)
+          print("Permanent Android release signing configured.")
           PY
 
       - name: Ensure Android network permissions
