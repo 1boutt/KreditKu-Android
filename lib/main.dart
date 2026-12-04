@@ -1350,7 +1350,7 @@ class _AdminPageState extends State<AdminPage> {
         callback: (_) { if (mounted) setState(() => applications = loadApplications()); })
       .subscribe();
     downPaymentChannel = supabase.channel('admin-down-payment-live')
-      .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'down_payment_submissions',callback:(_){if(mounted)setState(()=>{downPayments=loadDownPayments();revenue=loadRevenue();});})
+      .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'down_payment_submissions',callback:(_){if(mounted)setState((){downPayments=loadDownPayments();revenue=loadRevenue();});})
       .subscribe();
     paymentChannel = supabase.channel('admin-installment-payments-live')
       .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'payments',callback:(_){if(mounted)setState(()=>revenue=loadRevenue());})
