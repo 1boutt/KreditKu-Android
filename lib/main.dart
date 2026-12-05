@@ -328,7 +328,7 @@ class CustomerPage extends StatefulWidget {
   const CustomerPage({super.key, this.warning});
   @override State<CustomerPage> createState()=>_CustomerPageState();
 }
-class _CustomerPageState extends State<CustomerPage> {
+class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver {
   int tab=0;
   late Future<List<Map<String,dynamic>>> products;
   late Future<Map<String,dynamic>?> verification;
@@ -340,10 +340,14 @@ class _CustomerPageState extends State<CustomerPage> {
   static const brands=['SEMUA','IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO','HUAWEI','INFINIX','HONOR','TECNO','REALME','MOTOROLA','IQOO','ASUS','ZTE'];
   RealtimeChannel? notificationChannel;
   RealtimeChannel? applicationChannel;
+  RealtimeChannel? productChannel;
   @override void initState(){
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     products=loadProducts(); verification=loadVerification(); hasOpenCredit=loadOpenCredit(); hasApprovedProductApplication=loadApprovedProductApplication(); approvedApplication=loadActiveApprovedApplication();
     final uid=supabase.auth.currentUser!.id;
+    productChannel=supabase.channel('customer-products-live-$uid')
+      .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'products',callback:(_){if(!mounted)return;setState(()=>products=loadProducts());}).subscribe();
     applicationChannel=supabase.channel('customer-applications-live-$uid')
       .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'credit_applications',filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'customer_id',value:uid),callback:(_){if(!mounted)return;setState(() {hasOpenCredit=loadOpenCredit();hasApprovedProductApplication=loadApprovedProductApplication();approvedApplication=loadActiveApprovedApplication();});}).subscribe();
     notificationChannel=supabase.channel('customer-floating-notifications-$uid')
@@ -351,7 +355,10 @@ class _CustomerPageState extends State<CustomerPage> {
         filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'customer_id',value:uid),
         callback:(payload){if(!mounted)return;final row=payload.newRecord;ScaffoldMessenger.of(context).showSnackBar(SnackBar(behavior:SnackBarBehavior.floating,duration:const Duration(seconds:5),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text((row['title']??'Notifikasi KreditKu').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),Text((row['message']??'Ada pembaruan untuk akun Anda.').toString())]),action:SnackBarAction(label:'Buka',onPressed:()=>setState(()=>tab=4))));}).subscribe();
   }
-  @override void dispose(){final ch=notificationChannel;if(ch!=null)supabase.removeChannel(ch);final ac=applicationChannel;if(ac!=null)supabase.removeChannel(ac);super.dispose();}
+  @override void didChangeAppLifecycleState(AppLifecycleState state){
+    if(state==AppLifecycleState.resumed&&mounted){setState(()=>products=loadProducts());}
+  }
+  @override void dispose(){WidgetsBinding.instance.removeObserver(this);final ch=notificationChannel;if(ch!=null)supabase.removeChannel(ch);final ac=applicationChannel;if(ac!=null)supabase.removeChannel(ac);final pc=productChannel;if(pc!=null)supabase.removeChannel(pc);super.dispose();}
   Future<List<Map<String,dynamic>>> loadProducts() async=>List<Map<String,dynamic>>.from(await supabase.from('products').select().eq('is_active',true).gt('stock',0).order('brand'));
   Future<Map<String,dynamic>?> loadVerification() async=>await supabase.from('customer_verifications').select().eq('customer_id',supabase.auth.currentUser!.id).maybeSingle();
   Future<bool> loadApprovedProductApplication() async {
@@ -1366,7 +1373,7 @@ class AdminPage extends StatefulWidget {
   @override
   State<AdminPage> createState() => _AdminPageState();
 }
-class _AdminPageState extends State<AdminPage> {
+class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   late Future<List<Map<String,dynamic>>> applications;
   late Future<List<Map<String,dynamic>>> products;
   late Future<List<Map<String,dynamic>>> paymentMethods;
@@ -1381,13 +1388,18 @@ class _AdminPageState extends State<AdminPage> {
   bool productsGridView=false;
   RealtimeChannel? applicationChannel;
   RealtimeChannel? downPaymentChannel;
+  RealtimeChannel? productChannel;
   Timer? dashboardClock;
   DateTime dashboardNow=DateTime.now();
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     dashboardClock=Timer.periodic(const Duration(seconds:1),(_){if(mounted)setState(()=>dashboardNow=DateTime.now());});
     applications = loadApplications(); products = loadProducts(); paymentMethods = loadPaymentMethods(); downPayments=loadDownPayments(); verifications=loadVerifications(); marketingCodes=loadMarketingCodes(); revenue=loadRevenue();
+    productChannel = supabase.channel('admin-products-live')
+      .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'products',callback:(_){if(mounted)setState((){products=loadProducts();applications=loadApplications();});})
+      .subscribe();
     applicationChannel = supabase.channel('admin-applications-live')
       .onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'credit_applications',
         callback: (_) { if (mounted) setState(() => applications = loadApplications()); })
@@ -1400,7 +1412,14 @@ class _AdminPageState extends State<AdminPage> {
       .subscribe();
   }
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state){
+    if(state==AppLifecycleState.resumed&&mounted){setState((){products=loadProducts();applications=loadApplications();});}
+  }
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    final pc=productChannel;
+    if(pc!=null)supabase.removeChannel(pc);
     final c = applicationChannel;
     if (c != null) supabase.removeChannel(c);
     final d = downPaymentChannel;
