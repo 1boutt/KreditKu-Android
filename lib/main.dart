@@ -151,7 +151,7 @@ class KreditKuUpdateService {
         builder: (dialogContext) => AlertDialog(
           title: const Text('Pembaruan KreditKu tersedia'),
           content: Text(
-            'Versi terbaru ${versionParts[0]} sudah tersedia. '
+            'Versi terbaru ${versionParts![0]} sudah tersedia. '
             'Perbarui aplikasi agar fitur dan keamanan tetap terbaru.',
           ),
           actions: [
