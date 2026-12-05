@@ -2471,7 +2471,7 @@ class _KreditKuAdPhotoPainter extends CustomPainter {
   _KreditKuAdPhotoPainter(this.image,this.index);
   @override void paint(Canvas canvas,Size size){
     final col=index%4,row=index~/4;
-    final src=Rect.fromLTWH(col*image.width/4,row*image.height/2,image.width/4,image.height/2);
+    final cellW=image.width/4,cellH=image.height/2;\n    final src=Rect.fromLTWH(col*cellW+cellW*.13,row*cellH,cellW*.74,cellH);
     canvas.drawImageRect(image,src,Offset.zero&size,Paint()..filterQuality=FilterQuality.high);
   }
   @override bool shouldRepaint(covariant _KreditKuAdPhotoPainter old)=>old.image!=image||old.index!=index;
@@ -2480,26 +2480,31 @@ class _KreditKuAdSlide extends StatelessWidget {
   final String eyebrow,title,detail; final int imageIndex; final Color accent; final List<String> marks;
   const _KreditKuAdSlide({required this.eyebrow,required this.title,required this.detail,required this.imageIndex,required this.accent,required this.marks});
   Widget _pill(String label)=>Container(
-    padding:const EdgeInsets.symmetric(horizontal:8,vertical:6),
-    decoration:BoxDecoration(color:Colors.white.withOpacity(.17),borderRadius:BorderRadius.circular(9),border:Border.all(color:Colors.white38)),
-    child:Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:10)));
+    padding:const EdgeInsets.symmetric(horizontal:9,vertical:6),
+    decoration:BoxDecoration(color:Colors.white.withOpacity(.96),borderRadius:BorderRadius.circular(9)),
+    child:Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:accent,fontWeight:FontWeight.w800,fontSize:10)));
   @override Widget build(BuildContext context)=>Container(
     margin:const EdgeInsets.symmetric(horizontal:2,vertical:3),
-    decoration:BoxDecoration(gradient:LinearGradient(colors:[accent,const Color(0xFF087EA4),const Color(0xFF123B70)],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(20),boxShadow:[BoxShadow(color:accent.withOpacity(.20),blurRadius:12,offset:const Offset(0,5))]),
+    decoration:BoxDecoration(
+      gradient:LinearGradient(colors:[const Color(0xFFE9FAFF),const Color(0xFFBDEFF7),accent],begin:Alignment.topLeft,end:Alignment.bottomRight),
+      borderRadius:BorderRadius.circular(20),
+      boxShadow:[BoxShadow(color:accent.withOpacity(.20),blurRadius:12,offset:const Offset(0,5))]),
     child:ClipRRect(borderRadius:BorderRadius.circular(20),child:Stack(children:[
-      Positioned(right:-28,top:-34,child:Container(width:150,height:150,decoration:BoxDecoration(color:Colors.white.withOpacity(.08),shape:BoxShape.circle))),
-      Padding(padding:const EdgeInsets.fromLTRB(14,12,10,10),child:Row(children:[
-        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
-          Text(eyebrow.toUpperCase(),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFFFFD36A),fontWeight:FontWeight.bold,fontSize:10,letterSpacing:.7)),
-          const SizedBox(height:6),
-          Text(title,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:17,height:1.12)),
-          const SizedBox(height:6),
-          Text(detail,maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontSize:11,height:1.22)),
-          const SizedBox(height:8),
+      Positioned(left:-24,bottom:-54,child:Container(width:160,height:160,decoration:const BoxDecoration(color:Color(0x44FFFFFF),shape:BoxShape.circle))),
+      Padding(padding:const EdgeInsets.fromLTRB(16,14,12,12),child:Row(children:[
+        Expanded(flex:6,child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
+          Text('KREDITKU INDO DIGITAL',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:accent,fontWeight:FontWeight.w900,fontSize:10,letterSpacing:.7)),
+          const SizedBox(height:7),
+          Text(eyebrow.toUpperCase(),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFFB36A00),fontWeight:FontWeight.w900,fontSize:10,letterSpacing:.6)),
+          const SizedBox(height:5),
+          Text(title,maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFF063B70),fontWeight:FontWeight.w900,fontSize:20,height:1.05)),
+          const SizedBox(height:7),
+          Text(detail,maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFF25485C),fontSize:11.5,height:1.22,fontWeight:FontWeight.w600)),
+          const SizedBox(height:9),
           Wrap(spacing:5,runSpacing:5,children:marks.map(_pill).toList()),
         ])),
-        const SizedBox(width:8),
-        SizedBox(width:104,height:158,child:_KreditKuAdPhoto(index:imageIndex)),
+        const SizedBox(width:9),
+        Expanded(flex:4,child:SizedBox(height:190,child:_KreditKuAdPhoto(index:imageIndex))),
       ])),
     ])),
   );
@@ -2513,7 +2518,7 @@ class _PromoBannerState extends State<PromoBanner> {
   @override void initState(){super.initState();timer=Timer.periodic(const Duration(seconds:4),(_){if(!mounted||!controller.hasClients)return;page=(page+1)%5;controller.animateToPage(page,duration:const Duration(milliseconds:450),curve:Curves.easeInOut);});}
   @override void dispose(){timer?.cancel();controller.dispose();super.dispose();}
   @override Widget build(BuildContext context)=>Column(children:[
-    SizedBox(height:188,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
+    SizedBox(height:238,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
       const _KreditKuAdSlide(eyebrow:'Kredit HP online',title:'Wujudkan HP impianmu!',detail:'Pilih smartphone favorit dan ajukan cicilan dengan langkah yang mudah.',imageIndex:0,accent:Color(0xFF06AFCB),marks:['Pilihan smartphone','Cicilan fleksibel']),
       const _KreditKuAdSlide(eyebrow:'Mudah dan aman',title:'Belanja lebih nyaman',detail:'Pantau pengajuan dan pembayaran melalui aplikasi KreditKu.',imageIndex:1,accent:Color(0xFF087E9B),marks:['Proses jelas','Informasi transparan']),
       const _KreditKuAdSlide(eyebrow:'Toko terpercaya',title:'Produk pilihan untukmu',detail:'Lihat katalog HP dan informasi produk sebelum mengajukan pembelian.',imageIndex:2,accent:Color(0xFF1765A8),marks:['Katalog produk','Layanan KreditKu']),
