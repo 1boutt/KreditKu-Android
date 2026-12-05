@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -173,3 +173,23 @@ jobs:
           name: KreditKu-Android-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
+
+      - name: Read app version
+        id: version
+        run: |
+          VERSION="$(sed -n 's/^version: *//p' pubspec.yaml | tr -d '\r')"
+          test -n "$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Publish APK release for in-app updates
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: KreditKu ${{ steps.version.outputs.version }}
+          body: |
+            Pembaruan resmi aplikasi KreditKu.
+            Unduh file APK terlampir untuk memperbarui aplikasi.
+          files: build/app/outputs/flutter-apk/app-release.apk
+          make_latest: true
+          fail_on_unmatched_files: true
