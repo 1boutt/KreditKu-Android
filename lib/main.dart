@@ -2467,12 +2467,12 @@ class _PromoBannerState extends State<PromoBanner> {
   Widget _slide({required String eyebrow,required String title,required String detail,required IconData icon,required String imageUrl,required List<String> marks}){
     return Container(
       margin:const EdgeInsets.symmetric(horizontal:2,vertical:2),
-      decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF073B83),Color(0xFF1478C9),Color(0xFF0C4B9A)],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(20),boxShadow:[BoxShadow(color:const Color(0xFF145DA0).withOpacity(.18),blurRadius:14,offset:const Offset(0,6))]),
+      decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF06B6D4),Color(0xFF087EA4),Color(0xFF164E63)],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(20),boxShadow:[BoxShadow(color:const Color(0xFF145DA0).withOpacity(.18),blurRadius:14,offset:const Offset(0,6))]),
       child:ClipRRect(borderRadius:BorderRadius.circular(20),child:Stack(children:[
         if(imageUrl.isNotEmpty)
           Positioned.fill(child:Image.network(imageUrl,fit:BoxFit.cover,loadingBuilder:(context,child,progress)=>progress==null?child:Container(color:const Color(0xFF0B4FA8),child:const Center(child:CircularProgressIndicator(color:Colors.white,strokeWidth:2))),errorBuilder:(c,e,s)=>Container(color:const Color(0xFF0B4FA8)))),
         if(imageUrl.isEmpty)
-          Positioned.fill(child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF073B83),Color(0xFF1478C9),Color(0xFF0C4B9A)],begin:Alignment.topLeft,end:Alignment.bottomRight)))),
+          Positioned.fill(child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF06B6D4),Color(0xFF087EA4),Color(0xFF164E63)],begin:Alignment.topLeft,end:Alignment.bottomRight)))),
         if(imageUrl.isEmpty)
           Positioned(right:12,top:18,bottom:18,child:SizedBox(width:132,child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
             Row(mainAxisAlignment:MainAxisAlignment.center,children:[
@@ -2489,7 +2489,7 @@ class _PromoBannerState extends State<PromoBanner> {
             const SizedBox(height:7),
             const Text('PILIH YANG NYAMAN',textAlign:TextAlign.center,style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:9,letterSpacing:.6)),
           ]))),
-        Positioned.fill(child:Container(color:Colors.black.withOpacity(.56))),
+        Positioned.fill(child:Container(color:Colors.black.withOpacity(.38))),
         Positioned(right:-22,top:-28,child:Icon(icon,size:180,color:Colors.white.withOpacity(.10))),
         Positioned(right:10,bottom:-22,child:Icon(Icons.verified_user,size:110,color:const Color(0xFFFFC247).withOpacity(.15))),
         Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -2507,10 +2507,10 @@ class _PromoBannerState extends State<PromoBanner> {
   @override Widget build(BuildContext context)=>Column(children:[
     SizedBox(height:184,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
       _slide(eyebrow:'Pembayaran praktis',title:'Bayar jadi lebih gampang!',detail:'Transfer bank, QRIS, Virtual Account, atau dompet digital. Pilih metode yang tersedia di KreditKu, lalu ikuti petunjuk pembayarannya.',icon:Icons.account_balance,imageUrl:'',marks:['Praktis & fleksibel','Metode sesuai pilihan Admin']),
-      _slide(eyebrow:'KreditKu',title:'Smartphone impian lebih dekat',detail:'Pilih handphone favorit dan lihat simulasi cicilan langsung dari aplikasi.',icon:Icons.shield_moon,imageUrl:'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=85',marks:['Pilihan HP','Proses terarah']),
-      _slide(eyebrow:'Katalog handphone',title:'Temukan smartphone yang cocok',detail:'Jelajahi pilihan produk dan periksa harga serta rincian cicilan dengan jelas.',icon:Icons.verified,imageUrl:'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1200&q=85',marks:['Beragam pilihan','Info produk']),
-      _slide(eyebrow:'Pesanan KreditKu',title:'Pesanan diproses dengan tertib',detail:'Pantau status pengajuan, pembayaran uang muka, dan pengiriman dari aplikasi.',icon:Icons.local_shipping,imageUrl:'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=85',marks:['Status pesanan','Info pengiriman']),
-      _slide(eyebrow:'KreditKu',title:'Saatnya upgrade smartphone',detail:'Pilih produk yang Anda butuhkan dan ajukan cicilan sesuai ketentuan yang tersedia.',icon:Icons.phone_android,imageUrl:'https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?auto=format&fit=crop&w=1200&q=85',marks:['Pilih produk','Simulasi cicilan']),
+      _slide(eyebrow:'KreditKu',title:'Smartphone impian lebih dekat',detail:'Pilih handphone favorit dan lihat simulasi cicilan langsung dari aplikasi.',icon:Icons.shield_moon,imageUrl:'',marks:['Pilihan HP','Proses terarah']),
+      _slide(eyebrow:'Katalog handphone',title:'Temukan smartphone yang cocok',detail:'Jelajahi pilihan produk dan periksa harga serta rincian cicilan dengan jelas.',icon:Icons.verified,imageUrl:'',marks:['Beragam pilihan','Info produk']),
+      _slide(eyebrow:'Pesanan KreditKu',title:'Pesanan diproses dengan tertib',detail:'Pantau status pengajuan, pembayaran uang muka, dan pengiriman dari aplikasi.',icon:Icons.local_shipping,imageUrl:'',marks:['Status pesanan','Info pengiriman']),
+      _slide(eyebrow:'KreditKu',title:'Saatnya upgrade smartphone',detail:'Pilih produk yang Anda butuhkan dan ajukan cicilan sesuai ketentuan yang tersedia.',icon:Icons.phone_android,imageUrl:'',marks:['Pilih produk','Simulasi cicilan']),
     ])),
     const SizedBox(height:8),
     Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(5,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8))))),
