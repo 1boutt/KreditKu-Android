@@ -2471,7 +2471,8 @@ class _KreditKuAdPhotoPainter extends CustomPainter {
   _KreditKuAdPhotoPainter(this.image,this.index);
   @override void paint(Canvas canvas,Size size){
     final col=index%4,row=index~/4;
-    final cellW=image.width/4,cellH=image.height/2;\n    final src=Rect.fromLTWH(col*cellW+cellW*.13,row*cellH,cellW*.74,cellH);
+    final cellW=image.width/4,cellH=image.height/2;
+    final src=Rect.fromLTWH(col*cellW+cellW*.13,row*cellH,cellW*.74,cellH);
     canvas.drawImageRect(image,src,Offset.zero&size,Paint()..filterQuality=FilterQuality.high);
   }
   @override bool shouldRepaint(covariant _KreditKuAdPhotoPainter old)=>old.image!=image||old.index!=index;
