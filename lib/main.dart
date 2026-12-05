@@ -42,7 +42,7 @@ class KreditKuApp extends StatelessWidget {
 
 class KreditKuUpdateService {
   static const _releaseApi =
-      'https://api.github.com/repos/1boutt/KreditKu-Android/releases/latest';
+      'https://api.github.com/repos/1boutt/KreditKu-Android/releases?per_page=100';
   static bool _dialogShown = false;
   static bool _checking = false;
   static DateTime? _lastSuccessfulCheckAt;
@@ -78,31 +78,37 @@ class KreditKuUpdateService {
       }
 
       final decoded = jsonDecode(response.body);
-      if (decoded is! Map<String, dynamic>) {
-        debugPrint('KreditKu updater: respons rilis tidak valid.');
+      if (decoded is! List) {
+        debugPrint('KreditKu updater: daftar rilis tidak valid.');
         return;
       }
 
       // Only throttle after a successful GitHub response. Network/API failures
       // remain eligible for retry on the next app resume.
       _lastSuccessfulCheckAt = DateTime.now();
-      final release = decoded;
-      if (release['draft'] == true || release['prerelease'] == true) {
-        return;
+
+      // GitHub's /releases/latest endpoint can return an older release when
+      // releases are published out of order. Select the greatest build number
+      // from all published, non-draft, non-prerelease releases instead.
+      Map<String, dynamic>? release;
+      List<String>? versionParts;
+      var latestBuild = 0;
+      for (final item in decoded.whereType<Map<String, dynamic>>()) {
+        if (item['draft'] == true || item['prerelease'] == true) continue;
+        final tag = (item['tag_name'] ?? '')
+            .toString()
+            .replaceFirst(RegExp(r'^v'), '');
+        final parts = tag.split('+');
+        if (parts.length != 2 || parts[0].isEmpty) continue;
+        final build = int.tryParse(parts[1]);
+        if (build == null || build <= latestBuild) continue;
+        latestBuild = build;
+        release = item;
+        versionParts = parts;
       }
 
-      final tag = (release['tag_name'] ?? '')
-          .toString()
-          .replaceFirst(RegExp(r'^v'), '');
-      final versionParts = tag.split('+');
-      if (versionParts.length != 2 || versionParts[0].isEmpty) {
-        debugPrint('KreditKu updater: format tag rilis tidak valid: $tag');
-        return;
-      }
-
-      final latestBuild = int.tryParse(versionParts[1]);
-      if (latestBuild == null || latestBuild <= 0) {
-        debugPrint('KreditKu updater: nomor build pada tag tidak valid: $tag');
+      if (release == null || versionParts == null || latestBuild <= 0) {
+        debugPrint('KreditKu updater: tidak ada rilis valid yang ditemukan.');
         return;
       }
 
