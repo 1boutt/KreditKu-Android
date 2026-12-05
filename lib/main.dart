@@ -2262,6 +2262,15 @@ class _PromoBannerState extends State<PromoBanner> {
     });
   }
   @override void dispose(){timer?.cancel();controller.dispose();super.dispose();}
+  Widget _paymentBadge(IconData icon,String label)=>Container(
+    width:60,height:52,padding:const EdgeInsets.symmetric(vertical:5),
+    decoration:BoxDecoration(color:Colors.white.withOpacity(.96),borderRadius:BorderRadius.circular(11),boxShadow:[BoxShadow(color:Colors.black.withOpacity(.12),blurRadius:7,offset:const Offset(0,3))]),
+    child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+      Icon(icon,color:const Color(0xFF145DA0),size:22),
+      const SizedBox(height:2),
+      Text(label,style:const TextStyle(color:Color(0xFF12345A),fontSize:8,fontWeight:FontWeight.w900)),
+    ]),
+  );
   Widget _pill(String label)=>Container(
     padding:const EdgeInsets.symmetric(horizontal:10,vertical:7),
     decoration:BoxDecoration(color:Colors.white.withOpacity(.16),borderRadius:BorderRadius.circular(9),border:Border.all(color:Colors.white38)),
@@ -2271,7 +2280,26 @@ class _PromoBannerState extends State<PromoBanner> {
       margin:const EdgeInsets.symmetric(horizontal:2,vertical:2),
       decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF073B83),Color(0xFF1478C9),Color(0xFF0C4B9A)],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(20),boxShadow:[BoxShadow(color:const Color(0xFF145DA0).withOpacity(.18),blurRadius:14,offset:const Offset(0,6))]),
       child:ClipRRect(borderRadius:BorderRadius.circular(20),child:Stack(children:[
-        Positioned.fill(child:Image.network(imageUrl,fit:BoxFit.cover,loadingBuilder:(context,child,progress)=>progress==null?child:Container(color:const Color(0xFF0B4FA8),child:const Center(child:CircularProgressIndicator(color:Colors.white,strokeWidth:2))),errorBuilder:(c,e,s)=>Container(color:const Color(0xFF0B4FA8)))),
+        if(imageUrl.isNotEmpty)
+          Positioned.fill(child:Image.network(imageUrl,fit:BoxFit.cover,loadingBuilder:(context,child,progress)=>progress==null?child:Container(color:const Color(0xFF0B4FA8),child:const Center(child:CircularProgressIndicator(color:Colors.white,strokeWidth:2))),errorBuilder:(c,e,s)=>Container(color:const Color(0xFF0B4FA8)))),
+        if(imageUrl.isEmpty)
+          Positioned.fill(child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF073B83),Color(0xFF1478C9),Color(0xFF0C4B9A)],begin:Alignment.topLeft,end:Alignment.bottomRight)))),
+        if(imageUrl.isEmpty)
+          Positioned(right:12,top:18,bottom:18,child:SizedBox(width:132,child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+            Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+              _paymentBadge(Icons.account_balance,'BANK'),
+              const SizedBox(width:7),
+              _paymentBadge(Icons.qr_code_2,'QRIS'),
+            ]),
+            const SizedBox(height:8),
+            Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+              _paymentBadge(Icons.account_balance_wallet,'E-WALLET'),
+              const SizedBox(width:7),
+              _paymentBadge(Icons.credit_card,'KARTU'),
+            ]),
+            const SizedBox(height:7),
+            const Text('PILIH YANG NYAMAN',textAlign:TextAlign.center,style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:9,letterSpacing:.6)),
+          ]))),
         Positioned.fill(child:Container(color:Colors.black.withOpacity(.56))),
         Positioned(right:-22,top:-28,child:Icon(icon,size:180,color:Colors.white.withOpacity(.10))),
         Positioned(right:10,bottom:-22,child:Icon(Icons.verified_user,size:110,color:const Color(0xFFFFC247).withOpacity(.15))),
@@ -2291,7 +2319,7 @@ class _PromoBannerState extends State<PromoBanner> {
     SizedBox(height:184,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
       _slide(eyebrow:'KreditKu',title:'Smartphone impian lebih dekat',detail:'Pilih handphone favorit dan lihat simulasi cicilan langsung dari aplikasi.',icon:Icons.shield_moon,imageUrl:'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=85',marks:['Pilihan HP','Proses terarah']),
       _slide(eyebrow:'Katalog handphone',title:'Temukan smartphone yang cocok',detail:'Jelajahi pilihan produk dan periksa harga serta rincian cicilan dengan jelas.',icon:Icons.verified,imageUrl:'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1200&q=85',marks:['Beragam pilihan','Info produk']),
-      _slide(eyebrow:'Pembayaran praktis',title:'Pilih cara pembayaran Anda',detail:'Lihat metode pembayaran yang tersedia setelah pengajuan disetujui.',icon:Icons.account_balance,imageUrl:'https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?auto=format&fit=crop&w=1200&q=85',marks:['Pilihan pembayaran','Petunjuk jelas']),
+      _slide(eyebrow:'Pembayaran praktis',title:'Bayar jadi lebih gampang!',detail:'Transfer bank, QRIS, Virtual Account, atau dompet digital. Pilih metode yang tersedia di KreditKu, lalu ikuti petunjuk pembayarannya.',icon:Icons.account_balance,imageUrl:'',marks:['Praktis & fleksibel','Metode sesuai pilihan Admin']),
       _slide(eyebrow:'Pesanan KreditKu',title:'Pesanan diproses dengan tertib',detail:'Pantau status pengajuan, pembayaran uang muka, dan pengiriman dari aplikasi.',icon:Icons.local_shipping,imageUrl:'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=85',marks:['Status pesanan','Info pengiriman']),
       _slide(eyebrow:'KreditKu',title:'Saatnya upgrade smartphone',detail:'Pilih produk yang Anda butuhkan dan ajukan cicilan sesuai ketentuan yang tersedia.',icon:Icons.phone_android,imageUrl:'https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?auto=format&fit=crop&w=1200&q=85',marks:['Pilih produk','Simulasi cicilan']),
     ])),
