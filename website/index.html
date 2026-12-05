@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#075985">
+<meta name="description" content="KreditKu Indo Digital — katalog gadget dan informasi pengajuan cicilan HP.">
+<title>KreditKu Indo Digital</title>
+<style>
+:root{--navy:#073b63;--blue:#087ea4;--cyan:#06b6d4;--ink:#123047;--muted:#617789;--paper:#f3f8fc;--white:#fff}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper);line-height:1.55}
+a{color:inherit}.wrap{width:min(1120px,calc(100% - 36px));margin:auto}
+header{background:linear-gradient(115deg,#073b63,#087ea4 65%,#06b6d4);color:white;padding:18px 0 64px}
+nav{display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{font-weight:850;font-size:1.08rem;letter-spacing:.2px}.brand small{display:block;font-size:.72rem;font-weight:500;opacity:.85}
+.navlinks{display:flex;gap:18px;align-items:center}.navlinks a{text-decoration:none;font-size:.92rem;color:#e7f8ff}
+.hero{display:grid;grid-template-columns:1.25fr .75fr;gap:30px;align-items:center;padding-top:55px}.eyebrow{font-size:.78rem;letter-spacing:.13em;text-transform:uppercase;font-weight:800;color:#b8f4ff}
+h1{font-size:clamp(2.2rem,5vw,4rem);line-height:1.06;letter-spacing:-.04em;margin:12px 0 18px}.hero p{max-width:610px;color:#e4f6fc;font-size:1.08rem}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:25px}.btn{display:inline-flex;justify-content:center;align-items:center;padding:12px 19px;border-radius:999px;text-decoration:none;font-weight:800;background:#fff;color:#075985;box-shadow:0 8px 22px #00304a30}.btn.secondary{background:#ffffff20;color:#fff;border:1px solid #ffffff70;box-shadow:none}
+.hero-art{min-height:250px;border:1px solid #ffffff45;border-radius:28px;background:linear-gradient(145deg,#ffffff25,#ffffff0a);display:grid;place-items:center;padding:25px;position:relative;overflow:hidden}
+.phone{width:132px;height:230px;border-radius:26px;border:7px solid #e9faff;background:linear-gradient(160deg,#dffaff,#7dd3fc 48%,#075985);box-shadow:0 24px 45px #002b4860;transform:rotate(-8deg);position:relative}
+.phone:before{content:"";position:absolute;top:8px;left:43px;width:32px;height:6px;border-radius:8px;background:#075985}
+.phone:after{content:"K";position:absolute;inset:42px 0 auto;text-align:center;color:white;font-size:65px;font-weight:900}
+.orb{position:absolute;width:180px;height:180px;border-radius:50%;background:#facc15;opacity:.9;right:12%;top:14%;filter:blur(1px)}
+.hero-art .phone{z-index:1}.hero-art:after{content:"GADGET IMPIAN";position:absolute;bottom:22px;left:0;right:0;text-align:center;color:white;font-weight:900;letter-spacing:.16em;font-size:.75rem}
+section{padding:54px 0}.section-head{display:flex;justify-content:space-between;gap:20px;align-items:end;margin-bottom:22px}.section-head h2{margin:0;font-size:clamp(1.6rem,3vw,2.2rem);letter-spacing:-.03em}.section-head p{margin:5px 0 0;color:var(--muted)}
+.status{color:var(--muted);font-size:.88rem}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:17px}
+.card{background:#fff;border:1px solid #e2edf4;border-radius:18px;overflow:hidden;box-shadow:0 8px 24px #0a3a5710}
+.product-image{height:190px;background:linear-gradient(145deg,#e9f8ff,#d9f3fa);display:grid;place-items:center;padding:14px}.product-image img{width:100%;height:100%;object-fit:contain}.placeholder{font-size:3.2rem}
+.card-body{padding:15px}.tag{font-size:.7rem;font-weight:800;color:#087ea4;letter-spacing:.08em}.card h3{font-size:1rem;margin:5px 0 10px}.price{font-size:1.05rem;font-weight:850;color:#075985}.meta{font-size:.8rem;color:var(--muted);margin-top:5px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.step{background:#fff;padding:22px;border:1px solid #e2edf4;border-radius:18px}.num{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#cffafe;color:#075985;font-weight:900}.step h3{margin:12px 0 5px}.step p{margin:0;color:var(--muted);font-size:.92rem}
+.cta{background:linear-gradient(110deg,#073b63,#087ea4);color:#fff;border-radius:26px;padding:34px;display:flex;align-items:center;justify-content:space-between;gap:24px}.cta h2{margin:0 0 7px}.cta p{margin:0;color:#d8f3fc}
+footer{background:#062b45;color:#d3e8f2;padding:28px 0;font-size:.86rem}footer .foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.hero{grid-template-columns:1fr}.hero-art{min-height:220px}.steps{grid-template-columns:1fr}}
+@media(max-width:560px){.navlinks{gap:10px}.navlinks a{font-size:.8rem}.hero{padding-top:38px}.grid{gap:10px}.product-image{height:145px}.card-body{padding:12px}.cta{display:block}.cta .btn{margin-top:18px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <nav><div class="brand">KreditKu Indo Digital<small>Solusi cicilan gadget</small></div><div class="navlinks"><a href="#produk">Produk</a><a href="#cara">Cara Pengajuan</a><a href="#unduh">Unduh APK</a></div></nav>
+  <div class="hero">
+   <div><div class="eyebrow">Belanja gadget lebih mudah</div><h1>Wujudkan gadget impian Anda bersama KreditKu.</h1><p>Lihat pilihan smartphone, pelajari informasi uang muka dan tenor, lalu lanjutkan pengajuan melalui aplikasi KreditKu.</p><div class="actions"><a class="btn" href="#produk">Lihat Produk</a><a class="btn secondary" href="#unduh">Unduh Aplikasi</a></div></div>
+   <div class="hero-art" aria-label="Ilustrasi smartphone"><div class="orb"></div><div class="phone"></div></div>
+  </div>
+ </div>
+</header>
+<main>
+<section id="produk"><div class="wrap">
+ <div class="section-head"><div><h2>Produk pilihan</h2><p>Katalog terhubung langsung dengan data produk KreditKu.</p></div><div class="status" id="product-status">Memuat katalog…</div></div>
+ <div class="grid" id="products"></div>
+</div></section>
+<section id="cara"><div class="wrap"><div class="section-head"><div><h2>Bagaimana cara mengajukan?</h2><p>Proses pengajuan dilakukan melalui aplikasi KreditKu.</p></div></div>
+ <div class="steps"><article class="step"><div class="num">1</div><h3>Daftar dan lengkapi data</h3><p>Buat akun, lengkapi informasi yang diminta, lalu kirim pengajuan Anda.</p></article><article class="step"><div class="num">2</div><h3>Tunggu verifikasi</h3><p>Admin akan meninjau data dan memberikan informasi status pengajuan.</p></article><article class="step"><div class="num">3</div><h3>Checkout gadget</h3><p>Jika disetujui, lanjutkan proses pembayaran uang muka melalui aplikasi.</p></article></div>
+</div></section>
+<section id="unduh"><div class="wrap"><div class="cta"><div><h2>Mulai dari aplikasi KreditKu</h2><p>Unduh APK Android dari halaman rilis resmi KreditKu.</p><div id="app-version" class="status" style="color:#c8f2ff;margin-top:8px">Memeriksa versi aplikasi…</div></div><a class="btn" id="download-link" href="https://github.com/1boutt/KreditKu-Android/releases" target="_blank" rel="noopener">Unduh APK</a></div></div></section>
+</main>
+<footer><div class="wrap foot"><div><strong>KreditKu Indo Digital</strong><br>Informasi produk dan layanan cicilan gadget.</div><div>© <span id="year"></span> KreditKu Indo Digital. Hak cipta dilindungi.</div></div></footer>
+<script type="module">
+const SUPABASE_URL='https://ghrutmazeuygkfmzjwtf.supabase.co';
+const SUPABASE_KEY='sb_publishable_UDVIAsB2DsrYDwWuyvXXwg_W7pnm_sb';
+const money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n||0));
+const productRoot=document.getElementById('products');
+const statusEl=document.getElementById('product-status');
+document.getElementById('year').textContent=new Date().getFullYear();
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function loadProducts(){
+ try{
+  const res=await fetch(SUPABASE_URL+'/rest/v1/products?select=id,brand,model,description,cash_price,down_payment,available_tenors,image_path&is_active=eq.true&order=created_at.desc&limit=24',{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}});
+  if(!res.ok) throw new Error('HTTP '+res.status);
+  const items=await res.json();
+  productRoot.innerHTML='';
+  if(!items.length){statusEl.textContent='Belum ada produk aktif.';return;}
+  for(const p of items){
+   const img=p.image_path?SUPABASE_URL+'/storage/v1/object/public/product-images/'+p.image_path:'';
+   const article=document.createElement('article');article.className='card';
+   article.innerHTML='<div class="product-image">'+(img?'<img loading="lazy" src="'+safe(img)+'" alt="'+safe(p.brand+' '+p.model)+'" onerror="this.remove()">':'<span class="placeholder" aria-hidden="true">📱</span>')+'</div><div class="card-body"><div class="tag">'+safe(p.brand)+'</div><h3>'+safe(p.model)+'</h3><div class="price">'+money(p.cash_price)+'</div><div class="meta">Uang muka mulai '+money(p.down_payment)+'</div><div class="meta">Tenor tersedia: '+safe((p.available_tenors||[]).join(', '))+' bulan</div></div>';
+   productRoot.appendChild(article);
+  }
+  statusEl.textContent=items.length+' produk ditampilkan';
+ }catch(e){statusEl.textContent='Katalog belum dapat dimuat. Silakan coba lagi nanti.';console.error(e);}
+}
+async function loadRelease(){
+ try{
+  const r=await fetch('https://api.github.com/repos/1boutt/KreditKu-Android/releases?per_page=100',{headers:{Accept:'application/vnd.github+json'}});
+  if(!r.ok)throw new Error('GitHub '+r.status);
+  const releases=await r.json();
+  const parsed=releases.filter(x=>!x.draft&&!x.prerelease&&x.assets?.some(a=>a.name.toLowerCase().endsWith('.apk'))).map(x=>({...x,build:Number((x.tag_name.match(/\+(\d+)$/)||[])[1]||0)})).sort((a,b)=>b.build-a.build);
+  if(parsed.length){const latest=parsed[0],apk=latest.assets.find(a=>a.name.toLowerCase().endsWith('.apk'));document.getElementById('app-version').textContent='Rilis APK terakhir: '+latest.tag_name;document.getElementById('download-link').href=apk.browser_download_url;}
+  else document.getElementById('app-version').textContent='Lihat halaman rilis untuk versi terbaru.';
+ }catch(e){document.getElementById('app-version').textContent='Versi terbaru dapat diperiksa di halaman rilis GitHub.';console.error(e);}
+}
+loadProducts();loadRelease();
+</script>
+</body></html>
