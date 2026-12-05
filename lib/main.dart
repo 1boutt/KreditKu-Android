@@ -778,7 +778,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     });
   });
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('KreditKu Indo Digital',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:18,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
+    appBar:AppBar(title:const Text('KreditKu Indo Digital',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
     body:brandedBackground(tab==0?_home():tab==1?_applicationHub():tab==2?_productsPage():tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():const CustomerNotificationsPage()),
     floatingActionButton:tab==0?FloatingActionButton.extended(
       onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),
