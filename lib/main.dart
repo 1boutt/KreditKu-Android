@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:intl/intl.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
@@ -680,6 +681,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     ])),
   );
   Widget _applicationHub()=>ListView(padding:const EdgeInsets.all(16),children:[
+    const ApplicationPromoBanner(),
+    const SizedBox(height:12),
     const Text('Pengajuan & Layanan',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
     const SizedBox(height:6),
     const Text('Akses pengajuan, status, pembayaran, riwayat, dan pesan KreditKu dari satu tempat.',style:TextStyle(color:Colors.black54)),
@@ -775,7 +778,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     });
   });
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('KreditKu'),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
+    appBar:AppBar(title:const Text('KreditKu Indo Digital',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:18,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
     body:brandedBackground(tab==0?_home():tab==1?_applicationHub():tab==2?_productsPage():tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():const CustomerNotificationsPage()),
     floatingActionButton:tab==0?FloatingActionButton.extended(
       onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),
@@ -1342,7 +1345,7 @@ class _ApplyPageState extends State<ApplyPage>{
   late final TextEditingController dp;
   final note=TextEditingController();
   final shipStreet=TextEditingController(),shipHouse=TextEditingController(),shipRtRw=TextEditingController(),shipKelurahan=TextEditingController(),shipKecamatan=TextEditingController(),shipCity=TextEditingController(),shipPostal=TextEditingController();
-  int tenor=12;String? shippingMethod,selectedPaymentMethod;List<Map<String,dynamic>> paymentMethods=[];bool loadingPaymentMethods=true;bool busy=false,agreedTerms=false,shippingInsurance=false;String? error;
+  int tenor=12;String? shippingMethod,selectedPaymentMethod;bool loadingPaymentMethods=true;bool busy=false,agreedTerms=false,shippingInsurance=false;String? error;
   static const shippingMethods=['JNE (Reguler)','JNT (Reguler)','Lion parcel'];
   List<int> get tenors=>List<int>.from(widget.product['available_tenors']??[3,6,9,12,18,24]);
   double get cash=>(widget.product['cash_price'] as num).toDouble();
@@ -1352,11 +1355,11 @@ class _ApplyPageState extends State<ApplyPage>{
   double get interest=>principal*((widget.product['monthly_flat_interest'] as num).toDouble()/100)*tenor;
   double get monthly=>(principal+interest)/tenor;
   @override void initState(){super.initState();final initial=cash<=0?20:((widget.product['down_payment'] as num).toDouble()/cash*100).clamp(1,100);dp=TextEditingController(text:initial.toStringAsFixed(0));tenor=tenors.contains(12)?12:tenors.first;dp.addListener(() { if (mounted) setState(() {}); });_loadPaymentMethods();}
-  Future<void> _loadPaymentMethods()async{try{final rows=List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select('id,name,account_name,account_number').eq('is_active',true).order('created_at'));if(mounted)setState(()=>paymentMethods=rows);}catch(_){}if(mounted)setState(()=>loadingPaymentMethods=false);}
+  Future<void> _loadPaymentMethods()async{try{final rows=List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select('id').eq('is_active',true).order('created_at'));if(mounted)setState(()=>selectedPaymentMethod=rows.isEmpty?null:rows.first['id'].toString());}catch(_){}if(mounted)setState(()=>loadingPaymentMethods=false);}
   Future<void> send()async{
     if(!agreedTerms){setState(()=>error='Setujui syarat dan ketentuan terlebih dahulu.');return;}
     if(shippingMethod==null){setState(()=>error='Pilih ekspedisi pengiriman terlebih dahulu.');return;}
-    if(loadingPaymentMethods||paymentMethods.isEmpty||selectedPaymentMethod==null){setState(()=>error='Pilih metode pembayaran yang tersedia. Jika belum ada, minta Admin menambahkan metode pembayaran terlebih dahulu.');return;}
+    if(loadingPaymentMethods||selectedPaymentMethod==null){setState(()=>error='Metode pembayaran otomatis belum tersedia. Silakan hubungi Admin.');return;}
     if(!shippingInsurance){setState(()=>error='Asuransi pengiriman wajib dicentang.');return;}
     if(dpPercent<1||dpPercent>100){setState(()=>error='Uang muka harus antara 1 sampai 100 persen.');return;}
     if([shipStreet,shipHouse,shipRtRw,shipKelurahan,shipKecamatan,shipCity,shipPostal].any((x)=>x.text.trim().isEmpty)){setState(()=>error='Lengkapi seluruh alamat pengiriman.');return;}
@@ -1389,7 +1392,7 @@ class _ApplyPageState extends State<ApplyPage>{
     DropdownButtonFormField<String>(value:shippingMethod,decoration:const InputDecoration(labelText:'Metode pengiriman',border:OutlineInputBorder()),items:shippingMethods.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:busy?null:(v)=>setState(()=>shippingMethod=v)),
     if(shippingMethod!=null)const Padding(padding:EdgeInsets.only(top:6),child:Text('Pengiriman ini Gratis Ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
     const SizedBox(height:12),
-    if(loadingPaymentMethods)const Center(child:CircularProgressIndicator()) else if(paymentMethods.isEmpty)const Text('Metode pembayaran belum tersedia. Silakan hubungi Admin.',style:TextStyle(color:Colors.red)) else DropdownButtonFormField<String>(value:selectedPaymentMethod,decoration:const InputDecoration(labelText:'Metode pembayaran',border:OutlineInputBorder()),items:paymentMethods.map((m)=>DropdownMenuItem(value:m['id'].toString(),child:Text((m['name']??'Metode pembayaran').toString()))).toList(),onChanged:busy?null:(v)=>setState(()=>selectedPaymentMethod=v)),
+    if(loadingPaymentMethods)const Padding(padding:EdgeInsets.symmetric(vertical:4),child:LinearProgressIndicator()),
     CheckboxListTile(contentPadding:EdgeInsets.zero,value:shippingInsurance,onChanged:busy?null:(v)=>setState(()=>shippingInsurance=v??false),controlAffinity:ListTileControlAffinity.leading,title:const Text('Asuransi pengiriman (Wajib)')),
     const SizedBox(height:10),
     DropdownButtonFormField<int>(value:tenor,decoration:const InputDecoration(labelText:'Tenor cicilan',border:OutlineInputBorder()),items:tenors.map((v)=>DropdownMenuItem(value:v,child:Text('$v bulan'))).toList(),onChanged:busy?null:(v)=>setState(()=>tenor=v??tenor)),
@@ -2443,69 +2446,100 @@ class KreditKuMarkPainter extends CustomPainter {
   @override bool shouldRepaint(covariant KreditKuMarkPainter oldDelegate)=>false;
 }
 
+class _KreditKuAdPhoto extends StatelessWidget {
+  final int index;
+  const _KreditKuAdPhoto({required this.index});
+  static final Future<ui.Image> _image=() async {
+    final data=await rootBundle.load('assets/kreditku_ads.webp');
+    final codec=await ui.instantiateImageCodec(data.buffer.asUint8List());
+    final frame=await codec.getNextFrame();
+    return frame.image;
+  }();
+  @override Widget build(BuildContext context)=>ClipRRect(
+    borderRadius:BorderRadius.circular(15),
+    child:FutureBuilder<ui.Image>(
+      future:_image,
+      builder:(context,snapshot){
+        if(!snapshot.hasData)return Container(color:Colors.white.withOpacity(.12),child:const Center(child:Icon(Icons.phone_android,color:Colors.white,size:42)));
+        return CustomPaint(painter:_KreditKuAdPhotoPainter(snapshot.data!,index),size:Size.infinite);
+      },
+    ),
+  );
+}
+class _KreditKuAdPhotoPainter extends CustomPainter {
+  final ui.Image image; final int index;
+  _KreditKuAdPhotoPainter(this.image,this.index);
+  @override void paint(Canvas canvas,Size size){
+    final col=index%4,row=index~/4;
+    final src=Rect.fromLTWH(col*image.width/4,row*image.height/2,image.width/4,image.height/2);
+    canvas.drawImageRect(image,src,Offset.zero&size,Paint()..filterQuality=FilterQuality.high);
+  }
+  @override bool shouldRepaint(covariant _KreditKuAdPhotoPainter old)=>old.image!=image||old.index!=index;
+}
+class _KreditKuAdSlide extends StatelessWidget {
+  final String eyebrow,title,detail; final int imageIndex; final Color accent; final List<String> marks;
+  const _KreditKuAdSlide({required this.eyebrow,required this.title,required this.detail,required this.imageIndex,required this.accent,required this.marks});
+  Widget _pill(String label)=>Container(
+    padding:const EdgeInsets.symmetric(horizontal:8,vertical:6),
+    decoration:BoxDecoration(color:Colors.white.withOpacity(.17),borderRadius:BorderRadius.circular(9),border:Border.all(color:Colors.white38)),
+    child:Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:10)));
+  @override Widget build(BuildContext context)=>Container(
+    margin:const EdgeInsets.symmetric(horizontal:2,vertical:3),
+    decoration:BoxDecoration(gradient:LinearGradient(colors:[accent,const Color(0xFF087EA4),const Color(0xFF123B70)],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(20),boxShadow:[BoxShadow(color:accent.withOpacity(.20),blurRadius:12,offset:const Offset(0,5))]),
+    child:ClipRRect(borderRadius:BorderRadius.circular(20),child:Stack(children:[
+      Positioned(right:-28,top:-34,child:Container(width:150,height:150,decoration:BoxDecoration(color:Colors.white.withOpacity(.08),shape:BoxShape.circle))),
+      Padding(padding:const EdgeInsets.fromLTRB(14,12,10,10),child:Row(children:[
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
+          Text(eyebrow.toUpperCase(),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFFFFD36A),fontWeight:FontWeight.bold,fontSize:10,letterSpacing:.7)),
+          const SizedBox(height:6),
+          Text(title,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:17,height:1.12)),
+          const SizedBox(height:6),
+          Text(detail,maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontSize:11,height:1.22)),
+          const SizedBox(height:8),
+          Wrap(spacing:5,runSpacing:5,children:marks.map(_pill).toList()),
+        ])),
+        const SizedBox(width:8),
+        SizedBox(width:104,height:158,child:_KreditKuAdPhoto(index:imageIndex)),
+      ])),
+    ])),
+  );
+}
 class PromoBanner extends StatefulWidget {
   const PromoBanner({super.key});
   @override State<PromoBanner> createState()=>_PromoBannerState();
 }
 class _PromoBannerState extends State<PromoBanner> {
-  final PageController controller=PageController();
-  Timer? timer;
-  int page=0;
-  @override void initState(){
-    super.initState();
-    timer=Timer.periodic(const Duration(seconds:4),(_){
-      if(!mounted||!controller.hasClients)return;
-      page=(page+1)%5;
-      controller.animateToPage(page,duration:const Duration(milliseconds:450),curve:Curves.easeInOut);
-    });
-  }
+  final PageController controller=PageController(); Timer? timer; int page=0;
+  @override void initState(){super.initState();timer=Timer.periodic(const Duration(seconds:4),(_){if(!mounted||!controller.hasClients)return;page=(page+1)%5;controller.animateToPage(page,duration:const Duration(milliseconds:450),curve:Curves.easeInOut);});}
   @override void dispose(){timer?.cancel();controller.dispose();super.dispose();}
-
-  Widget _personProduct(String person,IconData product,Color accent)=>SizedBox(
-    width:104,
-    child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
-      Container(width:72,height:72,decoration:BoxDecoration(color:Colors.white.withOpacity(.20),shape:BoxShape.circle,border:Border.all(color:Colors.white.withOpacity(.55),width:2)),child:Center(child:Text(person,style:const TextStyle(fontSize:43)))),
-      const SizedBox(height:7),
-      Container(width:68,height:50,decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(14),boxShadow:[BoxShadow(color:Colors.black.withOpacity(.16),blurRadius:9,offset:const Offset(0,4))]),child:Icon(product,size:35,color:accent)),
-    ]),
-  );
-  Widget _pill(String label)=>Container(
-    padding:const EdgeInsets.symmetric(horizontal:8,vertical:6),
-    decoration:BoxDecoration(color:Colors.white.withOpacity(.17),borderRadius:BorderRadius.circular(9),border:Border.all(color:Colors.white38)),
-    child:Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:10)));
-  Widget _slide({required String eyebrow,required String title,required String detail,required String person,required IconData product,required Color accent,required List<String> marks}){
-    return Container(
-      margin:const EdgeInsets.symmetric(horizontal:2,vertical:3),
-      decoration:BoxDecoration(gradient:LinearGradient(colors:[accent,const Color(0xFF087EA4),const Color(0xFF123B70)],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(20),boxShadow:[BoxShadow(color:accent.withOpacity(.20),blurRadius:12,offset:const Offset(0,5))]),
-      child:ClipRRect(borderRadius:BorderRadius.circular(20),child:Stack(children:[
-        Positioned(right:-28,top:-34,child:Container(width:150,height:150,decoration:BoxDecoration(color:Colors.white.withOpacity(.08),shape:BoxShape.circle))),
-        Positioned(right:-22,bottom:-55,child:Container(width:160,height:160,decoration:BoxDecoration(color:Colors.white.withOpacity(.07),shape:BoxShape.circle))),
-        Padding(padding:const EdgeInsets.fromLTRB(14,12,10,10),child:Row(children:[
-          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
-            Text(eyebrow.toUpperCase(),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFFFFD36A),fontWeight:FontWeight.bold,fontSize:10,letterSpacing:.7)),
-            const SizedBox(height:6),
-            Text(title,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:17,height:1.12)),
-            const SizedBox(height:6),
-            Text(detail,maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontSize:11,height:1.22)),
-            const SizedBox(height:8),
-            Wrap(spacing:5,runSpacing:5,children:marks.map(_pill).toList()),
-          ])),
-          const SizedBox(width:5),
-          _personProduct(person,product,accent),
-        ])),
-      ])),
-    );
-  }
   @override Widget build(BuildContext context)=>Column(children:[
     SizedBox(height:188,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
-      _slide(eyebrow:'Kredit HP online',title:'Wujudkan HP impianmu!',detail:'Pilih smartphone favorit dan ajukan cicilan dengan langkah yang mudah.',person:'👩🏻',product:Icons.smartphone,accent:const Color(0xFF06AFCB),marks:['Pilihan smartphone','Cicilan fleksibel']),
-      _slide(eyebrow:'Mudah dan aman',title:'Belanja lebih nyaman',detail:'Pantau pengajuan dan pembayaran melalui aplikasi KreditKu.',person:'🧑🏽',product:Icons.verified_user,accent:const Color(0xFF087E9B),marks:['Proses jelas','Informasi transparan']),
-      _slide(eyebrow:'Toko terpercaya',title:'Produk pilihan untukmu',detail:'Lihat katalog HP dan informasi produk sebelum mengajukan pembelian.',person:'👨🏻',product:Icons.storefront,accent:const Color(0xFF1765A8),marks:['Katalog produk','Layanan KreditKu']),
-      _slide(eyebrow:'Pembayaran praktis',title:'Pilih cara pembayaran',detail:'Ikuti instruksi pembayaran yang tersedia dari Admin KreditKu.',person:'👩🏽',product:Icons.qr_code_2,accent:const Color(0xFF087E9B),marks:['Transfer bank','QRIS dan lainnya']),
-      _slide(eyebrow:'Pengiriman pesanan',title:'HP sampai ke tujuan',detail:'Pantau status pesanan dan informasi pengiriman melalui aplikasi.',person:'🧑🏻',product:Icons.local_shipping,accent:const Color(0xFF145DA0),marks:['Status pengiriman','Info pesanan']),
+      const _KreditKuAdSlide(eyebrow:'Kredit HP online',title:'Wujudkan HP impianmu!',detail:'Pilih smartphone favorit dan ajukan cicilan dengan langkah yang mudah.',imageIndex:0,accent:Color(0xFF06AFCB),marks:['Pilihan smartphone','Cicilan fleksibel']),
+      const _KreditKuAdSlide(eyebrow:'Mudah dan aman',title:'Belanja lebih nyaman',detail:'Pantau pengajuan dan pembayaran melalui aplikasi KreditKu.',imageIndex:1,accent:Color(0xFF087E9B),marks:['Proses jelas','Informasi transparan']),
+      const _KreditKuAdSlide(eyebrow:'Toko terpercaya',title:'Produk pilihan untukmu',detail:'Lihat katalog HP dan informasi produk sebelum mengajukan pembelian.',imageIndex:2,accent:Color(0xFF1765A8),marks:['Katalog produk','Layanan KreditKu']),
+      const _KreditKuAdSlide(eyebrow:'Pembayaran praktis',title:'Pilih cara pembayaran',detail:'Ikuti instruksi pembayaran yang tersedia dari Admin KreditKu.',imageIndex:3,accent:Color(0xFF087E9B),marks:['Transfer bank','QRIS dan lainnya']),
+      const _KreditKuAdSlide(eyebrow:'Pengiriman pesanan',title:'HP sampai ke tujuan',detail:'Pantau status pesanan dan informasi pengiriman melalui aplikasi.',imageIndex:4,accent:Color(0xFF145DA0),marks:['Status pengiriman','Info pesanan']),
     ])),
     const SizedBox(height:7),
     Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(5,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8))))),
+  ]);
+}
+class ApplicationPromoBanner extends StatefulWidget {
+  const ApplicationPromoBanner({super.key});
+  @override State<ApplicationPromoBanner> createState()=>_ApplicationPromoBannerState();
+}
+class _ApplicationPromoBannerState extends State<ApplicationPromoBanner> {
+  final PageController controller=PageController(); Timer? timer; int page=0;
+  @override void initState(){super.initState();timer=Timer.periodic(const Duration(seconds:4),(_){if(!mounted||!controller.hasClients)return;page=(page+1)%3;controller.animateToPage(page,duration:const Duration(milliseconds:450),curve:Curves.easeInOut);});}
+  @override void dispose(){timer?.cancel();controller.dispose();super.dispose();}
+  @override Widget build(BuildContext context)=>Column(children:[
+    SizedBox(height:188,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
+      const _KreditKuAdSlide(eyebrow:'Langkah pertama',title:'Pengajuan mudah',detail:'Cukup isi data diri dengan lengkap, lalu tunggu proses verifikasi dari Admin.',imageIndex:5,accent:Color(0xFF06AFCB),marks:['Isi data','Tunggu verifikasi']),
+      const _KreditKuAdSlide(eyebrow:'Pantau pengajuan',title:'Cek status berkala',detail:'Buka menu status pengajuan untuk melihat perkembangan pemeriksaan data Anda.',imageIndex:6,accent:Color(0xFF087E9B),marks:['Status terkini','Informasi jelas']),
+      const _KreditKuAdSlide(eyebrow:'Siap berbelanja',title:'Checkout gadget impian',detail:'Setelah pengajuan disetujui, lanjutkan checkout gadget pilihan Anda.',imageIndex:7,accent:Color(0xFF1765A8),marks:['Pilih gadget','Lanjut checkout']),
+    ])),
+    const SizedBox(height:7),
+    Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(3,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8))))),
   ]);
 }
 
