@@ -69,7 +69,13 @@ class KreditKuUpdateService {
       final release = decoded;
       if (release['draft'] == true || release['prerelease'] == true) return;
       final tag = (release['tag_name'] ?? '').toString().replaceFirst(RegExp(r'^v'), '');
-      final match = RegExp(r'^(.+)\+(\d+)
+      final pieces = tag.split('+');
+      if (pieces.length != 2 || pieces[0].isEmpty) {
+        debugPrint('KreditKu updater: format tag rilis tidak valid: $tag');
+        return;
+      }
+      final versionName = pieces[0];
+      final latestBuild = int.tryParse(pieces[1]) ?? 0;
       final current = await PackageInfo.fromPlatform();
       final currentBuild = int.tryParse(current.buildNumber) ?? 0;
       debugPrint('KreditKu updater: build terpasang=$currentBuild, build terbaru=$latestBuild.');
