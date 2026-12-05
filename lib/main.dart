@@ -577,7 +577,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     notificationChannel=supabase.channel('customer-floating-notifications-$uid')
       .onPostgresChanges(event:PostgresChangeEvent.insert,schema:'public',table:'customer_notifications',
         filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'customer_id',value:uid),
-        callback:(payload){if(!mounted)return;final row=payload.newRecord;ScaffoldMessenger.of(context).showSnackBar(SnackBar(behavior:SnackBarBehavior.floating,duration:const Duration(seconds:5),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text((row['title']??'Notifikasi KreditKu').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),Text((row['message']??'Ada pembaruan untuk akun Anda.').toString())]),action:SnackBarAction(label:'Buka',onPressed:()=>setState(()=>tab=4))));}).subscribe();
+        callback:(payload){if(!mounted)return;final row=payload.newRecord;ScaffoldMessenger.of(context).showSnackBar(SnackBar(behavior:SnackBarBehavior.floating,duration:const Duration(seconds:5),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text((row['title']??'Notifikasi KreditKu').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),Text((row['message']??'Ada pembaruan untuk akun Anda.').toString())]),action:SnackBarAction(label:'Buka',onPressed:()=>setState(()=>tab=8))));}).subscribe();
   }
   @override void didChangeAppLifecycleState(AppLifecycleState state){
     if(state==AppLifecycleState.resumed&&mounted){setState(()=>products=loadProducts());}
@@ -605,26 +605,82 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
   Future<void> refresh() async{setState((){products=loadProducts();verification=loadVerification();hasOpenCredit=loadOpenCredit();hasApprovedProductApplication=loadApprovedProductApplication();approvedApplication=loadActiveApprovedApplication();});await Future.wait([products,verification,hasOpenCredit,hasApprovedProductApplication,approvedApplication]);}
   Widget _home(){
-    return ListView(padding:const EdgeInsets.all(16),children:[
-      const PromoBanner(),
-      const SizedBox(height:16),
-      const Text('Layanan KreditKu',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
-      const SizedBox(height:10),
-      GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:1.28,children:[
-        _homeTile(Icons.assignment_outlined,'Isi Pengajuan','Verifikasi data diri',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification()))),
-        _homeTile(Icons.fact_check_outlined,'Cek Status','Lihat hasil pengajuan',()=>setState(()=>tab=1)),
-        _homeTile(Icons.account_balance_wallet_outlined,'Metode Pembayaran','Lihat pembayaran pengajuan',()=>setState(()=>tab=3)),
-        _homeTile(Icons.account_balance_wallet_outlined,'Bayar / Cicilan','Pengajuan dan pembayaran',()=>setState(()=>tab=3)),
-      ]),
-      const SizedBox(height:16),
-      FutureBuilder<Map<String,dynamic>?>(future:verification,builder:(context,snap){
-        final row=snap.data; final status=(row?['status']??'belum').toString();
-        if(status=='approved')return Card(color:Colors.green.shade50,child:const ListTile(leading:Icon(Icons.verified,color:Colors.green,size:30),title:Text('Data Anda telah terverifikasi'),subtitle:Text('Silakan pilih produk untuk melanjutkan.')));
-        if(status=='pending'||status=='reviewing')return Card(child:const ListTile(leading:Icon(Icons.hourglass_top,color:Colors.orange),title:Text('Verifikasi sedang diproses'),subtitle:Text('Tim Admin sedang memeriksa data Anda.')));
-        return Card(child:ListTile(leading:const Icon(Icons.info_outline),title:Text(status=='rejected'?'Data perlu diperbaiki':'Mulai pengajuan Anda'),subtitle:Text(status=='rejected'?(row?['admin_note']??'Silakan periksa kembali data Anda.').toString():'Isi pengajuan data diri agar dapat memilih produk.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification()))));
-      }),
+    const cyan=Color(0xFF08AED4);
+    return ListView(padding:const EdgeInsets.fromLTRB(18,18,18,28),children:[
+      Container(
+        decoration:BoxDecoration(gradient:const LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0xFFFFFFFF),Color(0xFFE0FAFF),Color(0xFF9DEBFA)]),borderRadius:BorderRadius.circular(26)),
+        padding:const EdgeInsets.fromLTRB(18,22,18,20),
+        child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          const Text('Kredit HP Online Tanpa DP',style:TextStyle(fontSize:25,fontWeight:FontWeight.w800,color:cyan,height:1.2)),
+          const SizedBox(height:12),
+          const Text('Tak perlu repot memikirkan HP baru, karena kini kamu bisa membeli ponsel terbaru dengan kredit online bersama Kreditku, Nikmati proses pengajuan yang cepat dan mudah, serta berbagai pilihan tenor fleksibel yang bisa disesuaikan dengan budgetmu. Dan mendukung berbagai metode pengiriman, Segera ajukan kredit dan dapatkan ponsel impianmu tanpa harus menunggu.',style:TextStyle(fontSize:15.5,height:1.55,color:Color(0xFF555B60))),
+          const SizedBox(height:18),
+          ClipRRect(borderRadius:BorderRadius.circular(22),child:Stack(children:[
+            Image.network('https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?auto=format&fit=crop&w=1200&q=85',height:230,width:double.infinity,fit:BoxFit.cover,errorBuilder:(c,e,st)=>Container(height:230,color:const Color(0xFFB9F1FA),child:const Center(child:Icon(Icons.phone_iphone,size:90,color:cyan)))),
+            Positioned(left:12,bottom:12,right:12,child:FilledButton(onPressed:()=>setState(()=>tab=1),style:FilledButton.styleFrom(backgroundColor:cyan,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:15)),child:const Text('Ajukan Sekarang',style:TextStyle(fontWeight:FontWeight.bold,fontSize:16)))),
+          ])),
+        ]),
+      ),
+      const SizedBox(height:26),
+      const Text('Cara Belanja HP dengan Kredit di Kreditku',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800,color:cyan)),
+      const SizedBox(height:14),
+      ...[
+        ['Pilih HP incaranmu di Kreditku.',Icons.phone_android],
+        ['Klik fitur Ajukan dan isi datamu untuk verifikasi.',Icons.assignment_turned_in_outlined],
+        ['Jika datamu telah disetujui, pilih gadget incaranmu.',Icons.verified_user_outlined],
+        ['Pilih nominal uang muka dan tenor. Lalu konfirmasi pembelian HP dan tanda tangan.',Icons.draw_outlined],
+        ['Jika pembelianmu disetujui, lanjutkan pembayaran uang muka dengan berbagai metode pembayaran yang tersedia di KreditKu.',Icons.payments_outlined],
+      ].asMap().entries.map((entry)=>Card(
+        margin:const EdgeInsets.only(bottom:14),
+        elevation:2,
+        shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(24)),
+        child:Padding(padding:const EdgeInsets.fromLTRB(18,20,18,22),child:Column(children:[
+          Container(width:42,height:42,decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:cyan,width:2)),child:Center(child:Text('${entry.key+1}',style:const TextStyle(color:cyan,fontSize:20,fontWeight:FontWeight.bold)))),
+          const SizedBox(height:14),
+          Container(width:132,height:112,decoration:BoxDecoration(color:const Color(0xFFE1FAFC),borderRadius:BorderRadius.circular(24)),child:Icon(entry.value[1] as IconData,size:66,color:cyan)),
+          const SizedBox(height:16),
+          Text(entry.value[0] as String,textAlign:TextAlign.center,style:const TextStyle(fontSize:16,height:1.5,color:Color(0xFF4E5358))),
+        ])),
+      )),
+      const SizedBox(height:12),
+      Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:const Color(0xFFF4F5F6),borderRadius:BorderRadius.circular(28)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        const Text('Ini Kelebihan Membeli HP dengan Kredit di Kreditku',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800,color:cyan)),
+        const SizedBox(height:14),
+        _benefitCard('Tenor Fleksibel','Cicilan jadi ringan dengan tenor panjang hingga 24 bulan. Bunga ringan juga bikin kamu lebih tenang.',Icons.calendar_month_outlined),
+        _benefitCard('Bunga Rendah','Bunga rendah dari 3.7% per bulan, tidak perlu khawatir kredit HP di KREDITKU. Nikmati pengalaman kredit HP online praktis dengan KREDITKU yang transparan.',Icons.percent),
+        _benefitCard('Aman & Terpercaya','KREDITKU sebagai aplikasi kredit digital sudah terdaftar dan diawasi oleh OJK.',Icons.verified_user_outlined),
+      ])),
     ]);
   }
+  Widget _benefitCard(String title,String detail,IconData icon)=>Card(
+    margin:const EdgeInsets.only(top:12),
+    shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(22)),
+    child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[Icon(icon,color:const Color(0xFF08AED4),size:25),const SizedBox(width:10),Expanded(child:Text(title,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800,color:Color(0xFF08AED4))))]),
+      const SizedBox(height:12),Text(detail,style:const TextStyle(fontSize:15.5,height:1.55,color:Color(0xFF555B60))),
+    ])),
+  );
+  Widget _applicationHub()=>ListView(padding:const EdgeInsets.all(16),children:[
+    const Text('Pengajuan & Layanan',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
+    const SizedBox(height:6),
+    const Text('Akses pengajuan, status, pembayaran, riwayat, dan pesan KreditKu dari satu tempat.',style:TextStyle(color:Colors.black54)),
+    const SizedBox(height:14),
+    GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:1.2,children:[
+      _homeTile(Icons.assignment_outlined,'Isi Pengajuan','Verifikasi data diri',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification()))),
+      _homeTile(Icons.fact_check_outlined,'Cek Status','Lihat hasil pengajuan',()=>setState(()=>tab=6)),
+      _homeTile(Icons.account_balance_wallet_outlined,'Pembayaran & Riwayat','Lihat pembayaran dan kuitansi',()=>setState(()=>tab=7)),
+      _homeTile(Icons.notifications_outlined,'Pesan & Notifikasi','Informasi dari Admin',()=>setState(()=>tab=8)),
+    ]),
+    const SizedBox(height:16),
+    FutureBuilder<Map<String,dynamic>?>(future:verification,builder:(context,snap){
+      final row=snap.data; final status=(row?['status']??'belum').toString();
+      if(status=='approved')return Card(color:Colors.green.shade50,child:const ListTile(leading:Icon(Icons.verified,color:Colors.green,size:30),title:Text('Data Anda telah terverifikasi'),subtitle:Text('Silakan pilih produk untuk melanjutkan.')));
+      if(status=='pending'||status=='reviewing')return const Card(child:ListTile(leading:Icon(Icons.hourglass_top,color:Colors.orange),title:Text('Verifikasi sedang diproses'),subtitle:Text('Tim Admin sedang memeriksa data Anda.')));
+      return Card(child:ListTile(leading:const Icon(Icons.info_outline),title:Text(status=='rejected'?'Data perlu diperbaiki':'Mulai pengajuan Anda'),subtitle:Text(status=='rejected'?(row?['admin_note']??'Silakan periksa kembali data Anda.').toString():'Isi pengajuan data diri agar dapat memilih produk.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification()))));
+    }),
+    const SizedBox(height:12),
+    const PromoBanner(),
+  ]);
   Widget _homeTile(IconData icon,String title,String subtitle,VoidCallback action)=>Card(clipBehavior:Clip.antiAlias,elevation:2,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:action,child:Container(decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFFEAF4FF),Color(0xFFFFFFFF)])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Container(width:44,height:44,decoration:BoxDecoration(color:const Color(0xFF145DA0),borderRadius:BorderRadius.circular(13)),child:Icon(icon,size:25,color:Colors.white)),const SizedBox(height:10),Text(title,style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF12345A))),Text(subtitle,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
   Future<void> cancelApprovedApplication(Map<String,dynamic> row) async {
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Batalkan pengajuan?'),content:const Text('Pengajuan akan ditandai dibatalkan oleh pelanggan. Setelah dibatalkan, Anda dapat memilih produk dan mengajukan kembali.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Kembali')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Ya, batalkan'))]));
@@ -668,7 +724,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       final verified=v?['status']=='approved';
       final locked=vs.data?[1] as bool? ?? false;
       return RefreshIndicator(onRefresh:refresh,child:ListView(padding:const EdgeInsets.all(14),children:[
-        const PromoBanner(),const SizedBox(height:12),
+        const SizedBox(height:4),
         Row(children:[const Expanded(child:Text('Katalog handphone',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),IconButton.filledTonal(tooltip:customerProductsGridView?'Tampilan daftar':'Tampilan dua kolom',onPressed:()=>setState(()=>customerProductsGridView=!customerProductsGridView),icon:Icon(customerProductsGridView?Icons.view_list:Icons.grid_view))]),
         Text(verified?'Lihat referensi produk dan pilih handphone yang Anda inginkan.':'Katalog dapat dilihat sebagai referensi. Pengajuan aktif setelah verifikasi awal disetujui.',style:const TextStyle(color:Colors.black54)),
         if(locked)const Card(child:ListTile(leading:Icon(Icons.lock_clock,color:Colors.orange),title:Text('Pengajuan sedang berjalan'),subtitle:Text('Pengajuan baru terbuka kembali setelah seluruh cicilan sebelumnya lunas.'))),
@@ -702,20 +758,20 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     });
   });
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('KreditKu'),actions:[if(tab!=0)IconButton(tooltip:'Beranda',onPressed:()=>setState(()=>tab=0),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Notifikasi',onPressed:()=>setState(()=>tab=5),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
-    body:brandedBackground(tab==0?_home():tab==1?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==2?_productsPage():tab==3?const CustomerHistory():tab==4?const CustomerProfile():const CustomerNotificationsPage()),
+    appBar:AppBar(title:const Text('KreditKu'),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
+    body:brandedBackground(tab==0?_home():tab==1?_applicationHub():tab==2?_productsPage():tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():const CustomerNotificationsPage()),
     floatingActionButton:tab==0?FloatingActionButton.extended(
       onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),
       icon:const Icon(Icons.chat_bubble_outline),label:const Text('Chat Admin'),
     ):null,
     bottomNavigationBar:NavigationBar(
-      selectedIndex: const [0,2,4,5].contains(tab) ? [0,2,4,5].indexOf(tab) : 0,
-      onDestinationSelected:(index)=>setState(()=>tab=[0,2,4,5][index]),
+      selectedIndex: const [0,1,2,4].contains(tab) ? [0,1,2,4].indexOf(tab) : 1,
+      onDestinationSelected:(index)=>setState(()=>tab=[0,1,2,4][index]),
       destinations:const [
         NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:'Beranda'),
+        NavigationDestination(icon:Icon(Icons.assignment_outlined),selectedIcon:Icon(Icons.assignment),label:'Pengajuan'),
         NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android),label:'Produk'),
         NavigationDestination(icon:Icon(Icons.person_outline),selectedIcon:Icon(Icons.person),label:'Profil'),
-        NavigationDestination(icon:Icon(Icons.notifications_outlined),selectedIcon:Icon(Icons.notifications),label:'Notifikasi'),
       ],
     ),
   );
