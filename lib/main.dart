@@ -45,7 +45,7 @@ class KreditKuUpdateService {
       'https://api.github.com/repos/1boutt/KreditKu-Android/releases/latest';
   static bool _dialogShown = false;
   static bool _checking = false;
-  static DateTime? _lastCheckAt;
+  static DateTime? _lastSuccessfulCheckAt;
 
   static Future<void> checkAndPrompt(BuildContext context) async {
     if (!Platform.isAndroid ||
@@ -56,13 +56,12 @@ class KreditKuUpdateService {
     }
 
     final now = DateTime.now();
-    if (_lastCheckAt != null &&
-        now.difference(_lastCheckAt!) < const Duration(minutes: 10)) {
+    if (_lastSuccessfulCheckAt != null &&
+        now.difference(_lastSuccessfulCheckAt!) < const Duration(minutes: 10)) {
       return;
     }
 
     _checking = true;
-    _lastCheckAt = now;
     try {
       final response = await http.get(
         Uri.parse(_releaseApi),
@@ -84,6 +83,9 @@ class KreditKuUpdateService {
         return;
       }
 
+      // Only throttle after a successful GitHub response. Network/API failures
+      // remain eligible for retry on the next app resume.
+      _lastSuccessfulCheckAt = DateTime.now();
       final release = decoded;
       if (release['draft'] == true || release['prerelease'] == true) {
         return;
