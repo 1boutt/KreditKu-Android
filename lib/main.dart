@@ -621,10 +621,14 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
           const SizedBox(height:12),
           const Text('Tak perlu repot memikirkan HP baru, karena kini kamu bisa membeli ponsel terbaru dengan kredit online bersama Kreditku, Nikmati proses pengajuan yang cepat dan mudah, serta berbagai pilihan tenor fleksibel yang bisa disesuaikan dengan budgetmu. Dan mendukung berbagai metode pengiriman, Segera ajukan kredit dan dapatkan ponsel impianmu tanpa harus menunggu.',style:TextStyle(fontSize:15.5,height:1.55,color:Color(0xFF555B60))),
           const SizedBox(height:18),
-          ClipRRect(borderRadius:BorderRadius.circular(22),child:Stack(children:[
-            Image.network('https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?auto=format&fit=crop&w=1200&q=85',height:230,width:double.infinity,fit:BoxFit.cover,errorBuilder:(c,e,st)=>Container(height:230,color:const Color(0xFFB9F1FA),child:const Center(child:Icon(Icons.phone_iphone,size:90,color:cyan)))),
-            Positioned(left:12,bottom:12,right:12,child:FilledButton(onPressed:()=>setState(()=>tab=1),style:FilledButton.styleFrom(backgroundColor:cyan,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:15)),child:const Text('Ajukan Sekarang',style:TextStyle(fontWeight:FontWeight.bold,fontSize:16)))),
-          ])),
+          const PromoBanner(),
+          const SizedBox(height:14),
+          SizedBox(width:double.infinity,child:FilledButton.icon(
+            onPressed:()=>setState(()=>tab=1),
+            icon:const Icon(Icons.shopping_bag_outlined),
+            label:const Text('Ajukan Sekarang',style:TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
+            style:FilledButton.styleFrom(backgroundColor:cyan,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:15),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),
+          )),
         ]),
       ),
       const SizedBox(height:26),
