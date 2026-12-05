@@ -489,6 +489,15 @@ class _LoginPageState extends State<LoginPage> {
       const Text('Harap pastikan isi seluruh data dengan benar.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
       const SizedBox(height: 22),
       const Text('PT KREDITKU INDO DIGITAL', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 0.7, color: Color(0xFF145DA0))),
+      const SizedBox(height:8),
+      FutureBuilder<PackageInfo>(
+        future:PackageInfo.fromPlatform(),
+        builder:(context,snapshot)=>Text(
+          snapshot.hasData?'Versi aplikasi ${snapshot.data!.version}+${snapshot.data!.buildNumber}':'Versi aplikasi',
+          textAlign:TextAlign.center,
+          style:const TextStyle(fontSize:11,color:Colors.black54,fontWeight:FontWeight.w600),
+        ),
+      ),
     ])))))),
       ]),
     ),
@@ -612,22 +621,22 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   Future<void> refresh() async{setState((){products=loadProducts();verification=loadVerification();hasOpenCredit=loadOpenCredit();hasApprovedProductApplication=loadApprovedProductApplication();approvedApplication=loadActiveApprovedApplication();});await Future.wait([products,verification,hasOpenCredit,hasApprovedProductApplication,approvedApplication]);}
   Widget _home(){
     const cyan=Color(0xFF08AED4);
-    return ListView(padding:const EdgeInsets.fromLTRB(18,18,18,28),children:[
+    return ListView(padding:const EdgeInsets.fromLTRB(14,10,14,28),children:[
+      const PromoBanner(),
+      const SizedBox(height:16),
       Container(
-        decoration:BoxDecoration(gradient:const LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0xFFFFFFFF),Color(0xFFE0FAFF),Color(0xFF9DEBFA)]),borderRadius:BorderRadius.circular(26)),
-        padding:const EdgeInsets.fromLTRB(18,22,18,20),
+        decoration:BoxDecoration(gradient:const LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0xFFFFFFFF),Color(0xFFE0FAFF)]),borderRadius:BorderRadius.circular(22)),
+        padding:const EdgeInsets.fromLTRB(16,16,16,18),
         child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Text('Kredit HP Online Tanpa DP',style:TextStyle(fontSize:25,fontWeight:FontWeight.w800,color:cyan,height:1.2)),
-          const SizedBox(height:12),
-          const Text('Tak perlu repot memikirkan HP baru, karena kini kamu bisa membeli ponsel terbaru dengan kredit online bersama Kreditku, Nikmati proses pengajuan yang cepat dan mudah, serta berbagai pilihan tenor fleksibel yang bisa disesuaikan dengan budgetmu. Dan mendukung berbagai metode pengiriman, Segera ajukan kredit dan dapatkan ponsel impianmu tanpa harus menunggu.',style:TextStyle(fontSize:15.5,height:1.55,color:Color(0xFF555B60))),
-          const SizedBox(height:18),
-          const PromoBanner(),
+          const Text('Kredit HP Online Tanpa DP',style:TextStyle(fontSize:23,fontWeight:FontWeight.w800,color:cyan,height:1.2)),
+          const SizedBox(height:8),
+          const Text('Nikmati proses pengajuan yang mudah, pilihan smartphone, serta cicilan dan metode pembayaran sesuai ketentuan yang tersedia di KreditKu.',style:TextStyle(fontSize:14.5,height:1.45,color:Color(0xFF555B60))),
           const SizedBox(height:14),
           SizedBox(width:double.infinity,child:FilledButton.icon(
             onPressed:()=>setState(()=>tab=1),
             icon:const Icon(Icons.shopping_bag_outlined),
             label:const Text('Ajukan Sekarang',style:TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
-            style:FilledButton.styleFrom(backgroundColor:cyan,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:15),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),
+            style:FilledButton.styleFrom(backgroundColor:cyan,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:14),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),
           )),
         ]),
       ),
@@ -2451,68 +2460,51 @@ class _PromoBannerState extends State<PromoBanner> {
     });
   }
   @override void dispose(){timer?.cancel();controller.dispose();super.dispose();}
-  Widget _paymentBadge(IconData icon,String label)=>Container(
-    width:60,height:52,padding:const EdgeInsets.symmetric(vertical:5),
-    decoration:BoxDecoration(color:Colors.white.withOpacity(.96),borderRadius:BorderRadius.circular(11),boxShadow:[BoxShadow(color:Colors.black.withOpacity(.12),blurRadius:7,offset:const Offset(0,3))]),
+
+  Widget _personProduct(String person,IconData product,Color accent)=>SizedBox(
+    width:104,
     child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
-      Icon(icon,color:const Color(0xFF145DA0),size:22),
-      const SizedBox(height:2),
-      Text(label,style:const TextStyle(color:Color(0xFF12345A),fontSize:8,fontWeight:FontWeight.w900)),
+      Container(width:72,height:72,decoration:BoxDecoration(color:Colors.white.withOpacity(.20),shape:BoxShape.circle,border:Border.all(color:Colors.white.withOpacity(.55),width:2)),child:Center(child:Text(person,style:const TextStyle(fontSize:43)))),
+      const SizedBox(height:7),
+      Container(width:68,height:50,decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(14),boxShadow:[BoxShadow(color:Colors.black.withOpacity(.16),blurRadius:9,offset:const Offset(0,4))]),child:Icon(product,size:35,color:accent)),
     ]),
   );
   Widget _pill(String label)=>Container(
-    padding:const EdgeInsets.symmetric(horizontal:10,vertical:7),
-    decoration:BoxDecoration(color:Colors.white.withOpacity(.16),borderRadius:BorderRadius.circular(9),border:Border.all(color:Colors.white38)),
-    child:Text(label,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:11,letterSpacing:.3)));
-  Widget _slide({required String eyebrow,required String title,required String detail,required IconData icon,required String imageUrl,required List<String> marks}){
+    padding:const EdgeInsets.symmetric(horizontal:8,vertical:6),
+    decoration:BoxDecoration(color:Colors.white.withOpacity(.17),borderRadius:BorderRadius.circular(9),border:Border.all(color:Colors.white38)),
+    child:Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:10)));
+  Widget _slide({required String eyebrow,required String title,required String detail,required String person,required IconData product,required Color accent,required List<String> marks}){
     return Container(
-      margin:const EdgeInsets.symmetric(horizontal:2,vertical:2),
-      decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF06B6D4),Color(0xFF087EA4),Color(0xFF164E63)],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(20),boxShadow:[BoxShadow(color:const Color(0xFF145DA0).withOpacity(.18),blurRadius:14,offset:const Offset(0,6))]),
+      margin:const EdgeInsets.symmetric(horizontal:2,vertical:3),
+      decoration:BoxDecoration(gradient:LinearGradient(colors:[accent,const Color(0xFF087EA4),const Color(0xFF123B70)],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(20),boxShadow:[BoxShadow(color:accent.withOpacity(.20),blurRadius:12,offset:const Offset(0,5))]),
       child:ClipRRect(borderRadius:BorderRadius.circular(20),child:Stack(children:[
-        if(imageUrl.isNotEmpty)
-          Positioned.fill(child:Image.network(imageUrl,fit:BoxFit.cover,loadingBuilder:(context,child,progress)=>progress==null?child:Container(color:const Color(0xFF0B4FA8),child:const Center(child:CircularProgressIndicator(color:Colors.white,strokeWidth:2))),errorBuilder:(c,e,s)=>Container(color:const Color(0xFF0B4FA8)))),
-        if(imageUrl.isEmpty)
-          Positioned.fill(child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF06B6D4),Color(0xFF087EA4),Color(0xFF164E63)],begin:Alignment.topLeft,end:Alignment.bottomRight)))),
-        if(imageUrl.isEmpty)
-          Positioned(right:12,top:18,bottom:18,child:SizedBox(width:132,child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
-            Row(mainAxisAlignment:MainAxisAlignment.center,children:[
-              _paymentBadge(Icons.account_balance,'BANK'),
-              const SizedBox(width:7),
-              _paymentBadge(Icons.qr_code_2,'QRIS'),
-            ]),
+        Positioned(right:-28,top:-34,child:Container(width:150,height:150,decoration:BoxDecoration(color:Colors.white.withOpacity(.08),shape:BoxShape.circle))),
+        Positioned(right:-22,bottom:-55,child:Container(width:160,height:160,decoration:BoxDecoration(color:Colors.white.withOpacity(.07),shape:BoxShape.circle))),
+        Padding(padding:const EdgeInsets.fromLTRB(14,12,10,10),child:Row(children:[
+          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
+            Text(eyebrow.toUpperCase(),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFFFFD36A),fontWeight:FontWeight.bold,fontSize:10,letterSpacing:.7)),
+            const SizedBox(height:6),
+            Text(title,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:17,height:1.12)),
+            const SizedBox(height:6),
+            Text(detail,maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontSize:11,height:1.22)),
             const SizedBox(height:8),
-            Row(mainAxisAlignment:MainAxisAlignment.center,children:[
-              _paymentBadge(Icons.account_balance_wallet,'E-WALLET'),
-              const SizedBox(width:7),
-              _paymentBadge(Icons.credit_card,'KARTU'),
-            ]),
-            const SizedBox(height:7),
-            const Text('PILIH YANG NYAMAN',textAlign:TextAlign.center,style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:9,letterSpacing:.6)),
-          ]))),
-        Positioned.fill(child:Container(color:Colors.black.withOpacity(.38))),
-        Positioned(right:-22,top:-28,child:Icon(icon,size:180,color:Colors.white.withOpacity(.10))),
-        Positioned(right:10,bottom:-22,child:Icon(Icons.verified_user,size:110,color:const Color(0xFFFFC247).withOpacity(.15))),
-        Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text(eyebrow.toUpperCase(),style:const TextStyle(color:Color(0xFFFFD36A),fontWeight:FontWeight.bold,fontSize:11,letterSpacing:1)),
-          const SizedBox(height:8),
-          Text(title,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold,fontSize:19,height:1.18)),
-          const SizedBox(height:6),
-          Text(detail,style:const TextStyle(color:Colors.white,fontSize:12,height:1.25)),
-          const Spacer(),
-          Wrap(spacing:6,runSpacing:6,children:marks.map(_pill).toList()),
+            Wrap(spacing:5,runSpacing:5,children:marks.map(_pill).toList()),
+          ])),
+          const SizedBox(width:5),
+          _personProduct(person,product,accent),
         ])),
       ])),
     );
   }
   @override Widget build(BuildContext context)=>Column(children:[
-    SizedBox(height:184,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
-      _slide(eyebrow:'Pembayaran praktis',title:'Bayar jadi lebih gampang!',detail:'Transfer bank, QRIS, Virtual Account, atau dompet digital. Pilih metode yang tersedia di KreditKu, lalu ikuti petunjuk pembayarannya.',icon:Icons.account_balance,imageUrl:'',marks:['Praktis & fleksibel','Metode sesuai pilihan Admin']),
-      _slide(eyebrow:'KreditKu',title:'Smartphone impian lebih dekat',detail:'Pilih handphone favorit dan lihat simulasi cicilan langsung dari aplikasi.',icon:Icons.shield_moon,imageUrl:'',marks:['Pilihan HP','Proses terarah']),
-      _slide(eyebrow:'Katalog handphone',title:'Temukan smartphone yang cocok',detail:'Jelajahi pilihan produk dan periksa harga serta rincian cicilan dengan jelas.',icon:Icons.verified,imageUrl:'',marks:['Beragam pilihan','Info produk']),
-      _slide(eyebrow:'Pesanan KreditKu',title:'Pesanan diproses dengan tertib',detail:'Pantau status pengajuan, pembayaran uang muka, dan pengiriman dari aplikasi.',icon:Icons.local_shipping,imageUrl:'',marks:['Status pesanan','Info pengiriman']),
-      _slide(eyebrow:'KreditKu',title:'Saatnya upgrade smartphone',detail:'Pilih produk yang Anda butuhkan dan ajukan cicilan sesuai ketentuan yang tersedia.',icon:Icons.phone_android,imageUrl:'',marks:['Pilih produk','Simulasi cicilan']),
+    SizedBox(height:188,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
+      _slide(eyebrow:'Kredit HP online',title:'Wujudkan HP impianmu!',detail:'Pilih smartphone favorit dan ajukan cicilan dengan langkah yang mudah.',person:'👩🏻',product:Icons.smartphone,accent:const Color(0xFF06AFCB),marks:['Pilihan smartphone','Cicilan fleksibel']),
+      _slide(eyebrow:'Mudah dan aman',title:'Belanja lebih nyaman',detail:'Pantau pengajuan dan pembayaran melalui aplikasi KreditKu.',person:'🧑🏽',product:Icons.verified_user,accent:const Color(0xFF087E9B),marks:['Proses jelas','Informasi transparan']),
+      _slide(eyebrow:'Toko terpercaya',title:'Produk pilihan untukmu',detail:'Lihat katalog HP dan informasi produk sebelum mengajukan pembelian.',person:'👨🏻',product:Icons.storefront,accent:const Color(0xFF1765A8),marks:['Katalog produk','Layanan KreditKu']),
+      _slide(eyebrow:'Pembayaran praktis',title:'Pilih cara pembayaran',detail:'Ikuti instruksi pembayaran yang tersedia dari Admin KreditKu.',person:'👩🏽',product:Icons.qr_code_2,accent:const Color(0xFF087E9B),marks:['Transfer bank','QRIS dan lainnya']),
+      _slide(eyebrow:'Pengiriman pesanan',title:'HP sampai ke tujuan',detail:'Pantau status pesanan dan informasi pengiriman melalui aplikasi.',person:'🧑🏻',product:Icons.local_shipping,accent:const Color(0xFF145DA0),marks:['Status pengiriman','Info pesanan']),
     ])),
-    const SizedBox(height:8),
+    const SizedBox(height:7),
     Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(5,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8))))),
   ]);
 }
