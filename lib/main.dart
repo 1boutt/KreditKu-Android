@@ -563,8 +563,6 @@ class _LoginPageState extends State<LoginPage> {
       ]),
     ),
   );
-      ],
-    );
   }
   @override
   void dispose() { email.dispose(); password.dispose(); fullName.dispose(); phone.dispose(); referralCode.dispose(); super.dispose(); }
