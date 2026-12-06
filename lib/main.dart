@@ -843,6 +843,28 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
   @override void dispose(){for(final x in [name,phone,address,job,salary,emergencyName,emergencyPhone,companyName,companyAddress,companyStreet,companyRtRw,companyKelurahan,companyKecamatan,companyCity,companyPostal]){x.dispose();}super.dispose();}
   Widget _field(TextEditingController c,String label,{TextInputType type=TextInputType.text,int lines=1})=>Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:c,keyboardType:type,maxLines:lines,decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
   Widget _readOnlyField(String label,dynamic value)=>Padding(padding:const EdgeInsets.only(bottom:10),child:InputDecorator(decoration:InputDecoration(labelText:label,border:const OutlineInputBorder(),filled:true,fillColor:const Color(0xFFF5F8FB)),child:SelectableText((value??'-').toString().trim().isEmpty?'-':value.toString())));
+  Future<void> _viewSubmittedDocument(String label,dynamic rawPath) async {
+    final path=(rawPath??'').toString();
+    if(path.isEmpty)return;
+    try{
+      final url=await supabase.storage.from('private-documents').createSignedUrl(path,300);
+      if(!mounted)return;
+      await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+        title:Text(label),
+        content:SizedBox(width:double.maxFinite,height:420,child:InteractiveViewer(child:Image.network(url,fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Center(child:Text('Dokumen tidak dapat ditampilkan.'))))),
+        actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))],
+      ));
+    }catch(_){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$label belum dapat dibuka. Periksa koneksi internet.')));
+    }
+  }
+  Widget _documentViewTile(String label,dynamic path)=>ListTile(
+    contentPadding:EdgeInsets.zero,
+    leading:const Icon(Icons.description_outlined,color:Color(0xFF145DA0)),
+    title:Text(label),
+    subtitle:Text((path??'Belum ada file').toString().split('/').last),
+    trailing:IconButton(tooltip:'Lihat dokumen',onPressed:path==null?null:()=>_viewSubmittedDocument(label,path),icon:const Icon(Icons.visibility_outlined)),
+  );
   Widget _submittedReadOnly()=>FutureBuilder<Map<String,dynamic>?>(future:supabase.from('customer_verifications').select().eq('customer_id',supabase.auth.currentUser!.id).maybeSingle(),builder:(context,snap){
     if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
     if(snap.hasError||snap.data==null)return const Center(child:Text('Data verifikasi belum dapat dimuat.'));
@@ -865,7 +887,7 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
       _group('Data pribadi',[_readOnlyField('Nama lengkap',r['full_name']),_readOnlyField('Nomor HP',r['phone']),_readOnlyField('Alamat domisili',r['residential_address'])]),
       _group('Pekerjaan dan perusahaan',[_readOnlyField('Pekerjaan',r['occupation']),_readOnlyField('Nama perusahaan',r['company_name']),_readOnlyField('Alamat perusahaan',r['company_address']),_readOnlyField('Nama jalan',r['company_street']),_readOnlyField('RT/RW',r['company_rt_rw']),_readOnlyField('Kelurahan',r['company_kelurahan']),_readOnlyField('Kecamatan',r['company_kecamatan']),_readOnlyField('Kota',r['company_city']),_readOnlyField('Kode pos',r['company_postal_code']),_readOnlyField('Penghasilan per bulan',r['monthly_salary'])]),
       _group('Kontak darurat',[_readOnlyField('Nama kontak darurat',r['emergency_contact_name']),_readOnlyField('Nomor kontak darurat',r['emergency_contact_phone'])]),
-      _group('Dokumen yang telah diajukan',[_readOnlyField('Foto KTP',r['ktp_path']),_readOnlyField('Foto Kartu Keluarga',r['family_card_path']),_readOnlyField('Foto slip gaji',r['salary_slip_path'])]),
+      _group('Dokumen yang telah diajukan',[_documentViewTile('Foto KTP',r['ktp_path']),_documentViewTile('Foto Kartu Keluarga',r['family_card_path']),_documentViewTile('Foto slip gaji',r['salary_slip_path'])]),
       if((r['admin_note']??'').toString().trim().isNotEmpty)_group('Catatan Admin',[_readOnlyField('Catatan',r['admin_note'])]),
       OutlinedButton.icon(onPressed:()=>Navigator.pop(context),icon:const Icon(Icons.arrow_back),label:const Text('Kembali')),
     ]);
