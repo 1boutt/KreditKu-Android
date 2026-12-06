@@ -1482,7 +1482,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
           return;
         }
       }
-      await _startDanaPayment(transactionType:'down_payment',applicationId:row['id'].toString());
+      await _showPaymentMethodChooser(transactionType:'down_payment',applicationId:row['id'].toString());
     } on PostgrestException catch(e) {
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pembayaran belum dapat dibuat: ${e.message}')));
     } catch(e) {
@@ -1511,8 +1511,64 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     }
   }
 
+  Future<void> _startDokuPayment({required String transactionType,String? applicationId,String? installmentId}) async {
+    try {
+      final response=await supabase.functions.invoke('doku-create-payment',body:{
+        'transaction_type':transactionType,
+        if(applicationId!=null)'application_id':applicationId,
+        if(installmentId!=null)'installment_id':installmentId,
+      });
+      final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
+      if(response.status>=400||payload['error']!=null) throw Exception((payload['error']??'Pembayaran DOKU belum dapat dibuat.').toString());
+      final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
+      final url=(tx['payment_url']??payload['payment_url']??'').toString();
+      final uri=Uri.tryParse(url);
+      if(uri==null||uri.scheme!='https'||uri.host.isEmpty) throw Exception('Tautan pembayaran DOKU tidak valid.');
+      final opened=await launchUrl(uri,mode:LaunchMode.externalApplication);
+      if(!opened) throw Exception('Halaman pembayaran DOKU tidak dapat dibuka.');
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Halaman pembayaran DOKU dibuka. Status akan diperbarui setelah notifikasi pembayaran diterima.')));
+    }catch(e){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+    }
+  }
+
+  Future<void> _showPaymentMethodChooser({required String transactionType,String? applicationId,String? installmentId}) async {
+    Map<String,dynamic> status={};
+    String? statusError;
+    try {
+      final response=await supabase.functions.invoke('payment-method-status',body:{});
+      if(response.status>=400||response.data is! Map) throw Exception('Status metode pembayaran belum dapat diperiksa.');
+      status=Map<String,dynamic>.from(response.data as Map);
+    } catch(e) { statusError=e.toString().replaceFirst('Exception: ',''); }
+    if(!mounted)return;
+    final doku=Map<String,dynamic>.from(status['doku'] is Map?status['doku'] as Map:<String,dynamic>{});
+    final dana=Map<String,dynamic>.from(status['dana'] is Map?status['dana'] as Map:<String,dynamic>{});
+    await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Pilih Metode Pembayaran'),
+      content:SizedBox(width:double.maxFinite,child:Column(mainAxisSize:MainAxisSize.min,children:[
+        if(statusError!=null)Padding(padding:const EdgeInsets.only(bottom:10),child:Text(statusError!,style:const TextStyle(color:Colors.red))),
+        _paymentChoiceTile(ctx,title:'Metode 1 • DOKU',subtitle:doku['available']==true?'Checkout DOKU':(doku['reason']??'Belum tersedia').toString(),icon:Icons.account_balance_wallet,enabled:doku['available']==true,onTap:(){Navigator.pop(ctx);_startDokuPayment(transactionType:transactionType,applicationId:applicationId,installmentId:installmentId);}),
+        const SizedBox(height:8),
+        _paymentChoiceTile(ctx,title:'Metode 2 • DANA',subtitle:dana['available']==true?'Checkout DANA':(dana['reason']??'Belum tersedia').toString(),icon:Icons.payment,enabled:dana['available']==true,onTap:(){Navigator.pop(ctx);_startDanaPayment(transactionType:transactionType,applicationId:applicationId,installmentId:installmentId);}),
+        if(doku['available']!=true&&dana['available']!=true)const Padding(padding:EdgeInsets.only(top:10),child:Text('Saat ini belum ada metode pembayaran yang siap digunakan. Silakan hubungi Admin.',style:TextStyle(color:Colors.red,fontSize:12))),
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))],
+    ));
+  }
+
+  Widget _paymentChoiceTile(BuildContext ctx,{required String title,required String subtitle,required IconData icon,required bool enabled,required VoidCallback onTap}) {
+    return Opacity(opacity:enabled?1:0.48,child:Card(child:ListTile(
+      enabled:enabled,
+      leading:Icon(icon,color:enabled?const Color(0xFF145DA0):Colors.grey),
+      title:Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),
+      subtitle:Text(subtitle,style:const TextStyle(fontSize:12)),
+      trailing:Icon(enabled?Icons.chevron_right:Icons.block,color:enabled?const Color(0xFF145DA0):Colors.grey),
+      onTap:enabled?onTap:null,
+    )));
+  }
+
   Future<void> _showInstallmentPaymentMethods(Map<String,dynamic> contract,Map<String,dynamic> installment) async {
-    await _startDanaPayment(transactionType:'installment',installmentId:installment['id'].toString());
+    await _showPaymentMethodChooser(transactionType:'installment',installmentId:installment['id'].toString());
   }
 
   @override
