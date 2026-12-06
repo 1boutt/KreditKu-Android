@@ -580,8 +580,30 @@ class CustomerPage extends StatefulWidget {
 class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver {
   int tab=0;
   final List<int> _tabHistory=[];
-  void _goTab(int next){if(next==tab)return;setState((){_tabHistory.add(tab);tab=next;});}
-  Future<bool> _handleBack(){if(_tabHistory.isNotEmpty){setState(()=>tab=_tabHistory.removeLast());}else if(tab!=0){setState(()=>tab=0);}return Future.value(false);}
+  DateTime? _lastBackPressed;
+  void _goTab(int next){if(next==tab)return;setState((){_tabHistory.add(tab);tab=next;_lastBackPressed=null;});}
+  Future<bool> _handleBack() async {
+    if(_tabHistory.isNotEmpty){
+      setState(()=>tab=_tabHistory.removeLast());
+      _lastBackPressed=null;
+      return false;
+    }
+    if(tab!=0){
+      setState(()=>tab=0);
+      _lastBackPressed=null;
+      return false;
+    }
+    final now=DateTime.now();
+    if(_lastBackPressed!=null && now.difference(_lastBackPressed!)<=const Duration(seconds:2)){
+      return true;
+    }
+    _lastBackPressed=now;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content:Text('Tekan tombol kembali sekali lagi untuk keluar.'),
+      duration:Duration(seconds:2),
+    ));
+    return false;
+  }
   late Future<List<Map<String,dynamic>>> products;
   late Future<Map<String,dynamic>?> verification;
   late Future<bool> hasOpenCredit;
@@ -1404,7 +1426,7 @@ class _CustomerProfileState extends State<CustomerProfile> {
   @override void initState(){super.initState();profile=load();}
   Future<Map<String,dynamic>?> load() async => await supabase.from('profiles').select('full_name,phone,role,created_at,terms_accepted,terms_accepted_at,referral_code,referred_by_code,shipping_address').eq('id',supabase.auth.currentUser!.id).maybeSingle();
   Future<void> changeEmail() async {
-    final controller=TextEditingController(text:supabase.auth.currentUser?.email??'');
+    final controller=TextEditingController();
     final next=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
       title:const Text('Ubah alamat email'),
       content:TextField(controller:controller,keyboardType:TextInputType.emailAddress,autocorrect:false,decoration:const InputDecoration(labelText:'Email baru',border:OutlineInputBorder())),
@@ -1446,7 +1468,7 @@ class _CustomerProfileState extends State<CustomerProfile> {
     final p=snap.data!;final user=supabase.auth.currentUser;if(shippingAddress.text.isEmpty)shippingAddress.text=(p['shipping_address']??'').toString();
     return RefreshIndicator(onRefresh:()async{setState(()=>profile=load());await profile;},child:ListView(padding:const EdgeInsets.all(16),children:[
       Card(shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[const CircleAvatar(radius:38,child:Icon(Icons.person,size:42)),const SizedBox(height:12),Text((p['full_name']??'Customer').toString(),style:const TextStyle(fontSize:21,fontWeight:FontWeight.bold)),Text(user?.email??'-',style:const TextStyle(color:Colors.black54)),const SizedBox(height:10),OutlinedButton.icon(onPressed:()=>editProfile(p),icon:const Icon(Icons.edit_outlined),label:const Text('Ubah profil'))]))),
-      _section('Informasi akun',Icons.account_circle_outlined,[ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.person_outline),title:const Text('Nama lengkap'),subtitle:Text((p['full_name']??'-').toString())),ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.phone_outlined),title:const Text('Nomor HP'),subtitle:Text((p['phone']??'-').toString())),ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.email_outlined),title:const Text('Email'),subtitle:Text(user?.email??'-')),ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.verified_user_outlined),title:const Text('Jenis akun'),subtitle:Text((p['role']??'customer').toString()=='admin'?'Admin':'Customer'))]),
+      _section('Informasi akun',Icons.account_circle_outlined,[ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.person_outline),title:const Text('Nama lengkap'),subtitle:Text((p['full_name']??'-').toString())),ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.phone_outlined),title:const Text('Nomor HP'),subtitle:Text((p['phone']??'-').toString())),ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.email_outlined),title:const Text('Email'),subtitle:Text(user?.email??'-'),trailing:TextButton.icon(onPressed:changeEmail,icon:const Icon(Icons.edit_outlined,size:18),label:const Text('Ubah'))),ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.verified_user_outlined),title:const Text('Jenis akun'),subtitle:Text((p['role']??'customer').toString()=='admin'?'Admin':'Customer'))]),
       _section('Kode referral',Icons.card_giftcard,[SelectableText((p['referral_code']??'-').toString(),style:const TextStyle(fontWeight:FontWeight.w700))]),
       _section('Alamat pengiriman',Icons.location_on_outlined,[const Text('Isi alamat lengkap agar pengiriman pesanan berjalan lancar.'),const SizedBox(height:10),TextField(controller:shippingAddress,maxLines:3,decoration:const InputDecoration(labelText:'Alamat pengiriman',hintText:'Jalan, RT/RW, Kelurahan, Kecamatan, Kota, Kode Pos',border:OutlineInputBorder())),const SizedBox(height:10),Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:saveShippingAddress,icon:const Icon(Icons.save),label:const Text('Simpan alamat')))]),
       _section('Syarat dan ketentuan',Icons.gavel_outlined,[const Text('Harap membayar cicilan tepat waktu. Keterlambatan pembayaran dapat dikenakan denda sesuai ketentuan kontrak.'),const SizedBox(height:8),const Text('Peralihan aset yang masih dalam masa kredit dilarang sesuai ketentuan kontrak dan hukum yang berlaku.'),const SizedBox(height:8),CheckboxListTile(contentPadding:EdgeInsets.zero,value:p['terms_accepted']==true,onChanged:p['terms_accepted']==true?null:(v)=>acceptTerms(),controlAffinity:ListTileControlAffinity.leading,title:const Text('Saya menyetujui syarat dan ketentuan yang berlaku')),if(p['terms_accepted']==true)const Text('Persetujuan telah tersimpan.',style:TextStyle(color:Colors.green,fontSize:12))]),
