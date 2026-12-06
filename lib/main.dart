@@ -462,107 +462,257 @@ class _LoginPageState extends State<LoginPage> {
     }
     if (mounted) setState(() => busy = false);
   }
+  Widget _registrationSuccessCard() => Container(
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      color: const Color(0xFFEAF8F0),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: const Color(0xFFB7E4C7)),
+    ),
+    child: Column(
+      children: [
+        const Icon(Icons.mark_email_read_rounded, size: 58, color: Color(0xFF16834A)),
+        const SizedBox(height: 12),
+        const Text(
+          'Pendaftaran berhasil',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF126B3B)),
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          'Pendaftaran berhasil. Silakan konfirmasi email untuk melanjutkan.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 14, height: 1.5, fontWeight: FontWeight.w600, color: Color(0xFF24543A)),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Tautan konfirmasi telah dikirim ke ${email.text.trim()}. Periksa kotak masuk dan folder spam.',
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 12, height: 1.5, color: Color(0xFF456452)),
+        ),
+        const SizedBox(height: 18),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () => setState(() {
+              registrationSent = false;
+              registering = false;
+              password.clear();
+              error = null;
+            }),
+            icon: const Icon(Icons.login),
+            label: const Text('Kembali ke halaman masuk'),
+          ),
+        ),
+      ],
+    ),
+  );
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Container(
-      decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft,end: Alignment.bottomRight,colors:[Color(0xFF092B72),Color(0xFF1769C2),Color(0xFF713CCB)])),
-      child: Stack(children:[
-        Positioned(right:-55,top:-45,child:Container(width:190,height:190,decoration:BoxDecoration(color:Colors.white.withOpacity(.08),shape:BoxShape.circle))),
-        Positioned(left:-65,bottom:-55,child:Container(width:220,height:220,decoration:BoxDecoration(color:const Color(0xFFFFC247).withOpacity(.13),shape:BoxShape.circle))),
-        Center(child:SingleChildScrollView(padding:const EdgeInsets.all(20),child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:440),child:Card(
-          elevation:18,shadowColor:Colors.black38,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(28)),
-          child:Padding(padding:const EdgeInsets.fromLTRB(22,26,22,22),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+  Widget build(BuildContext context) {
+    final children = <Widget>[
       const KreditKuLogo(size: 76),
       const SizedBox(height: 8),
-      const Text('Wujudkan Smartphone impian anda bersama kami.', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF145DA0),fontSize:15)),
+      const Text(
+        'Wujudkan Smartphone impian anda bersama kami.',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF145DA0), fontSize: 15),
+      ),
       const SizedBox(height: 16),
-      ClipRRect(borderRadius:BorderRadius.circular(18),child:SizedBox(height:116,width:double.infinity,child:Stack(fit:StackFit.expand,children:[
-        Image.network('https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?auto=format&fit=crop&w=1200&q=85',fit:BoxFit.cover,loadingBuilder:(context,child,progress)=>progress==null?child:Container(color:const Color(0xFF145DA0),child:const Center(child:CircularProgressIndicator(color:Colors.white,strokeWidth:2))),errorBuilder:(c,e,s)=>Container(color:const Color(0xFF145DA0))),
-        Container(decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.centerLeft,end:Alignment.centerRight,colors:[Color(0xDD082D69),Color(0x332B72C7)]))),
-        const Padding(padding:EdgeInsets.all(14),child:Align(alignment:Alignment.centerLeft,child:Text('Upgrade smartphone\nimpian Anda bersama KreditKu',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:17,height:1.2)))),
-      ]))),
-      const SizedBox(height: 22),
-      if (registrationSent) ...[
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: const Color(0xFFEAF8F0),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFB7E4C7)),
-          ),
-          child: Column(
+      ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: SizedBox(
+          height: 116,
+          width: double.infinity,
+          child: Stack(
+            fit: StackFit.expand,
             children: [
-              const Icon(Icons.mark_email_read_rounded, size: 58, color: Color(0xFF16834A)),
-              const SizedBox(height: 12),
-              const Text(
-                'Pendaftaran berhasil',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF126B3B)),
+              Image.network(
+                'https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?auto=format&fit=crop&w=1200&q=85',
+                fit: BoxFit.cover,
+                loadingBuilder: (context, child, progress) => progress == null
+                    ? child
+                    : Container(
+                        color: const Color(0xFF145DA0),
+                        child: const Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)),
+                      ),
+                errorBuilder: (context, error, stack) => Container(color: const Color(0xFF145DA0)),
               ),
-              const SizedBox(height: 10),
-              const Text(
-                'Pendaftaran berhasil. Silakan konfirmasi email untuk melanjutkan.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, height: 1.5, fontWeight: FontWeight.w600, color: Color(0xFF24543A)),
+              Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [Color(0xDD082D69), Color(0x332B72C7)],
+                  ),
+                ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                'Tautan konfirmasi telah dikirim ke ${email.text.trim()}. Periksa kotak masuk dan folder spam.',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, height: 1.5, color: Color(0xFF456452)),
-              ),
-              const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () => setState(() {
-                    registrationSent = false;
-                    registering = false;
-                    password.clear();
-                    error = null;
-                  }),
-                  icon: const Icon(Icons.login),
-                  label: const Text('Kembali ke halaman masuk'),
+              const Padding(
+                padding: EdgeInsets.all(14),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Upgrade smartphone\nimpian Anda bersama KreditKu',
+                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17, height: 1.2),
+                  ),
                 ),
               ),
             ],
           ),
         ),
-      ] else ...[
-      if (registering) ...[
-        TextField(controller: fullName, decoration: const InputDecoration(labelText: 'Nama lengkap', border: OutlineInputBorder())),
-        const SizedBox(height: 12),
-        TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Nomor HP', border: OutlineInputBorder())),
-        const SizedBox(height: 12),
-        TextField(controller: referralCode, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Kode marketing / referral *', hintText: 'Masukkan kode dari marketing', helperText: 'Wajib diisi agar pendaftaran dapat dilanjutkan', border: OutlineInputBorder())),
-        const SizedBox(height: 12),
-      ],
-      TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder())),
-      const SizedBox(height: 12),
-      TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Kata sandi minimal 6 karakter', border: OutlineInputBorder())),
-      if (widget.successMessage != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(widget.successMessage!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.green, fontWeight: FontWeight.w600))),
-      if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.red))),
-      const SizedBox(height: 18),
-      FilledButton(onPressed: busy ? null : (registering ? register : login), child: Text(busy ? 'Memproses...' : registering ? 'Buat akun pelanggan' : 'Masuk')),
-      if(!registering) Align(alignment:Alignment.centerRight,child:TextButton(onPressed:busy?null:forgotPassword,child:const Text('Lupa password?'))),
-      TextButton(onPressed: busy ? null : () => setState(() { registering = !registering; error = null; }), child: Text(registering ? 'Sudah punya akun? Masuk' : 'Daftar sebagai pelanggan')),
-      const SizedBox(height: 8),
-      const Text('Harap pastikan isi seluruh data dengan benar.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
+      ),
       const SizedBox(height: 22),
-      const Text('PT KREDITKU INDO DIGITAL', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 0.7, color: Color(0xFF145DA0))),
-      const SizedBox(height:8),
+      if (registrationSent)
+        _registrationSuccessCard()
+      else ...[
+        if (registering) ...[
+          TextField(
+            controller: fullName,
+            decoration: const InputDecoration(labelText: 'Nama lengkap', border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: phone,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(labelText: 'Nomor HP', border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: referralCode,
+            textCapitalization: TextCapitalization.characters,
+            decoration: const InputDecoration(
+              labelText: 'Kode marketing / referral *',
+              hintText: 'Masukkan kode dari marketing',
+              helperText: 'Wajib diisi agar pendaftaran dapat dilanjutkan',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        TextField(
+          controller: email,
+          keyboardType: TextInputType.emailAddress,
+          decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder()),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: password,
+          obscureText: true,
+          decoration: const InputDecoration(labelText: 'Kata sandi minimal 6 karakter', border: OutlineInputBorder()),
+        ),
+        if (widget.successMessage != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              widget.successMessage!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.green, fontWeight: FontWeight.w600),
+            ),
+          ),
+        if (error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(error!, style: const TextStyle(color: Colors.red)),
+          ),
+        const SizedBox(height: 18),
+        FilledButton(
+          onPressed: busy ? null : (registering ? register : login),
+          child: Text(busy ? 'Memproses...' : registering ? 'Buat akun pelanggan' : 'Masuk'),
+        ),
+        if (!registering)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: busy ? null : forgotPassword,
+              child: const Text('Lupa password?'),
+            ),
+          ),
+        TextButton(
+          onPressed: busy ? null : () => setState(() {
+            registering = !registering;
+            error = null;
+          }),
+          child: Text(registering ? 'Sudah punya akun? Masuk' : 'Daftar sebagai pelanggan'),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Harap pastikan isi seluruh data dengan benar.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12, color: Colors.black54),
+        ),
+      ],
+      const SizedBox(height: 22),
+      const Text(
+        'PT KREDITKU INDO DIGITAL',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 0.7, color: Color(0xFF145DA0)),
+      ),
+      const SizedBox(height: 8),
       FutureBuilder<PackageInfo>(
-        future:PackageInfo.fromPlatform(),
-        builder:(context,snapshot)=>Text(
-          snapshot.hasData?'Versi aplikasi ${snapshot.data!.version}+${snapshot.data!.buildNumber}':'Versi aplikasi',
-          textAlign:TextAlign.center,
-          style:const TextStyle(fontSize:11,color:Colors.black54,fontWeight:FontWeight.w600),
+        future: PackageInfo.fromPlatform(),
+        builder: (context, snapshot) => Text(
+          snapshot.hasData
+              ? 'Versi aplikasi ${snapshot.data!.version}+${snapshot.data!.buildNumber}'
+              : 'Versi aplikasi',
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.w600),
         ),
       ),
-    ])))))),
-      ]),
-    ),
-  );
+    ];
+
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF092B72), Color(0xFF1769C2), Color(0xFF713CCB)],
+          ),
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -55,
+              top: -45,
+              child: Container(
+                width: 190,
+                height: 190,
+                decoration: BoxDecoration(color: Colors.white.withOpacity(.08), shape: BoxShape.circle),
+              ),
+            ),
+            Positioned(
+              left: -65,
+              bottom: -55,
+              child: Container(
+                width: 220,
+                height: 220,
+                decoration: BoxDecoration(color: const Color(0xFFFFC247).withOpacity(.13), shape: BoxShape.circle),
+              ),
+            ),
+            Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Card(
+                    elevation: 18,
+                    shadowColor: Colors.black38,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: children,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
   @override
   void dispose() { email.dispose(); password.dispose(); fullName.dispose(); phone.dispose(); referralCode.dispose(); super.dispose(); }
