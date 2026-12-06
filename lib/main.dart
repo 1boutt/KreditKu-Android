@@ -1547,9 +1547,9 @@ class _CustomerHistoryState extends State<CustomerHistory> {
       title:const Text('Pilih Metode Pembayaran'),
       content:SizedBox(width:double.maxFinite,child:Column(mainAxisSize:MainAxisSize.min,children:[
         if(statusError!=null)Padding(padding:const EdgeInsets.only(bottom:10),child:Text(statusError,style:const TextStyle(color:Colors.red))),
-        _paymentChoiceTile(ctx,title:'Metode 1 • DOKU',subtitle:doku['available']==true?'Checkout DOKU':(doku['reason']??'Belum tersedia').toString(),icon:Icons.account_balance_wallet,enabled:doku['available']==true,onTap:(){Navigator.pop(ctx);_startDokuPayment(transactionType:transactionType,applicationId:applicationId,installmentId:installmentId);}),
+        _paymentChoiceTile(ctx,title:'Metode 1',subtitle:doku['available']==true?'Tersedia':'Belum tersedia',icon:Icons.account_balance_wallet,enabled:doku['available']==true,onTap:(){Navigator.pop(ctx);_startDokuPayment(transactionType:transactionType,applicationId:applicationId,installmentId:installmentId);}),
         const SizedBox(height:8),
-        _paymentChoiceTile(ctx,title:'Metode 2 • DANA',subtitle:dana['available']==true?'Checkout DANA':(dana['reason']??'Belum tersedia').toString(),icon:Icons.payment,enabled:dana['available']==true,onTap:(){Navigator.pop(ctx);_startDanaPayment(transactionType:transactionType,applicationId:applicationId,installmentId:installmentId);}),
+        _paymentChoiceTile(ctx,title:'Metode 2',subtitle:dana['available']==true?'Tersedia':'Belum tersedia',icon:Icons.payment,enabled:dana['available']==true,onTap:(){Navigator.pop(ctx);_startDanaPayment(transactionType:transactionType,applicationId:applicationId,installmentId:installmentId);}),
         if(doku['available']!=true&&dana['available']!=true)const Padding(padding:EdgeInsets.only(top:10),child:Text('Saat ini belum ada metode pembayaran yang siap digunakan. Silakan hubungi Admin.',style:TextStyle(color:Colors.red,fontSize:12))),
       ])),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))],
