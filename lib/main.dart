@@ -1511,27 +1511,6 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     }
   }
 
-  Future<void> _startDokuPayment({required String transactionType,String? applicationId,String? installmentId}) async {
-    try {
-      final response=await supabase.functions.invoke('doku-create-payment',body:{
-        'transaction_type':transactionType,
-        if(applicationId!=null)'application_id':applicationId,
-        if(installmentId!=null)'installment_id':installmentId,
-      });
-      final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
-      if(response.status>=400||payload['error']!=null) throw Exception((payload['error']??'Pembayaran DOKU belum dapat dibuat.').toString());
-      final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
-      final url=(tx['payment_url']??payload['payment_url']??'').toString();
-      final uri=Uri.tryParse(url);
-      if(uri==null||uri.scheme!='https'||uri.host.isEmpty) throw Exception('Tautan pembayaran DOKU tidak valid.');
-      final opened=await launchUrl(uri,mode:LaunchMode.externalApplication);
-      if(!opened) throw Exception('Halaman pembayaran DOKU tidak dapat dibuka.');
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Halaman pembayaran DOKU dibuka. Status akan diperbarui setelah notifikasi pembayaran diterima.')));
-    }catch(e){
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
-    }
-  }
-
   Future<void> _showPaymentMethodChooser({required String transactionType,String? applicationId,String? installmentId}) async {
     Map<String,dynamic> status={};
     String? statusError;
@@ -1541,16 +1520,14 @@ class _CustomerHistoryState extends State<CustomerHistory> {
       status=Map<String,dynamic>.from(response.data as Map);
     } catch(e) { statusError=e.toString().replaceFirst('Exception: ',''); }
     if(!mounted)return;
-    final doku=Map<String,dynamic>.from(status['doku'] is Map?status['doku'] as Map:<String,dynamic>{});
     final dana=Map<String,dynamic>.from(status['dana'] is Map?status['dana'] as Map:<String,dynamic>{});
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
       title:const Text('Pilih Metode Pembayaran'),
       content:SizedBox(width:double.maxFinite,child:Column(mainAxisSize:MainAxisSize.min,children:[
         if(statusError!=null)Padding(padding:const EdgeInsets.only(bottom:10),child:Text(statusError,style:const TextStyle(color:Colors.red))),
-        _paymentChoiceTile(ctx,title:'Metode 1',subtitle:doku['available']==true?'Tersedia':'Belum tersedia',icon:Icons.account_balance_wallet,enabled:doku['available']==true,onTap:(){Navigator.pop(ctx);_startDokuPayment(transactionType:transactionType,applicationId:applicationId,installmentId:installmentId);}),
         const SizedBox(height:8),
         _paymentChoiceTile(ctx,title:'Metode 2',subtitle:dana['available']==true?'Tersedia':'Belum tersedia',icon:Icons.payment,enabled:dana['available']==true,onTap:(){Navigator.pop(ctx);_startDanaPayment(transactionType:transactionType,applicationId:applicationId,installmentId:installmentId);}),
-        if(doku['available']!=true&&dana['available']!=true)const Padding(padding:EdgeInsets.only(top:10),child:Text('Saat ini belum ada metode pembayaran yang siap digunakan. Silakan hubungi Admin.',style:TextStyle(color:Colors.red,fontSize:12))),
+        if(dana['available']!=true)const Padding(padding:EdgeInsets.only(top:10),child:Text('Saat ini belum ada metode pembayaran yang siap digunakan. Silakan hubungi Admin.',style:TextStyle(color:Colors.red,fontSize:12))),
       ])),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))],
     ));
