@@ -397,7 +397,7 @@ class _LoginPageState extends State<LoginPage> {
   final fullName = TextEditingController();
   final phone = TextEditingController();
   final referralCode = TextEditingController();
-  bool busy = false, registering = false;
+  bool busy = false, registering = false, registrationSent = false;
   String? error;
   Future<void> forgotPassword() async {
     final target=email.text.trim();
@@ -441,8 +441,12 @@ class _LoginPageState extends State<LoginPage> {
         emailRedirectTo: emailVerificationRedirect,
         data: {'full_name': fullName.text.trim(), 'phone': phone.text.trim(), 'referral_code': referral},
       );
-      if (mounted && response.session == null) {
-        setState(() { registering = false; error = null; });
+      if (mounted && response.user != null && response.session == null) {
+        setState(() {
+          registering = false;
+          registrationSent = true;
+          error = null;
+        });
       }
     } on AuthException catch (e) {
       if (mounted) {
@@ -478,6 +482,53 @@ class _LoginPageState extends State<LoginPage> {
         const Padding(padding:EdgeInsets.all(14),child:Align(alignment:Alignment.centerLeft,child:Text('Upgrade smartphone\nimpian Anda bersama KreditKu',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:17,height:1.2)))),
       ]))),
       const SizedBox(height: 22),
+      if (registrationSent) ...[
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEAF8F0),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFB7E4C7)),
+          ),
+          child: Column(
+            children: [
+              const Icon(Icons.mark_email_read_rounded, size: 58, color: Color(0xFF16834A)),
+              const SizedBox(height: 12),
+              const Text(
+                'Pendaftaran berhasil',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF126B3B)),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Pendaftaran berhasil silahkan konfirmasi email untuk melanjutakan.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, height: 1.5, fontWeight: FontWeight.w600, color: Color(0xFF24543A)),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Tautan konfirmasi telah dikirim ke ${email.text.trim()}. Periksa kotak masuk dan folder spam.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12, height: 1.5, color: Color(0xFF456452)),
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => setState(() {
+                    registrationSent = false;
+                    registering = false;
+                    password.clear();
+                    error = null;
+                  }),
+                  icon: const Icon(Icons.login),
+                  label: const Text('Kembali ke halaman masuk'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ] else ...[
       if (registering) ...[
         TextField(controller: fullName, decoration: const InputDecoration(labelText: 'Nama lengkap', border: OutlineInputBorder())),
         const SizedBox(height: 12),
@@ -512,6 +563,9 @@ class _LoginPageState extends State<LoginPage> {
       ]),
     ),
   );
+      ],
+    );
+  }
   @override
   void dispose() { email.dispose(); password.dispose(); fullName.dispose(); phone.dispose(); referralCode.dispose(); super.dispose(); }
 }
