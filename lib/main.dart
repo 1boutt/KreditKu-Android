@@ -848,7 +848,20 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
     if(snap.hasError||snap.data==null)return const Center(child:Text('Data verifikasi belum dapat dimuat.'));
     final r=snap.data!;final status=(r['status']??'pending').toString();
     return ListView(padding:const EdgeInsets.all(16),children:[
-      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[const Icon(Icons.verified_user_outlined,size:42,color:Color(0xFF145DA0)),const SizedBox(height:8),const Text('Data verifikasi telah diajukan',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),const SizedBox(height:6),Text('Status: ${status.toUpperCase()}',style:const TextStyle(fontWeight:FontWeight.w700,color:Color(0xFF145DA0))),const SizedBox(height:6),const Text('Seluruh data dan dokumen di bawah ini dapat dilihat, tetapi tidak dapat diedit atau dikirim ulang setelah pengajuan.',textAlign:TextAlign.center,style:TextStyle(color:Colors.black54))])),
+      Card(
+        child:Padding(
+          padding:const EdgeInsets.all(16),
+          child:Column(children:[
+            const Icon(Icons.verified_user_outlined,size:42,color:Color(0xFF145DA0)),
+            const SizedBox(height:8),
+            const Text('Data verifikasi telah diajukan',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+            const SizedBox(height:6),
+            Text('Status: ${status.toUpperCase()}',style:const TextStyle(fontWeight:FontWeight.w700,color:Color(0xFF145DA0))),
+            const SizedBox(height:6),
+            const Text('Seluruh data dan dokumen di bawah ini dapat dilihat, tetapi tidak dapat diedit atau dikirim ulang setelah pengajuan.',textAlign:TextAlign.center,style:TextStyle(color:Colors.black54)),
+          ]),
+        ),
+      ),
       _group('Data pribadi',[_readOnlyField('Nama lengkap',r['full_name']),_readOnlyField('Nomor HP',r['phone']),_readOnlyField('Alamat domisili',r['residential_address'])]),
       _group('Pekerjaan dan perusahaan',[_readOnlyField('Pekerjaan',r['occupation']),_readOnlyField('Nama perusahaan',r['company_name']),_readOnlyField('Alamat perusahaan',r['company_address']),_readOnlyField('Nama jalan',r['company_street']),_readOnlyField('RT/RW',r['company_rt_rw']),_readOnlyField('Kelurahan',r['company_kelurahan']),_readOnlyField('Kecamatan',r['company_kecamatan']),_readOnlyField('Kota',r['company_city']),_readOnlyField('Kode pos',r['company_postal_code']),_readOnlyField('Penghasilan per bulan',r['monthly_salary'])]),
       _group('Kontak darurat',[_readOnlyField('Nama kontak darurat',r['emergency_contact_name']),_readOnlyField('Nomor kontak darurat',r['emergency_contact_phone'])]),
