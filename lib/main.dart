@@ -16,6 +16,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 const supabaseUrl = 'https://ghrutmazeuygkfmzjwtf.supabase.co';
 const supabaseAnonKey = 'sb_publishable_UDVIAsB2DsrYDwWuyvXXwg_W7pnm_sb';
@@ -28,6 +29,45 @@ Future<void> main() async {
 }
 
 final supabase = Supabase.instance.client;
+
+class DanaCheckoutPage extends StatefulWidget {
+  final Uri checkoutUri;
+  const DanaCheckoutPage({super.key, required this.checkoutUri});
+  @override
+  State<DanaCheckoutPage> createState() => _DanaCheckoutPageState();
+}
+class _DanaCheckoutPageState extends State<DanaCheckoutPage> {
+  late final WebViewController controller;
+  int progress = 0;
+  @override
+  void initState() {
+    super.initState();
+    controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(NavigationDelegate(
+        onProgress: (value) { if (mounted) setState(() => progress = value); },
+        onNavigationRequest: (request) {
+          final uri = Uri.tryParse(request.url);
+          if (uri != null && uri.scheme == 'https' && uri.host == '1boutt.github.io' && uri.path.startsWith('/KreditKu-Android')) {
+            WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) Navigator.of(context).pop(true); });
+            return NavigationDecision.prevent;
+          }
+          return NavigationDecision.navigate;
+        },
+      ))
+      ..loadRequest(widget.checkoutUri);
+  }
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Pembayaran DANA'), actions: [
+      IconButton(tooltip: 'Muat ulang', onPressed: () => controller.reload(), icon: const Icon(Icons.refresh))
+    ]),
+    body: Column(children: [
+      if (progress < 100) LinearProgressIndicator(value: progress / 100),
+      Expanded(child: WebViewWidget(controller: controller)),
+    ]),
+  );
+}
 
 class KreditKuApp extends StatelessWidget {
   const KreditKuApp({super.key});
@@ -1464,9 +1504,8 @@ class _CustomerHistoryState extends State<CustomerHistory> {
       final checkoutUrl=(payload['checkout_url']??tx['payment_url']??'').toString();
       final uri=Uri.tryParse(checkoutUrl);
       if(uri==null||uri.scheme!='https'||uri.host.isEmpty) throw Exception('Tautan pembayaran DANA tidak valid.');
-      final opened=await launchUrl(uri,mode:LaunchMode.externalApplication);
-      if(!opened) throw Exception('Halaman DANA Checkout tidak dapat dibuka. Periksa koneksi internet lalu coba lagi.');
-      if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Halaman DANA Checkout dibuka. Setelah membayar, kembali ke KreditKu untuk melihat status pembayaran.')));
+      await Navigator.push<bool>(context,MaterialPageRoute(builder:(_)=>DanaCheckoutPage(checkoutUri:uri)));
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Anda kembali dari halaman DANA. Status pembayaran akan diperbarui setelah notifikasi DANA diterima.')));
     }catch(e){
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
     }
