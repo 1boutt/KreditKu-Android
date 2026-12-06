@@ -19,7 +19,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 const supabaseUrl = 'https://ghrutmazeuygkfmzjwtf.supabase.co';
 const supabaseAnonKey = 'sb_publishable_UDVIAsB2DsrYDwWuyvXXwg_W7pnm_sb';
-const emailVerificationRedirect = 'https://1boutt.github.io/KreditKu-Android/konfirmasi.html';
 const passwordRecoveryRedirect = 'kreditku://auth-callback';
 
 Future<void> main() async {
@@ -438,14 +437,22 @@ class _LoginPageState extends State<LoginPage> {
       final response = await supabase.auth.signUp(
         email: email.text.trim(),
         password: password.text,
-        emailRedirectTo: emailVerificationRedirect,
         data: {'full_name': fullName.text.trim(), 'phone': phone.text.trim(), 'referral_code': referral},
       );
-      if (mounted && response.user != null && response.session == null) {
+      if (response.user != null && response.session != null) {
+        // Confirm Email is disabled: signUp creates an active session.
+        // Sign out so the new customer must explicitly log in after registration.
+        await supabase.auth.signOut();
+        if (mounted) {
+          setState(() {
+            registering = false;
+            registrationSent = true;
+            error = null;
+          });
+        }
+      } else if (mounted && response.user != null) {
         setState(() {
-          registering = false;
-          registrationSent = true;
-          error = null;
+          error = 'Akun berhasil dibuat, tetapi konfirmasi email masih aktif di Supabase. Matikan Confirm Email agar pelanggan dapat langsung login.';
         });
       }
     } on AuthException catch (e) {
@@ -471,7 +478,7 @@ class _LoginPageState extends State<LoginPage> {
     ),
     child: Column(
       children: [
-        const Icon(Icons.mark_email_read_rounded, size: 58, color: Color(0xFF16834A)),
+        const Icon(Icons.person_add_alt_1_rounded, size: 58, color: Color(0xFF16834A)),
         const SizedBox(height: 12),
         const Text(
           'Pendaftaran berhasil',
@@ -480,15 +487,9 @@ class _LoginPageState extends State<LoginPage> {
         ),
         const SizedBox(height: 10),
         const Text(
-          'Pendaftaran berhasil. Silakan konfirmasi email untuk melanjutkan.',
+          'Pendaftaran berhasil. Silakan login untuk melanjutkan pengajuan.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 14, height: 1.5, fontWeight: FontWeight.w600, color: Color(0xFF24543A)),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          'Tautan konfirmasi telah dikirim ke ${email.text.trim()}. Periksa kotak masuk dan folder spam.',
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 12, height: 1.5, color: Color(0xFF456452)),
         ),
         const SizedBox(height: 18),
         SizedBox(
@@ -501,7 +502,7 @@ class _LoginPageState extends State<LoginPage> {
               error = null;
             }),
             icon: const Icon(Icons.login),
-            label: const Text('Kembali ke halaman masuk'),
+            label: const Text('Login sekarang'),
           ),
         ),
       ],
