@@ -1442,7 +1442,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
           return;
         }
       }
-      await _startDokuPayment(transactionType:'down_payment',applicationId:row['id'].toString());
+      await _startDanaPayment(transactionType:'down_payment',applicationId:row['id'].toString());
     } on PostgrestException catch(e) {
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pembayaran belum dapat dibuat: ${e.message}')));
     } catch(e) {
@@ -1450,30 +1450,30 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     }
   }
 
-  Future<void> _startDokuPayment({required String transactionType,String? applicationId,String? installmentId,String? downPaymentSubmissionId}) async {
+  Future<void> _startDanaPayment({required String transactionType,String? applicationId,String? installmentId,String? downPaymentSubmissionId}) async {
     try {
-      final response=await supabase.functions.invoke('doku-create-payment',body:{
+      final response=await supabase.functions.invoke('dana-create-payment',body:{
         'transaction_type':transactionType,
         if(applicationId!=null)'application_id':applicationId,
         if(installmentId!=null)'installment_id':installmentId,
         if(downPaymentSubmissionId!=null)'down_payment_submission_id':downPaymentSubmissionId,
       });
       final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
-      if(response.status>=400||payload['error']!=null) throw Exception((payload['error']??'Pembayaran DOKU Checkout belum dapat dibuat.').toString());
+      if(response.status>=400||payload['error']!=null) throw Exception((payload['error']??'Pembayaran DANA Checkout belum dapat dibuat.').toString());
       final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
-      final checkoutUrl=(tx['payment_url']??'').toString();
+      final checkoutUrl=(payload['checkout_url']??tx['payment_url']??'').toString();
       final uri=Uri.tryParse(checkoutUrl);
-      if(uri==null||uri.scheme!='https'||uri.host.isEmpty) throw Exception('Tautan pembayaran DOKU tidak valid.');
+      if(uri==null||uri.scheme!='https'||uri.host.isEmpty) throw Exception('Tautan pembayaran DANA tidak valid.');
       final opened=await launchUrl(uri,mode:LaunchMode.externalApplication);
-      if(!opened) throw Exception('Halaman DOKU Checkout tidak dapat dibuka. Periksa koneksi internet lalu coba lagi.');
-      if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Halaman DOKU Checkout dibuka. Setelah membayar, kembali ke KreditKu untuk melihat status pembayaran.')));
+      if(!opened) throw Exception('Halaman DANA Checkout tidak dapat dibuka. Periksa koneksi internet lalu coba lagi.');
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Halaman DANA Checkout dibuka. Setelah membayar, kembali ke KreditKu untuk melihat status pembayaran.')));
     }catch(e){
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
     }
   }
 
   Future<void> _showInstallmentPaymentMethods(Map<String,dynamic> contract,Map<String,dynamic> installment) async {
-    await _startDokuPayment(transactionType:'installment',installmentId:installment['id'].toString());
+    await _startDanaPayment(transactionType:'installment',installmentId:installment['id'].toString());
   }
 
   @override
