@@ -501,7 +501,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 10),
               const Text(
-                'Pendaftaran berhasil silahkan konfirmasi email untuk melanjutakan.',
+                'Pendaftaran berhasil. Silakan konfirmasi email untuk melanjutkan.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 14, height: 1.5, fontWeight: FontWeight.w600, color: Color(0xFF24543A)),
               ),
