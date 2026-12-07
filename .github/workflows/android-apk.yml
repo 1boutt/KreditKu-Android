@@ -1,4 +1,4 @@
-name: Build KreditKu APK
+name: Build Freshin Gadget APK
 
 on:
   workflow_dispatch:
@@ -22,7 +22,7 @@ jobs:
           cache: true
 
       - name: Generate Android platform files
-        run: flutter create --platforms=android --org id.kreditku .
+        run: flutter create --platforms=android --org id.freshingadget .
 
       - name: Configure permanent Android release signing
         env:
@@ -36,7 +36,7 @@ jobs:
           test -n "$ANDROID_KEYSTORE_PASSWORD" || (echo "Missing GitHub secret: ANDROID_KEYSTORE_PASSWORD"; exit 1)
           test -n "$ANDROID_KEY_ALIAS" || (echo "Missing GitHub secret: ANDROID_KEY_ALIAS"; exit 1)
           test -n "$ANDROID_KEY_PASSWORD" || (echo "Missing GitHub secret: ANDROID_KEY_PASSWORD"; exit 1)
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/kreditku-release.jks"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/freshin-gadget-release.jks"
           cat > android/key.properties <<EOF
           storePassword=$ANDROID_KEYSTORE_PASSWORD
           keyPassword=$ANDROID_KEY_PASSWORD
@@ -171,7 +171,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KreditKu-Android-APK
+          name: Freshin-Gadget-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
@@ -187,9 +187,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
-          name: KreditKu ${{ steps.version.outputs.version }}
+          name: Freshin Gadget ${{ steps.version.outputs.version }}
           body: |
-            Pembaruan resmi aplikasi KreditKu.
+            Pembaruan resmi aplikasi Freshin Gadget. Pelanggan aplikasi lama KreditKu perlu memasang Freshin Gadget satu kali; akun dan riwayat tetap menggunakan database yang sama.
             Unduh file APK terlampir untuk memperbarui aplikasi.
           files: build/app/outputs/flutter-apk/app-release.apk
           make_latest: true
