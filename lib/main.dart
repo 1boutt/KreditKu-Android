@@ -69,6 +69,65 @@ class _DanaCheckoutPageState extends State<DanaCheckoutPage> {
   );
 }
 
+class TipzyCheckoutPage extends StatefulWidget {
+  final Uri checkoutUri;
+  final String channelLabel;
+  final String? qrString;
+  final String? virtualAccountNumber;
+  final String? paymentCode;
+  const TipzyCheckoutPage({
+    super.key,
+    required this.checkoutUri,
+    required this.channelLabel,
+    this.qrString,
+    this.virtualAccountNumber,
+    this.paymentCode,
+  });
+  @override
+  State<TipzyCheckoutPage> createState() => _TipzyCheckoutPageState();
+}
+class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
+  late final WebViewController controller;
+  int progress = 0;
+  @override
+  void initState() {
+    super.initState();
+    controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(NavigationDelegate(
+        onProgress: (value) { if (mounted) setState(() => progress = value); },
+      ))
+      ..loadRequest(widget.checkoutUri);
+  }
+  Widget _copyRow(String label, String value) => Card(
+    child: ListTile(
+      title: Text(label, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+      subtitle: SelectableText(value, style: const TextStyle(fontWeight: FontWeight.bold)),
+      trailing: IconButton(
+        icon: const Icon(Icons.copy),
+        onPressed: () async {
+          await Clipboard.setData(ClipboardData(text: value));
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Berhasil disalin.')));
+        },
+      ),
+    ),
+  );
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text('Pembayaran ${widget.channelLabel}'), actions: [
+      IconButton(tooltip: 'Muat ulang', onPressed: () => controller.reload(), icon: const Icon(Icons.refresh))
+    ]),
+    body: Column(children: [
+      if (widget.virtualAccountNumber?.isNotEmpty == true) _copyRow('Nomor Virtual Account', widget.virtualAccountNumber!),
+      if (widget.paymentCode?.isNotEmpty == true) _copyRow('Kode Pembayaran', widget.paymentCode!),
+      if (widget.qrString?.isNotEmpty == true) _copyRow('Kode QRIS (teks)', widget.qrString!),
+      if (progress < 100) LinearProgressIndicator(value: progress / 100),
+      Expanded(child: WebViewWidget(controller: controller)),
+    ]),
+  );
+}
+
+
 class KreditKuApp extends StatelessWidget {
   const KreditKuApp({super.key});
   @override
@@ -1511,6 +1570,48 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     }
   }
 
+  Future<void> _startTipzyPayment({required String transactionType,required String paymentChannel,String? applicationId,String? installmentId,bool requiresPhone=false}) async {
+    try {
+      String? phone;
+      if(requiresPhone){
+        final controller=TextEditingController();
+        phone=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
+          title:const Text('Nomor HP Pembayaran'),
+          content:TextField(controller:controller,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'Nomor HP aktif',hintText:'08xxxxxxxxxx')),
+          actions:[
+            TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal')),
+            FilledButton(onPressed:()=>Navigator.pop(ctx,controller.text.trim()),child:const Text('Lanjutkan')),
+          ],
+        ));
+        if(phone==null||phone.trim().isEmpty)return;
+      }
+      final response=await supabase.functions.invoke('tipzy-create-payment',body:{
+        'transaction_type':transactionType,
+        'payment_channel':paymentChannel,
+        if(applicationId!=null)'application_id':applicationId,
+        if(installmentId!=null)'installment_id':installmentId,
+        if(phone!=null)'phone':phone,
+      });
+      final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
+      if(response.status>=400||payload['error']!=null) throw Exception((payload['error']??'Pembayaran Tipzy belum dapat dibuat.').toString());
+      final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
+      final checkoutUrl=(tx['payment_url']??'').toString();
+      final uri=Uri.tryParse(checkoutUrl);
+      if(uri==null||uri.scheme!='https'||uri.host.isEmpty) throw Exception('Tautan pembayaran Tipzy tidak valid.');
+      final instructions=Map<String,dynamic>.from(tx['payment_instructions'] is Map?tx['payment_instructions'] as Map:<String,dynamic>{});
+      await Navigator.push<bool>(context,MaterialPageRoute(builder:(_)=>TipzyCheckoutPage(
+        checkoutUri:uri,
+        channelLabel:(instructions['payment_channel_label']??paymentChannel).toString(),
+        qrString:tx['qr_string']?.toString(),
+        virtualAccountNumber:tx['virtual_account_number']?.toString(),
+        paymentCode:tx['payment_code']?.toString(),
+      )));
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui otomatis setelah Tipzy mengirim konfirmasi.')));
+    }catch(e){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+    }
+  }
+
   Future<void> _showPaymentMethodChooser({required String transactionType,String? applicationId,String? installmentId}) async {
     Map<String,dynamic> status={};
     String? statusError;
@@ -1521,14 +1622,25 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     } catch(e) { statusError=e.toString().replaceFirst('Exception: ',''); }
     if(!mounted)return;
     final dana=Map<String,dynamic>.from(status['dana'] is Map?status['dana'] as Map:<String,dynamic>{});
+    final tipzy=Map<String,dynamic>.from(status['tipzy'] is Map?status['tipzy'] as Map:<String,dynamic>{});
+    final tipzyChannels=List<Map<String,dynamic>>.from((tipzy['channels'] is List?tipzy['channels'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
       title:const Text('Pilih Metode Pembayaran'),
-      content:SizedBox(width:double.maxFinite,child:Column(mainAxisSize:MainAxisSize.min,children:[
+      content:SizedBox(width:double.maxFinite,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         if(statusError!=null)Padding(padding:const EdgeInsets.only(bottom:10),child:Text(statusError,style:const TextStyle(color:Colors.red))),
         const SizedBox(height:8),
-        _paymentChoiceTile(ctx,title:'Metode 2',subtitle:dana['available']==true?'Tersedia':'Belum tersedia',icon:Icons.payment,enabled:dana['available']==true,onTap:(){Navigator.pop(ctx);_startDanaPayment(transactionType:transactionType,applicationId:applicationId,installmentId:installmentId);}),
-        if(dana['available']!=true)const Padding(padding:EdgeInsets.only(top:10),child:Text('Saat ini belum ada metode pembayaran yang siap digunakan. Silakan hubungi Admin.',style:TextStyle(color:Colors.red,fontSize:12))),
-      ])),
+        _paymentChoiceTile(ctx,title:'DANA Checkout',subtitle:dana['available']==true?'Tersedia':'Belum tersedia',icon:Icons.account_balance_wallet,enabled:dana['available']==true,onTap:(){Navigator.pop(ctx);_startDanaPayment(transactionType:transactionType,applicationId:applicationId,installmentId:installmentId);}),
+        const Divider(height:24),
+        Align(alignment:Alignment.centerLeft,child:Text('TIPZY • ${tipzy['available']==true?'Tersedia':'Belum tersedia'}',style:const TextStyle(fontWeight:FontWeight.bold))),
+        if(tipzy['reason']!=null&&tipzyChannels.isEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(tipzy['reason'].toString(),style:const TextStyle(fontSize:12,color:Colors.red))),
+        ...tipzyChannels.map((channel){
+          final code=(channel['code']??'').toString();
+          final label=(channel['label']??code).toString();
+          final requiresPhone=channel['requires_phone']==true;
+          return _paymentChoiceTile(ctx,title:label,subtitle:requiresPhone?'Perlu nomor HP':'Tersedia',icon:Icons.payment,enabled:tipzy['available']==true&&code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startTipzyPayment(transactionType:transactionType,paymentChannel:code,applicationId:applicationId,installmentId:installmentId,requiresPhone:requiresPhone);});
+        }),
+        if(dana['available']!=true&&tipzyChannels.isEmpty)const Padding(padding:EdgeInsets.only(top:10),child:Text('Saat ini belum ada metode pembayaran yang siap digunakan. Silakan hubungi Admin.',style:TextStyle(color:Colors.red,fontSize:12))),
+      ]))),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))],
     ));
   }
