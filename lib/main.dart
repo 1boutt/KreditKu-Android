@@ -69,62 +69,195 @@ class _DanaCheckoutPageState extends State<DanaCheckoutPage> {
   );
 }
 
-class TipzyCheckoutPage extends StatefulWidget {
-  final Uri checkoutUri;
+class TipzyCheckoutPage extends StatelessWidget {
   final String channelLabel;
+  final String amountLabel;
   final String? qrString;
   final String? virtualAccountNumber;
   final String? paymentCode;
+  final String? redirectUrl;
+  final String? fallbackCheckoutUrl;
+  final String? instrumentType;
+  final String? expiresAt;
+
   const TipzyCheckoutPage({
     super.key,
-    required this.checkoutUri,
     required this.channelLabel,
+    required this.amountLabel,
     this.qrString,
     this.virtualAccountNumber,
     this.paymentCode,
+    this.redirectUrl,
+    this.fallbackCheckoutUrl,
+    this.instrumentType,
+    this.expiresAt,
   });
-  @override
-  State<TipzyCheckoutPage> createState() => _TipzyCheckoutPageState();
-}
-class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
-  late final WebViewController controller;
-  int progress = 0;
-  @override
-  void initState() {
-    super.initState();
-    controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(NavigationDelegate(
-        onProgress: (value) { if (mounted) setState(() => progress = value); },
-      ))
-      ..loadRequest(widget.checkoutUri);
+
+  Future<void> _copy(BuildContext context, String value) async {
+    await Clipboard.setData(ClipboardData(text: value));
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Berhasil disalin.')),
+      );
+    }
   }
-  Widget _copyRow(String label, String value) => Card(
+
+  Future<void> _openPayment(BuildContext context, String value) async {
+    final uri = Uri.tryParse(value);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tautan pembayaran tidak valid.')),
+      );
+      return;
+    }
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Halaman pembayaran belum dapat dibuka.')),
+      );
+    }
+  }
+
+  Widget _copyCard(BuildContext context, String title, String value) => Card(
     child: ListTile(
-      title: Text(label, style: const TextStyle(fontSize: 12, color: Colors.black54)),
-      subtitle: SelectableText(value, style: const TextStyle(fontWeight: FontWeight.bold)),
+      title: Text(title, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+      subtitle: SelectableText(
+        value,
+        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+      ),
       trailing: IconButton(
+        tooltip: 'Salin',
         icon: const Icon(Icons.copy),
-        onPressed: () async {
-          await Clipboard.setData(ClipboardData(text: value));
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Berhasil disalin.')));
-        },
+        onPressed: () => _copy(context, value),
       ),
     ),
   );
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('Pembayaran ${widget.channelLabel}'), actions: [
-      IconButton(tooltip: 'Muat ulang', onPressed: () => controller.reload(), icon: const Icon(Icons.refresh))
-    ]),
-    body: Column(children: [
-      if (widget.virtualAccountNumber?.isNotEmpty == true) _copyRow('Nomor Virtual Account', widget.virtualAccountNumber!),
-      if (widget.paymentCode?.isNotEmpty == true) _copyRow('Kode Pembayaran', widget.paymentCode!),
-      if (widget.qrString?.isNotEmpty == true) _copyRow('Kode QRIS (teks)', widget.qrString!),
-      if (progress < 100) LinearProgressIndicator(value: progress / 100),
-      Expanded(child: WebViewWidget(controller: controller)),
-    ]),
-  );
+  Widget build(BuildContext context) {
+    final hasQr = qrString?.trim().isNotEmpty == true;
+    final hasVa = virtualAccountNumber?.trim().isNotEmpty == true;
+    final hasCode = paymentCode?.trim().isNotEmpty == true;
+    final redirect = redirectUrl?.trim().isNotEmpty == true ? redirectUrl : null;
+    final isPush = instrumentType == 'push';
+    final expiry = DateTime.tryParse(expiresAt ?? '');
+    final expiryLabel = expiry == null
+        ? null
+        : DateFormat('dd/MM/yyyy HH:mm').format(expiry.toLocal());
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Pembayaran Tagihan KreditKu')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Card(
+              elevation: 0,
+              color: const Color(0xFFEAF2FC),
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  children: [
+                    const Icon(Icons.verified_user_rounded, size: 42, color: Color(0xFF145DA0)),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Pembayaran Tagihan KreditKu',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF123D70)),
+                    ),
+                    const SizedBox(height: 6),
+                    Text('Metode: $channelLabel', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 14),
+                    const Text('TOTAL TAGIHAN', style: TextStyle(fontSize: 11, color: Colors.black54, letterSpacing: 1)),
+                    const SizedBox(height: 4),
+                    Text(
+                      amountLabel,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: Color(0xFF145DA0)),
+                    ),
+                    if (expiryLabel != null) ...[
+                      const SizedBox(height: 8),
+                      Text('Batas pembayaran: $expiryLabel', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            if (hasQr) ...[
+              const Text('Scan QRIS untuk membayar', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 10),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Center(
+                    child: QrImageView(
+                      data: qrString!,
+                      version: QrVersions.auto,
+                      size: 230,
+                      backgroundColor: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+              _copyCard(context, 'Kode QRIS', qrString!),
+            ] else if (hasVa) ...[
+              const Text('Transfer ke Virtual Account', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              _copyCard(context, 'Nomor Virtual Account $channelLabel', virtualAccountNumber!),
+              const Text('Gunakan nomor Virtual Account di atas pada aplikasi bank Anda.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+            ] else if (hasCode) ...[
+              const Text('Kode pembayaran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              _copyCard(context, 'Kode pembayaran $channelLabel', paymentCode!),
+              const Text('Tunjukkan atau masukkan kode tersebut sesuai instruksi penyedia pembayaran.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+            ] else if (redirect != null) ...[
+              const Text('Lanjutkan pembayaran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              const Text('Tekan tombol di bawah untuk membuka aplikasi atau halaman pembayaran resmi penyedia.', style: TextStyle(fontSize: 13, color: Colors.black54)),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () => _openPayment(context, redirect),
+                icon: const Icon(Icons.open_in_new),
+                label: Text('Lanjutkan ke $channelLabel'),
+              ),
+            ] else if (isPush) ...[
+              const Icon(Icons.notifications_active_outlined, size: 42, color: Color(0xFF145DA0)),
+              const SizedBox(height: 8),
+              const Text(
+                'Permintaan pembayaran telah dikirim ke aplikasi e-wallet Anda. Buka notifikasi pada ponsel untuk menyetujui pembayaran.',
+                textAlign: TextAlign.center,
+              ),
+            ] else if (fallbackCheckoutUrl?.trim().isNotEmpty == true) ...[
+              const Text('Instruksi pembayaran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              const Text('Metode ini memerlukan halaman pembayaran dari penyedia. KreditKu akan membuka halaman aman milik penyedia pembayaran.', style: TextStyle(fontSize: 13, color: Colors.black54)),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => _openPayment(context, fallbackCheckoutUrl!),
+                icon: const Icon(Icons.open_in_new),
+                label: const Text('Buka halaman pembayaran'),
+              ),
+            ] else ...[
+              const Text(
+                'Instruksi pembayaran belum tersedia. Silakan hubungi Admin KreditKu sebelum melakukan pembayaran.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.red),
+              ),
+            ],
+            const SizedBox(height: 18),
+            const Divider(),
+            const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.info_outline, color: Color(0xFF145DA0)),
+              title: Text('Status pembayaran diperbarui otomatis'),
+              subtitle: Text('Simpan bukti pembayaran jika diperlukan. Jangan membayar dua kali untuk tagihan yang sama.'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 
@@ -1583,6 +1716,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
             FilledButton(onPressed:()=>Navigator.pop(ctx,controller.text.trim()),child:const Text('Lanjutkan')),
           ],
         ));
+        controller.dispose();
         if(phone==null||phone.trim().isEmpty)return;
       }
       final response=await supabase.functions.invoke('tipzy-create-payment',body:{
@@ -1595,16 +1729,26 @@ class _CustomerHistoryState extends State<CustomerHistory> {
       final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
       if(response.status>=400||payload['error']!=null) throw Exception((payload['error']??'Pembayaran Tipzy belum dapat dibuat.').toString());
       final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
-      final checkoutUrl=(tx['payment_url']??'').toString();
-      final uri=Uri.tryParse(checkoutUrl);
-      if(uri==null||uri.scheme!='https'||uri.host.isEmpty) throw Exception('Tautan pembayaran Tipzy tidak valid.');
       final instructions=Map<String,dynamic>.from(tx['payment_instructions'] is Map?tx['payment_instructions'] as Map:<String,dynamic>{});
-      await Navigator.push<bool>(context,MaterialPageRoute(builder:(_)=>TipzyCheckoutPage(
-        checkoutUri:uri,
+      final checkoutUrl=(tx['payment_url']??'').toString();
+      final fallbackUri=Uri.tryParse(checkoutUrl);
+      final redirectValue=(tx['payment_checkout_url']??instructions['ewallet_redirect_url']??instructions['qr_url']??'').toString();
+      final redirectUri=Uri.tryParse(redirectValue);
+      final amount=NumberFormat.currency(locale:'id_ID',symbol:'Rp ',decimalDigits:0).format(
+        (instructions['payment_total_idr']??tx['amount']??0) is num
+          ? (instructions['payment_total_idr']??tx['amount']??0) as num
+          : num.tryParse((instructions['payment_total_idr']??tx['amount']??0).toString())??0,
+      );
+      await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>TipzyCheckoutPage(
         channelLabel:(instructions['payment_channel_label']??paymentChannel).toString(),
+        amountLabel:amount,
         qrString:tx['qr_string']?.toString(),
         virtualAccountNumber:tx['virtual_account_number']?.toString(),
         paymentCode:tx['payment_code']?.toString(),
+        redirectUrl:redirectUri!=null&&redirectUri.scheme=='https'&&redirectUri.host.isNotEmpty?redirectUri.toString():null,
+        fallbackCheckoutUrl:fallbackUri!=null&&fallbackUri.scheme=='https'&&fallbackUri.host.isNotEmpty?fallbackUri.toString():null,
+        instrumentType:(instructions['instrument_type']??'').toString(),
+        expiresAt:tx['expires_at']?.toString(),
       )));
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui otomatis setelah Tipzy mengirim konfirmasi.')));
     }catch(e){
