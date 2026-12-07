@@ -2596,8 +2596,9 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     final results=await Future.wait([
       supabase.from('down_payment_submissions').select('application_id,credit_applications(proposed_down_payment)').eq('status','verified'),
       supabase.from('payments').select('amount').eq('status','verified'),
+      supabase.from('cash_purchase_orders').select('unit_price').eq('payment_status','paid'),
     ]);
-    num downPaymentTotal=0, installmentTotal=0;
+    num downPaymentTotal=0, installmentTotal=0, cashPurchaseTotal=0;
     for(final row in List<Map<String,dynamic>>.from(results[0] as List)){
       final app=row['credit_applications'] as Map<String,dynamic>?;
       downPaymentTotal+=(app?['proposed_down_payment'] as num?)??0;
@@ -2605,7 +2606,10 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     for(final row in List<Map<String,dynamic>>.from(results[1] as List)){
       installmentTotal+=(row['amount'] as num?)??0;
     }
-    return {'down_payment':downPaymentTotal,'installments':installmentTotal,'total':downPaymentTotal+installmentTotal};
+    for(final row in List<Map<String,dynamic>>.from(results[2] as List)){
+      cashPurchaseTotal+=(row['unit_price'] as num?)??0;
+    }
+    return {'down_payment':downPaymentTotal,'installments':installmentTotal,'cash_purchases':cashPurchaseTotal,'total':downPaymentTotal+installmentTotal+cashPurchaseTotal};
   }
   Future<void> refresh() async { setState(() { applications = loadApplications(); products = loadProducts(); paymentMethods = loadPaymentMethods(); downPayments=loadDownPayments(); verifications=loadVerifications(); marketingCodes=loadMarketingCodes(); revenue=loadRevenue(); }); }
   Future<void> reviewVerification(Map<String,dynamic> row,String status) async {
@@ -2989,14 +2993,15 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       _adminMenu(Icons.qr_code_2,'Kode Marketing','Lihat dan bagikan kode referral',9),
       _adminMenu(Icons.business_outlined,'Company Profile','Profil resmi perusahaan dan pemilik',10),
       _adminMenu(Icons.receipt_long_outlined,'Riwayat Transaksi','Lihat pembayaran yang telah lunas',11),
+      _adminMenu(Icons.shopping_bag_outlined,'Pembelian Tunai','Kelola pesanan langsung',12),
     ]),
     const SizedBox(height:8),Card(child:ListTile(leading:const Icon(Icons.refresh),title:const Text('Muat ulang data'),subtitle:const Text('Perbarui saldo dan informasi dashboard'),onTap:refresh)),
   ]);
   Widget _adminMenu(IconData icon,String title,String detail,int target)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>setState(()=>tab=target),child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF4FF),Colors.white])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:30,color:const Color(0xFF145DA0)),const SizedBox(height:8),Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),Text(detail,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(tab==8?'Kreditku Indo Digital':tab==10?'Company Profile - Kreditku Indo Digital':tab==11?'Riwayat Transaksi - Kreditku Indo Digital':tab==2?'Kreditku Indo Digital - Metode Pembayaran':tab==3?'Kreditku Indo Digital - Transaksi Pembayaran':tab==9?'Kreditku Indo Digital - Kode Marketing':showArchivedApplications?'Kreditku Indo Digital - Arsip':'Kreditku Indo Digital - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
-    body:brandedBackground(tab==8 ? _adminDashboard() : tab==10 ? const CompanyProfilePage() : tab==11 ? const AdminRevenueHistoryPage() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
+    appBar:AppBar(title:Text(tab==8?'Freshin Gadget':tab==10?'Company Profile - Freshin Gadget':tab==11?'Riwayat Transaksi - Freshin Gadget':tab==12?'Pembelian Tunai - Freshin Gadget':tab==2?'Freshin Gadget - Metode Pembayaran':tab==3?'Freshin Gadget - Transaksi Pembayaran':tab==9?'Freshin Gadget - Kode Marketing':showArchivedApplications?'Freshin Gadget - Arsip':'Freshin Gadget - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
+    body:brandedBackground(tab==8 ? _adminDashboard() : tab==10 ? const CompanyProfilePage() : tab==11 ? const AdminRevenueHistoryPage() : tab==12 ? const AdminCashOrdersPage() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off,size:42),const Text('Data pengajuan belum dapat dimuat.'),Text(snap.error.toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:11,color:Colors.red)),TextButton.icon(onPressed:refresh,icon:const Icon(Icons.refresh),label:const Text('Muat ulang'))])));
       final rows=snap.data??[];
@@ -3135,6 +3140,39 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   );
 }
 
+
+class AdminCashOrdersPage extends StatefulWidget {
+  const AdminCashOrdersPage({super.key});
+  @override State<AdminCashOrdersPage> createState()=>_AdminCashOrdersPageState();
+}
+class _AdminCashOrdersPageState extends State<AdminCashOrdersPage>{
+  late Future<List<Map<String,dynamic>>> orders;
+  static const statuses=['Di proses','Di kirim','Telah sampai tujuan'];
+  @override void initState(){super.initState();orders=_load();}
+  Future<List<Map<String,dynamic>>> _load()async=>List<Map<String,dynamic>>.from(await supabase.from('cash_purchase_orders').select('*').order('created_at',ascending:false));
+  Future<void> _setShipping(Map<String,dynamic> row,String value)async{
+    try{
+      await supabase.from('cash_purchase_orders').update({'shipping_status':value,'updated_at':DateTime.now().toIso8601String()}).eq('id',row['id']);
+      if(mounted){setState(()=>orders=_load());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pengiriman diperbarui.')));}
+    }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pengiriman belum berhasil diperbarui.')));}
+  }
+  @override Widget build(BuildContext context)=>FutureBuilder<List<Map<String,dynamic>>>(future:orders,builder:(context,snap){
+    if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+    if(snap.hasError)return Center(child:TextButton(onPressed:()=>setState(()=>orders=_load()),child:const Text('Muat ulang pesanan')));
+    final rows=snap.data??[];if(rows.isEmpty)return const Center(child:Text('Belum ada pembelian tunai.'));
+    return RefreshIndicator(onRefresh:()async{setState(()=>orders=_load());await orders;},child:ListView(padding:const EdgeInsets.all(12),children:rows.map((r)=>Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text('${r['product_brand']} ${r['product_model']}',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
+      Text('No. Pesanan: ${r['order_number']}'),
+      Text(money(r['unit_price']),style:const TextStyle(fontWeight:FontWeight.bold)),
+      const Divider(),
+      Text('Penerima: ${r['recipient_name']} • ${r['recipient_phone']}'),
+      Text('Alamat: ${r['shipping_street']}, RT/RW ${r['shipping_rt_rw']}, Kel. ${r['shipping_kelurahan']}, Kec. ${r['shipping_kecamatan']}, ${r['shipping_city']} ${r['shipping_postal_code']}'),
+      Text('Kurir: ${r['shipping_method']} • Asuransi: ${r['shipping_insurance']==true?'Ya':'Tidak'}'),
+      Text('Pembayaran: ${r['payment_status']=='paid'?'Lunas':r['payment_status']=='pending'?'Menunggu':'Belum dibayar'}'),
+      DropdownButtonFormField<String>(value:(r['shipping_status']??'Di proses').toString(),decoration:const InputDecoration(labelText:'Status pengiriman'),items:statuses.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v){if(v!=null)_setShipping(r,v);}),
+    ])))).toList()));
+  });
+}
 
 class AdminRevenueHistoryPage extends StatefulWidget {
   const AdminRevenueHistoryPage({super.key});
