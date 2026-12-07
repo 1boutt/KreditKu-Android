@@ -3362,33 +3362,39 @@ class KreditKuMarkPainter extends CustomPainter {
 class _KreditKuAdPhoto extends StatelessWidget {
   final int index;
   const _KreditKuAdPhoto({required this.index});
-  static final Future<ui.Image> _image=() async {
-    final data=await rootBundle.load('assets/kreditku_ads.webp');
-    final codec=await ui.instantiateImageCodec(data.buffer.asUint8List());
-    final frame=await codec.getNextFrame();
-    return frame.image;
-  }();
-  @override Widget build(BuildContext context)=>ClipRRect(
-    borderRadius:BorderRadius.circular(15),
-    child:FutureBuilder<ui.Image>(
-      future:_image,
-      builder:(context,snapshot){
-        if(!snapshot.hasData)return Container(color:Colors.white.withOpacity(.12),child:const Center(child:Icon(Icons.phone_android,color:Colors.white,size:42)));
-        return CustomPaint(painter:_KreditKuAdPhotoPainter(snapshot.data!,index),size:Size.infinite);
-      },
+
+  // High-resolution smartphone product photos served by Unsplash.
+  static const List<String> _photos = [
+    'https://images.unsplash.com/photo-1723054072995-af2b91c5cbb6?auto=format&fit=crop&w=900&q=90',
+    'https://images.unsplash.com/photo-1655325673452-4cabf9f2a85e?auto=format&fit=crop&w=900&q=90',
+    'https://images.unsplash.com/photo-1758577515371-b80dcd299490?auto=format&fit=crop&w=900&q=90',
+    'https://images.unsplash.com/photo-1773414422124-f7b80de27c5d?auto=format&fit=crop&w=900&q=90',
+    'https://images.unsplash.com/photo-1751374156998-a33677aade36?auto=format&fit=crop&w=900&q=90',
+    'https://images.unsplash.com/photo-1746276584005-77376a4af877?auto=format&fit=crop&w=900&q=90',
+    'https://images.unsplash.com/photo-1751580642574-7fe1b93d4a6b?auto=format&fit=crop&w=900&q=90',
+    'https://images.unsplash.com/photo-1718998673030-02e522979dca?auto=format&fit=crop&w=900&q=90',
+  ];
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(15),
+    child: Image.network(
+      _photos[index % _photos.length],
+      fit: BoxFit.cover,
+      filterQuality: FilterQuality.high,
+      loadingBuilder: (context, child, progress) => progress == null
+        ? child
+        : Container(
+            color: const Color(0xFFE7F4FF),
+            child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+          ),
+      errorBuilder: (context, error, stack) => Image.asset(
+        'assets/kreditku_ads.webp',
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.high,
+      ),
     ),
   );
-}
-class _KreditKuAdPhotoPainter extends CustomPainter {
-  final ui.Image image; final int index;
-  _KreditKuAdPhotoPainter(this.image,this.index);
-  @override void paint(Canvas canvas,Size size){
-    final col=index%4,row=index~/4;
-    final cellW=image.width/4,cellH=image.height/2;
-    final src=Rect.fromLTWH(col*cellW+cellW*.13,row*cellH,cellW*.74,cellH);
-    canvas.drawImageRect(image,src,Offset.zero&size,Paint()..filterQuality=FilterQuality.high);
-  }
-  @override bool shouldRepaint(covariant _KreditKuAdPhotoPainter old)=>old.image!=image||old.index!=index;
 }
 class _KreditKuAdSlide extends StatelessWidget {
   final String eyebrow,title,detail; final int imageIndex; final Color accent; final List<String> marks;
