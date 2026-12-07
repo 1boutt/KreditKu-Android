@@ -1255,6 +1255,76 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       ]));
     });
   });
+  Future<void> _buyCash(Map<String,dynamic> product) async {
+    final orderId=await Navigator.push<String>(context,MaterialPageRoute(builder:(_)=>CashPurchaseAddressPage(product:product)));
+    if(orderId!=null&&mounted) await _showCashPurchasePaymentChooser(orderId);
+  }
+
+  Future<void> _showCashPurchasePaymentChooser(String orderId) async {
+    Map<String,dynamic> status={};
+    try {
+      final response=await supabase.functions.invoke('payment-method-status',body:{});
+      if(response.status>=400||response.data is! Map) throw Exception('Metode pembayaran belum dapat dimuat.');
+      status=Map<String,dynamic>.from(response.data as Map);
+    } catch(e) {
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+      return;
+    }
+    if(!mounted)return;
+    final tipzy=Map<String,dynamic>.from(status['tipzy'] is Map?status['tipzy'] as Map:<String,dynamic>{});
+    final channels=List<Map<String,dynamic>>.from((tipzy['channels'] is List?tipzy['channels'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
+    await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Pembayaran Pembelian Tunai'),
+      content:SizedBox(width:double.maxFinite,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        Text('Pilih metode pembayaran untuk pesanan Freshin Gadget.'),
+        const SizedBox(height:10),
+        if(channels.isEmpty)const Text('Metode pembayaran online belum tersedia. Silakan hubungi Admin.'),
+        ...channels.map((channel){
+          final code=(channel['code']??'').toString();
+          final label=(channel['label']??code).toString();
+          return _paymentChoiceTile(ctx,title:label,subtitle:channel['requires_phone']==true?'Perlu nomor HP':'Tersedia',icon:Icons.payment,enabled:tipzy['available']==true&&code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startTipzyCashPayment(orderId,code,requiresPhone:channel['requires_phone']==true);});
+        }),
+      ]))),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Nanti'))],
+    ));
+  }
+
+  Future<void> _startTipzyCashPayment(String orderId,String channel,{bool requiresPhone=false}) async {
+    try {
+      String? phone;
+      if(requiresPhone){
+        final controller=TextEditingController();
+        phone=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
+          title:const Text('Nomor HP Pembayaran'),
+          content:TextField(controller:controller,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'Nomor HP aktif')),
+          actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,controller.text.trim()),child:const Text('Lanjutkan'))],
+        ));
+        controller.dispose();
+        if(phone==null||phone.isEmpty)return;
+      }
+      final response=await supabase.functions.invoke('tipzy-create-cash-payment',body:{
+        'cash_order_id':orderId,'payment_channel':channel,if(phone!=null)'phone':phone,
+      });
+      final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
+      if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Pembayaran belum dapat dibuat.').toString());
+      final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
+      final instructions=Map<String,dynamic>.from(tx['payment_instructions'] is Map?tx['payment_instructions'] as Map:<String,dynamic>{});
+      final fallback=Uri.tryParse((tx['payment_url']??'').toString());
+      final redirect=Uri.tryParse((tx['payment_checkout_url']??instructions['ewallet_redirect_url']??instructions['qr_url']??'').toString());
+      final amount=money(instructions['payment_total_idr']??tx['amount']??0);
+      await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>TipzyCheckoutPage(
+        channelLabel:(instructions['payment_channel_label']??channel).toString(),
+        amountLabel:amount,qrString:tx['qr_string']?.toString(),
+        virtualAccountNumber:tx['virtual_account_number']?.toString(),
+        paymentCode:tx['payment_code']?.toString(),
+        redirectUrl:redirect!=null&&redirect.scheme=='https'&&redirect.host.isNotEmpty?redirect.toString():null,
+        fallbackCheckoutUrl:fallback!=null&&fallback.scheme=='https'&&fallback.host.isNotEmpty?fallback.toString():null,
+        instrumentType:(instructions['instrument_type']??'').toString(),expiresAt:tx['expires_at']?.toString(),
+      )));
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui setelah konfirmasi Tipzy diterima.')));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+  }
+
   @override Widget build(BuildContext context)=>WillPopScope(onWillPop:_handleBack,child:Scaffold(
     appBar:AppBar(title:const Text('Freshin Gadget',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
     body:brandedBackground(tab==0?_home():tab==1?_applicationHub():tab==2?_productsPage():tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage()),
@@ -1847,76 +1917,6 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     }catch(e){
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
     }
-  }
-
-  Future<void> _buyCash(Map<String,dynamic> product) async {
-    final orderId=await Navigator.push<String>(context,MaterialPageRoute(builder:(_)=>CashPurchaseAddressPage(product:product)));
-    if(orderId!=null&&mounted) await _showCashPurchasePaymentChooser(orderId);
-  }
-
-  Future<void> _showCashPurchasePaymentChooser(String orderId) async {
-    Map<String,dynamic> status={};
-    try {
-      final response=await supabase.functions.invoke('payment-method-status',body:{});
-      if(response.status>=400||response.data is! Map) throw Exception('Metode pembayaran belum dapat dimuat.');
-      status=Map<String,dynamic>.from(response.data as Map);
-    } catch(e) {
-      if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
-      return;
-    }
-    if(!mounted)return;
-    final tipzy=Map<String,dynamic>.from(status['tipzy'] is Map?status['tipzy'] as Map:<String,dynamic>{});
-    final channels=List<Map<String,dynamic>>.from((tipzy['channels'] is List?tipzy['channels'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
-    await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('Pembayaran Pembelian Tunai'),
-      content:SizedBox(width:double.maxFinite,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        Text('Pilih metode pembayaran untuk pesanan Freshin Gadget.'),
-        const SizedBox(height:10),
-        if(channels.isEmpty)const Text('Metode pembayaran online belum tersedia. Silakan hubungi Admin.'),
-        ...channels.map((channel){
-          final code=(channel['code']??'').toString();
-          final label=(channel['label']??code).toString();
-          return _paymentChoiceTile(ctx,title:label,subtitle:channel['requires_phone']==true?'Perlu nomor HP':'Tersedia',icon:Icons.payment,enabled:tipzy['available']==true&&code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startTipzyCashPayment(orderId,code,requiresPhone:channel['requires_phone']==true);});
-        }),
-      ]))),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Nanti'))],
-    ));
-  }
-
-  Future<void> _startTipzyCashPayment(String orderId,String channel,{bool requiresPhone=false}) async {
-    try {
-      String? phone;
-      if(requiresPhone){
-        final controller=TextEditingController();
-        phone=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
-          title:const Text('Nomor HP Pembayaran'),
-          content:TextField(controller:controller,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'Nomor HP aktif')),
-          actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,controller.text.trim()),child:const Text('Lanjutkan'))],
-        ));
-        controller.dispose();
-        if(phone==null||phone.isEmpty)return;
-      }
-      final response=await supabase.functions.invoke('tipzy-create-cash-payment',body:{
-        'cash_order_id':orderId,'payment_channel':channel,if(phone!=null)'phone':phone,
-      });
-      final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
-      if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Pembayaran belum dapat dibuat.').toString());
-      final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
-      final instructions=Map<String,dynamic>.from(tx['payment_instructions'] is Map?tx['payment_instructions'] as Map:<String,dynamic>{});
-      final fallback=Uri.tryParse((tx['payment_url']??'').toString());
-      final redirect=Uri.tryParse((tx['payment_checkout_url']??instructions['ewallet_redirect_url']??instructions['qr_url']??'').toString());
-      final amount=money(instructions['payment_total_idr']??tx['amount']??0);
-      await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>TipzyCheckoutPage(
-        channelLabel:(instructions['payment_channel_label']??channel).toString(),
-        amountLabel:amount,qrString:tx['qr_string']?.toString(),
-        virtualAccountNumber:tx['virtual_account_number']?.toString(),
-        paymentCode:tx['payment_code']?.toString(),
-        redirectUrl:redirect!=null&&redirect.scheme=='https'&&redirect.host.isNotEmpty?redirect.toString():null,
-        fallbackCheckoutUrl:fallback!=null&&fallback.scheme=='https'&&fallback.host.isNotEmpty?fallback.toString():null,
-        instrumentType:(instructions['instrument_type']??'').toString(),expiresAt:tx['expires_at']?.toString(),
-      )));
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui setelah konfirmasi Tipzy diterima.')));
-    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
   }
 
   Future<void> _showPaymentMethodChooser({required String transactionType,String? applicationId,String? installmentId}) async {
