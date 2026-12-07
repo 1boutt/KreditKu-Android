@@ -2606,7 +2606,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   }
   Future<List<Map<String,dynamic>>> loadProducts() async => List<Map<String,dynamic>>.from(await supabase.from('products').select().order('created_at', ascending: false));
   Future<List<Map<String,dynamic>>> loadPaymentMethods() async => List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select().order('created_at', ascending: false));
-  Future<List<Map<String,dynamic>>> loadMarketingCodes() async => List<Map<String,dynamic>>.from(await supabase.from('marketing_referral_codes').select('code,is_active,created_at').order('code'));
+  Future<List<Map<String,dynamic>>> loadMarketingCodes() async => List<Map<String,dynamic>>.from(await supabase.from('marketing_referral_codes').select('code,is_active,application_limit,used_count,created_at').order('code'));
   Future<List<Map<String,dynamic>>> loadVerifications() async { final rows=List<Map<String,dynamic>>.from(await supabase.from('customer_verifications').select('*').order('created_at',ascending:false)); if(rows.isEmpty)return rows; final ids=rows.map((r)=>r['customer_id'].toString()).toList(); final ps=List<Map<String,dynamic>>.from(await supabase.from('profiles').select('id,full_name,phone').inFilter('id',ids)); final map={for(final p in ps)p['id'].toString():p}; for(final r in rows){r['profile']=map[r['customer_id'].toString()];} return rows; }
   Future<List<Map<String,dynamic>>> loadDownPayments() async => List<Map<String,dynamic>>.from(await supabase.from('down_payment_submissions').select('*, credit_applications(id, product_id, proposed_down_payment, products(brand,model))').eq('is_archived',false).order('created_at',ascending:false));
   Future<Map<String,num>> loadRevenue() async {
@@ -2996,7 +2996,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF0B4FA8),Color(0xFF2386D8)],begin:Alignment.topLeft,end:Alignment.bottomRight)),padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Row(children:[Icon(Icons.account_balance_wallet,color:Colors.white),SizedBox(width:8),Text('Saldo Penghasilan',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w600)),Spacer(),Icon(Icons.open_in_new,color:Colors.white70,size:18)]),
           const SizedBox(height:10),Text(money(data['total']),style:const TextStyle(color:Colors.white,fontSize:28,fontWeight:FontWeight.w900)),
-          const SizedBox(height:8),const Text('Ketuk untuk melihat riwayat transaksi uang muka dan cicilan.',style:TextStyle(color:Colors.white70,fontSize:11)),
+          const SizedBox(height:8),const Text('Ketuk untuk melihat riwayat settlement penghasilan.',style:TextStyle(color:Colors.white70,fontSize:11)),
         ]))));
     }),
     const SizedBox(height:12),
@@ -3004,20 +3004,19 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     const SizedBox(height:8),
     GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:1.35,children:[
       _adminMenu(Icons.account_balance_outlined,'Metode Pembayaran','Atur rekening dan QRIS',7),
-      _adminMenu(Icons.payments_outlined,'Konfirmasi Uang Muka','Verifikasi pembayaran',3),
       _adminMenu(Icons.verified_user_outlined,'Verifikasi Pelanggan','Periksa data pelanggan',6),
       _adminMenu(Icons.support_agent_outlined,'Akun CS','Kelola akun Customer Service',5),
       _adminMenu(Icons.qr_code_2,'Kode Marketing','Lihat dan bagikan kode referral',9),
-      _adminMenu(Icons.business_outlined,'Company Profile','Profil resmi perusahaan dan pemilik',10),
-      _adminMenu(Icons.receipt_long_outlined,'Riwayat Transaksi','Lihat pembayaran yang telah lunas',11),
+      _adminMenu(Icons.receipt_long_outlined,'Settlement','Riwayat pembayaran pelanggan',11),
       _adminMenu(Icons.shopping_bag_outlined,'Pembelian Tunai','Kelola pesanan langsung',12),
+      _adminMenu(Icons.payments_outlined,'Konfirmasi Uang Muka','Verifikasi pembayaran pelanggan',3),
     ]),
     const SizedBox(height:8),Card(child:ListTile(leading:const Icon(Icons.refresh),title:const Text('Muat ulang data'),subtitle:const Text('Perbarui saldo dan informasi dashboard'),onTap:refresh)),
   ]);
   Widget _adminMenu(IconData icon,String title,String detail,int target)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>setState(()=>tab=target),child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF4FF),Colors.white])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:30,color:const Color(0xFF145DA0)),const SizedBox(height:8),Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),Text(detail,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(tab==8?'Freshin Gadget':tab==10?'Company Profile - Freshin Gadget':tab==11?'Riwayat Transaksi - Freshin Gadget':tab==12?'Pembelian Tunai - Freshin Gadget':tab==2?'Freshin Gadget - Metode Pembayaran':tab==3?'Freshin Gadget - Transaksi Pembayaran':tab==9?'Freshin Gadget - Kode Marketing':showArchivedApplications?'Freshin Gadget - Arsip':'Freshin Gadget - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
+    appBar:AppBar(title:Text(tab==8?'Freshin Gadget':tab==4?'Live Chat - Freshin Gadget':tab==10?'Company Profile - Freshin Gadget':tab==11?'Settlement - Freshin Gadget':tab==12?'Pembelian Tunai - Freshin Gadget':tab==2?'Freshin Gadget - Metode Pembayaran':tab==3?'Freshin Gadget - Konfirmasi Uang Muka':tab==9?'Freshin Gadget - Kode Marketing':showArchivedApplications?'Freshin Gadget - Arsip':'Freshin Gadget - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Live Chat Admin',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.chat_bubble_outline)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
     body:brandedBackground(tab==8 ? _adminDashboard() : tab==10 ? const CompanyProfilePage() : tab==11 ? const AdminRevenueHistoryPage() : tab==12 ? const AdminCashOrdersPage() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off,size:42),const Text('Data pengajuan belum dapat dimuat.'),Text(snap.error.toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:11,color:Colors.red)),TextButton.icon(onPressed:refresh,icon:const Icon(Icons.refresh),label:const Text('Muat ulang'))])));
@@ -3117,7 +3116,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         ...rows.map((r)=>Card(child:ListTile(
           leading:const CircleAvatar(child:Icon(Icons.campaign_outlined)),
           title:Text((r['code']??'').toString(),style:const TextStyle(fontWeight:FontWeight.bold,letterSpacing:1.2)),
-          subtitle:Text(r['is_active']==true?'Instant Approval partner limit : 328 Pengajuan':'Nonaktif'),
+          subtitle:Text(r['is_active']==true?'Instant Approval partner limit : ${r['application_limit']??0} Pengajuan • Terpakai ${r['used_count']??0}':'Nonaktif'),
           trailing:IconButton(tooltip:'Salin kode',icon:const Icon(Icons.copy),onPressed:()async{await Clipboard.setData(ClipboardData(text:r['code'].toString()));if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Kode '+r['code'].toString()+' disalin.')));}),
         ))),
       ]));
@@ -3144,14 +3143,14 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     bottomNavigationBar:NavigationBar(
       height:66,
       labelBehavior:NavigationDestinationLabelBehavior.alwaysShow,
-      selectedIndex: const [8,0,1,3,4].contains(tab) ? [8,0,1,3,4].indexOf(tab) : 0,
-      onDestinationSelected:(index)=>setState(()=>tab=[8,0,1,3,4][index]),
+      selectedIndex: const [8,0,1,11,10].contains(tab) ? [8,0,1,11,10].indexOf(tab) : 0,
+      onDestinationSelected:(index)=>setState(()=>tab=[8,0,1,11,10][index]),
       destinations:const [
         NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home_rounded),label:'Beranda'),
         NavigationDestination(icon:Icon(Icons.assignment_outlined),selectedIcon:Icon(Icons.assignment_rounded),label:'Pengajuan'),
-        NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android_rounded),label:'Produk'),
-        NavigationDestination(icon:Icon(Icons.payments_outlined),selectedIcon:Icon(Icons.payments_rounded),label:'Uang Muka'),
-        NavigationDestination(icon:Icon(Icons.chat_bubble_outline),selectedIcon:Icon(Icons.chat_bubble_rounded),label:'Live Chat'),
+        NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android_rounded),label:'Produk List'),
+        NavigationDestination(icon:Icon(Icons.account_balance_wallet_outlined),selectedIcon:Icon(Icons.account_balance_wallet),label:'Settlement'),
+        NavigationDestination(icon:Icon(Icons.business_outlined),selectedIcon:Icon(Icons.business),label:'Company Profile'),
       ],
     ),
   );
@@ -3233,9 +3232,9 @@ class _AdminRevenueHistoryPageState extends State<AdminRevenueHistoryPage> {
       num total=0;for(final r in rows){total+=(r['amount'] as num?)??0;}
       return RefreshIndicator(onRefresh:()async{setState(()=>records=_load());await records;},child:ListView(padding:const EdgeInsets.all(14),children:[
         Card(child:ListTile(leading:const Icon(Icons.account_balance_wallet,color:Color(0xFF145DA0)),
-          title:const Text('Total transaksi terverifikasi'),subtitle:Text('${rows.length} transaksi'),
+          title:const Text('Total settlement terverifikasi'),subtitle:Text('${rows.length} pembayaran pelanggan'),
           trailing:Text(money(total),style:const TextStyle(fontWeight:FontWeight.w900,color:Color(0xFF145DA0))))),
-        const Padding(padding:EdgeInsets.fromLTRB(4,12,4,6),child:Text('Riwayat pembayaran lunas',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))),
+        const Padding(padding:EdgeInsets.fromLTRB(4,12,4,6),child:Text('Riwayat Settlement Penghasilan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))),
         ...rows.map((r){
           final date=DateTime.parse(r['created_at'].toString()).toLocal();
           return Card(child:ListTile(
