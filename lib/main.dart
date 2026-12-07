@@ -1511,11 +1511,7 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
     final fields=[name,phone,street,rtRw,kelurahan,kecamatan,city,postal];
     if(fields.any((c)=>c.text.trim().isEmpty)){setState(()=>error='Lengkapi seluruh data alamat pengiriman.');return;}
     setState(()=>busy=true);try{
-      final uid=supabase.auth.currentUser!.id;
       final productId=widget.product['id'].toString();
-      final price=(widget.product['cash_price'] as num).toDouble();
-      final stamp=DateTime.now().millisecondsSinceEpoch;
-      final orderNumber='FG-$stamp';
       final response=await supabase.functions.invoke('create-cash-purchase-order',body:{
         'product_id':productId,'recipient_name':name.text.trim(),'recipient_phone':phone.text.trim(),
         'shipping_street':street.text.trim(),'shipping_rt_rw':rtRw.text.trim(),
