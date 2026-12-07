@@ -1516,15 +1516,16 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
       final price=(widget.product['cash_price'] as num).toDouble();
       final stamp=DateTime.now().millisecondsSinceEpoch;
       final orderNumber='FG-$stamp';
-      final row=await supabase.from('cash_purchase_orders').insert({
-        'order_number':orderNumber,'customer_id':uid,'product_id':productId,
-        'product_brand':widget.product['brand'],'product_model':widget.product['model'],
-        'unit_price':price,'recipient_name':name.text.trim(),'recipient_phone':phone.text.trim(),
+      final response=await supabase.functions.invoke('create-cash-purchase-order',body:{
+        'product_id':productId,'recipient_name':name.text.trim(),'recipient_phone':phone.text.trim(),
         'shipping_street':street.text.trim(),'shipping_rt_rw':rtRw.text.trim(),
         'shipping_kelurahan':kelurahan.text.trim(),'shipping_kecamatan':kecamatan.text.trim(),
         'shipping_city':city.text.trim(),'shipping_postal_code':postal.text.trim(),
         'shipping_method':shipping,'shipping_insurance':insurance,
-      }).select('id').single();
+      });
+      final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
+      if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Pesanan belum dapat disimpan.').toString());
+      final row=Map<String,dynamic>.from(payload['order'] as Map);
       if(!mounted)return;Navigator.pop(context,row['id'].toString());
     }catch(e){if(mounted)setState(()=>error='Pesanan belum berhasil disimpan. Periksa data dan koneksi internet.');}
     if(mounted)setState(()=>busy=false);
