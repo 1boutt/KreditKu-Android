@@ -786,7 +786,7 @@ class _LoginPageState extends State<LoginPage> {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'Upgrade smartphone\nimpian Anda bersama KreditKu',
+                    'Upgrade HP impianmu bareng Freshin Gadget!',
                     style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17, height: 1.2),
                   ),
                 ),
@@ -877,7 +877,7 @@ class _LoginPageState extends State<LoginPage> {
       ],
       const SizedBox(height: 22),
       const Text(
-        'PT KREDITKU INDO DIGITAL',
+        'FRESHIN GADGET',
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 0.7, color: Color(0xFF145DA0)),
       ),
@@ -1136,11 +1136,11 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       )),
       const SizedBox(height:12),
       Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:const Color(0xFFF4F5F6),borderRadius:BorderRadius.circular(28)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        const Text('Ini Kelebihan Membeli HP dengan Kredit di Kreditku',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800,color:cyan)),
+        const Text('Kenapa Ajukan Cicilan HP di Freshin Gadget?',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800,color:cyan)),
         const SizedBox(height:14),
         _benefitCard('Tenor Fleksibel','Cicilan jadi ringan dengan tenor panjang hingga 24 bulan. Bunga ringan juga bikin kamu lebih tenang.',Icons.calendar_month_outlined),
-        _benefitCard('Bunga Rendah','Bunga rendah dari 3.7% per bulan, tidak perlu khawatir kredit HP di KREDITKU. Nikmati pengalaman kredit HP online praktis dengan KREDITKU yang transparan.',Icons.percent),
-        _benefitCard('Aman & Terpercaya','KREDITKU sebagai aplikasi kredit digital sudah terdaftar dan diawasi oleh OJK.',Icons.verified_user_outlined),
+        _benefitCard('Bunga Rendah','Cek rincian bunga, uang muka, tenor, dan total pembayaran sebelum menyetujui pengajuan. Semua informasi ditampilkan secara transparan.',Icons.percent),
+        _benefitCard('Aman & Terpercaya','Pengajuan diproses melalui mitra kami sesuai hasil pemeriksaan dan ketentuan yang berlaku.',Icons.verified_user_outlined),
       ])),
     ]);
   }
@@ -1157,7 +1157,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     const SizedBox(height:12),
     const Text('Pengajuan & Layanan',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
     const SizedBox(height:6),
-    const Text('Akses pengajuan, status, pembayaran, riwayat, dan pesan KreditKu dari satu tempat.',style:TextStyle(color:Colors.black54)),
+    const Text('Semua urusan gadget ada di satu tempat: ajukan cicilan, pantau status, cek pembayaran, dan baca pesan.',style:TextStyle(color:Colors.black54)),
     const SizedBox(height:14),
     GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:1.2,children:[
       _homeTile(Icons.assignment_outlined,'Isi Pengajuan','Verifikasi data diri',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification()))),
@@ -1444,7 +1444,7 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
   Widget _upload(String label,String type,XFile? file)=>Padding(padding:const EdgeInsets.only(bottom:9),child:OutlinedButton.icon(onPressed:busy?null:()=>_pick(type),icon:const Icon(Icons.upload_file),label:Text(file==null?'Upload $label':'$label: ${file.name}')));
   Widget _group(String title,List<Widget> children)=>Card(margin:const EdgeInsets.only(bottom:14),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16),side:const BorderSide(color:Color(0xFFE0E8F0))),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold,color:Color(0xFF145DA0))),const Divider(height:20),...children])));
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(locked?'Data Verifikasi Saya':'Isi Pengajuan Verifikasi')),body:locked?_submittedReadOnly():ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('Lengkapi data berikut dengan benar. Data digunakan untuk pemeriksaan kelayakan pengajuan KreditKu.',style:TextStyle(color:Colors.black54)),
+    const Text('Lengkapi data berikut dengan benar. Data digunakan untuk pemeriksaan kelayakan pengajuan cicilan Freshin Gadget.',style:TextStyle(color:Colors.black54)),
     _group('Data pribadi',[_field(name,'Nama lengkap'),_field(phone,'Nomor HP',type:TextInputType.phone),_field(address,'Alamat domisili',lines:2)]),
     _group('Pekerjaan dan perusahaan',[_field(job,'Pekerjaan'),_field(companyName,'Nama perusahaan'),_field(companyAddress,'Alamat perusahaan',lines:2),_field(companyStreet,'Nama jalan'),_field(companyRtRw,'RT/RW'),_field(companyKelurahan,'Kelurahan'),_field(companyKecamatan,'Kecamatan'),_field(companyCity,'Kota'),_field(companyPostal,'Kode pos',type:TextInputType.number),_field(salary,'Penghasilan per bulan (Rp)',type:TextInputType.number)]),
     _group('Kontak darurat',[_field(emergencyName,'Nama kontak darurat'),_field(emergencyPhone,'Nomor kontak darurat',type:TextInputType.phone)]),
@@ -1477,7 +1477,7 @@ class _CustomerNotificationsPageState extends State<CustomerNotificationsPage> {
     }
     if(!mounted)return;
     showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-      title:Text((row['title']??'Pesan KreditKu').toString()),
+      title:Text((row['title']??'Pesan Freshin Gadget').toString()),
       content:Text((row['message']??'').toString()),
       actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Mengerti'))],
     ));
@@ -1490,7 +1490,7 @@ class _CustomerNotificationsPageState extends State<CustomerNotificationsPage> {
       final rows=snap.data??[];
       if(rows.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Belum ada pesan. Informasi pengajuan, pembayaran, dan pengiriman akan tampil di sini.',textAlign:TextAlign.center)));
       return RefreshIndicator(onRefresh:()async{setState(()=>items=load());await items;},child:ListView(padding:const EdgeInsets.all(12),children:[
-        const Padding(padding:EdgeInsets.all(8),child:Text('Pesan dan notifikasi KreditKu',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold))),
+        const Padding(padding:EdgeInsets.all(8),child:Text('Pesan dan notifikasi Freshin Gadget',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold))),
         ...rows.map((r)=>Card(child:ListTile(
           leading:CircleAvatar(backgroundColor:r['read_at']==null?const Color(0xFFE5F1FF):Colors.grey.shade200,
             child:Icon(r['notification_type']=='shipping'?Icons.local_shipping:r['notification_type']=='payment'?Icons.payments:Icons.notifications_active,color:const Color(0xFF145DA0))),
@@ -1686,7 +1686,7 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
   Widget _orderCard(Map<String,dynamic> r){
     final p=Map<String,dynamic>.from(r['products']??{});final name='${p['brand']??''} ${p['model']??''}'.trim();final paid=_paid(r);final shipping=(r['shipping_status']??'Di proses').toString();final status=!paid?'Belum bayar':(shipping=='Di kirim'||shipping=='Telah sampai tujuan')?'Dikirim':'Di kemas';
     return Card(margin:const EdgeInsets.only(bottom:10),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15)),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Text(name.isEmpty?'Produk KreditKu':name,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold)),const SizedBox(height:4),Text('No. Pesanan: ${r['order_number']??'-'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w700)),
+      Text(name.isEmpty?'Produk Freshin Gadget':name,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold)),const SizedBox(height:4),Text('No. Pesanan: ${r['order_number']??'-'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w700)),
       const SizedBox(height:8),Row(children:[Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:5),decoration:BoxDecoration(color:!paid?Colors.orange.shade50:status=='Dikirim'?Colors.green.shade50:Colors.blue.shade50,borderRadius:BorderRadius.circular(20)),child:Text(status,style:TextStyle(fontWeight:FontWeight.bold,color:!paid?Colors.orange.shade800:status=='Dikirim'?Colors.green.shade800:Colors.blue.shade800))),const Spacer(),Text(money(r['proposed_down_payment']),style:const TextStyle(fontWeight:FontWeight.bold))]),
       const SizedBox(height:6),Text('Status pengajuan: ${statusLabel(r['status'],r['cancellation_source'])}'),
       if(paid)Text('Status pengiriman: $shipping')else const Text('Menunggu pembayaran uang muka. Status berubah otomatis setelah pembayaran terkonfirmasi.',style:TextStyle(color:Colors.black54,fontSize:12)),
@@ -1761,7 +1761,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     return {'contracts':all,'active_contracts':all.where((c)=>verifiedApps.contains(c['application_id'].toString())).toList(),'down_payments':downPayments,'payments':paymentRows};
   }
   Future<void> showDigitalReceipt({required String title,required String receiptNo,required String amount,required String method,required String date,required String status}) async {
-    final receipt='KUITANSI DIGITAL KREDITKU\n'+title+'\nNo. kuitansi: '+receiptNo+'\nNominal: '+amount+'\nMetode: '+method+'\nTanggal: '+date+'\nStatus: '+status+'\nTerima kasih telah melakukan pembayaran.';
+    final receipt='KUITANSI DIGITAL FRESHIN GADGET\n'+title+'\nNo. kuitansi: '+receiptNo+'\nNominal: '+amount+'\nMetode: '+method+'\nTanggal: '+date+'\nStatus: '+status+'\nTerima kasih telah melakukan pembayaran.';
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
       title:const Row(children:[Icon(Icons.receipt_long,color:Color(0xFF145DA0)),SizedBox(width:8),Text('Kuitansi Digital')]),
       content:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
@@ -1769,7 +1769,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),const Divider(),
         _receiptLine('No. kuitansi',receiptNo),_receiptLine('Nominal',amount),
         _receiptLine('Metode',method),_receiptLine('Tanggal',date),_receiptLine('Status',status),
-        const Divider(),const Text('Pembayaran tercatat di sistem KreditKu.',style:TextStyle(color:Colors.black54,fontSize:12)),
+        const Divider(),const Text('Pembayaran tercatat di sistem Freshin Gadget.',style:TextStyle(color:Colors.black54,fontSize:12)),
       ])),
       actions:[
         TextButton.icon(onPressed:()=>Clipboard.setData(ClipboardData(text:receipt)),icon:const Icon(Icons.copy),label:const Text('Salin kuitansi')),
@@ -1835,7 +1835,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     try {
       final contract=await supabase.from('credit_contracts').select('*, installments(*)').eq('application_id',row['id']).maybeSingle();
       if(contract==null){
-        if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Kontrak cicilan belum tersedia. Hubungi Admin KreditKu.')));
+        if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Kontrak cicilan belum tersedia. Hubungi Admin Freshin Gadget.')));
         return;
       }
       if(contract['contract_status']!='signed'&&contract['contract_status']!='legacy'){
@@ -2177,8 +2177,8 @@ class _CustomerProfileState extends State<CustomerProfile> {
       _section('Kode referral',Icons.card_giftcard,[SelectableText((p['referral_code']??'-').toString(),style:const TextStyle(fontWeight:FontWeight.w700))]),
       _section('Alamat pengiriman',Icons.location_on_outlined,[const Text('Isi alamat lengkap agar pengiriman pesanan berjalan lancar.'),const SizedBox(height:10),TextField(controller:shippingAddress,maxLines:3,decoration:const InputDecoration(labelText:'Alamat pengiriman',hintText:'Jalan, RT/RW, Kelurahan, Kecamatan, Kota, Kode Pos',border:OutlineInputBorder())),const SizedBox(height:10),Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:saveShippingAddress,icon:const Icon(Icons.save),label:const Text('Simpan alamat')))]),
       _section('Syarat dan ketentuan',Icons.gavel_outlined,[const Text('Harap membayar cicilan tepat waktu. Keterlambatan pembayaran dapat dikenakan denda sesuai ketentuan kontrak.'),const SizedBox(height:8),const Text('Peralihan aset yang masih dalam masa kredit dilarang sesuai ketentuan kontrak dan hukum yang berlaku.'),const SizedBox(height:8),CheckboxListTile(contentPadding:EdgeInsets.zero,value:p['terms_accepted']==true,onChanged:p['terms_accepted']==true?null:(v)=>acceptTerms(),controlAffinity:ListTileControlAffinity.leading,title:const Text('Saya menyetujui syarat dan ketentuan yang berlaku')),if(p['terms_accepted']==true)const Text('Persetujuan telah tersimpan.',style:TextStyle(color:Colors.green,fontSize:12))]),
-      _section('Bantuan',Icons.support_agent,[ListTile(contentPadding:EdgeInsets.zero,title:const Text('Live Chat Admin KreditKu'),subtitle:const Text('Hubungi Admin melalui aplikasi.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))))]),
-      const Padding(padding:EdgeInsets.symmetric(vertical:16),child:Text('PT KREDITKU INDO DIGITAL',textAlign:TextAlign.center,style:TextStyle(fontSize:16,fontWeight:FontWeight.w900,letterSpacing:.5,color:Color(0xFF145DA0)))),
+      _section('Bantuan',Icons.support_agent,[ListTile(contentPadding:EdgeInsets.zero,title:const Text('Live Chat Admin Freshin Gadget'),subtitle:const Text('Hubungi Admin melalui aplikasi.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))))]),
+      const Padding(padding:EdgeInsets.symmetric(vertical:16),child:Text('FRESHIN GADGET',textAlign:TextAlign.center,style:TextStyle(fontSize:16,fontWeight:FontWeight.w900,letterSpacing:.5,color:Color(0xFF145DA0)))),
     ]));
   });
 }
@@ -2335,7 +2335,7 @@ class _AdminAccountsPageState extends State<AdminAccountsPage> {
     if(current!=null){
       final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
         title:const Text('Aktifkan kembali akun?'),
-        content:Text('Akun ${(user['full_name']??'Customer').toString()} akan dapat masuk kembali ke KreditKu.'),
+        content:Text('Akun ${(user['full_name']??'Customer').toString()} akan dapat masuk kembali ke Freshin Gadget.'),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Aktifkan'))],
       ));
       if(yes!=true)return;
@@ -2497,9 +2497,9 @@ class _LiveChatPageState extends State<LiveChatPage> {
   }
   @override void dispose(){input.dispose();scroll.dispose();final c=channel;if(c!=null)supabase.removeChannel(c);super.dispose();}
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(widget.isAdmin?'Chat • '+(widget.customerName??'Pelanggan'):'Live Chat Admin KreditKu')),
+    appBar:AppBar(title:Text(widget.isAdmin?'Chat • '+(widget.customerName??'Pelanggan'):'Live Chat Admin Freshin Gadget')),
     body:loading?const Center(child:CircularProgressIndicator()):failure!=null?Center(child:Text(failure!)):Column(children:[
-      Container(width:double.infinity,padding:const EdgeInsets.all(10),color:const Color(0xFFEAF3FC),child:Text(widget.isAdmin?'Percakapan langsung dengan pelanggan.':'Anda sedang terhubung langsung dengan Admin KreditKu.',textAlign:TextAlign.center,style:const TextStyle(color:Color(0xFF145DA0)))),
+      Container(width:double.infinity,padding:const EdgeInsets.all(10),color:const Color(0xFFEAF3FC),child:Text(widget.isAdmin?'Percakapan langsung dengan pelanggan.':'Anda sedang terhubung langsung dengan Admin Freshin Gadget.',textAlign:TextAlign.center,style:const TextStyle(color:Color(0xFF145DA0)))),
       Expanded(child:messages.isEmpty?const Center(child:Text('Belum ada pesan. Mulai percakapan di bawah.')):ListView.builder(controller:scroll,padding:const EdgeInsets.all(12),itemCount:messages.length,itemBuilder:(context,index){
         final row=messages[index];
         final mine=row['sender_id'].toString()==uid;
@@ -2509,7 +2509,7 @@ class _LiveChatPageState extends State<LiveChatPage> {
           padding:const EdgeInsets.symmetric(horizontal:13,vertical:10),
           decoration:BoxDecoration(color:mine?const Color(0xFFDCEEFF):Colors.white,borderRadius:BorderRadius.circular(14),border:Border.all(color:Colors.black12)),
           child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text(mine?(widget.isAdmin?'Admin':'Anda'):(widget.isAdmin?'Pelanggan':'Admin KreditKu'),style:const TextStyle(fontSize:11,fontWeight:FontWeight.bold,color:Color(0xFF145DA0))),
+            Text(mine?(widget.isAdmin?'Admin':'Anda'):(widget.isAdmin?'Pelanggan':'Admin Freshin Gadget'),style:const TextStyle(fontSize:11,fontWeight:FontWeight.bold,color:Color(0xFF145DA0))),
             const SizedBox(height:3),Text((row['message']??'').toString()),
             const SizedBox(height:3),Text(DateFormat('dd/MM HH:mm').format(DateTime.parse(row['created_at'].toString()).toLocal()),style:const TextStyle(fontSize:10,color:Colors.black54)),
           ]),
@@ -2774,7 +2774,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   Future<void> cancelApplicationBySystem(Map<String,dynamic> row) async {
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Batalkan pesanan pelanggan?'),content:Text('Pesanan ${row['order_number']??'-'} akan ditandai “Dibatalkan oleh system”. Pelanggan dapat mengajukan kembali. Pembatalan tidak dapat dilakukan jika uang muka sudah diverifikasi.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Kembali')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Batalkan pesanan'))]));
     if(yes!=true)return;
-    try{final sub=await supabase.from('down_payment_submissions').select('id,status').eq('application_id',row['id']).maybeSingle();if(sub?['status']=='verified'){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan tidak dapat dibatalkan karena uang muka sudah diverifikasi.')));return;}await supabase.from('credit_applications').update({'status':'cancelled','cancellation_source':'system','reviewed_by':supabase.auth.currentUser!.id,'reviewed_at':DateTime.now().toIso8601String()}).eq('id',row['id']).eq('status','approved');if(sub!=null)await supabase.from('down_payment_submissions').delete().eq('id',sub['id']);await supabase.from('customer_notifications').insert({'customer_id':row['customer_id'],'application_id':row['id'],'title':'Pesanan dibatalkan oleh Admin','message':'Pesanan Anda dibatalkan oleh Admin KreditKu. Anda dapat mengajukan kembali melalui aplikasi KreditKu.','notification_type':'warning'});if(mounted){refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan dibatalkan oleh system. Pelanggan dapat mengajukan kembali.')));}}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan gagal dibatalkan. Periksa koneksi dan izin database.')));}
+    try{final sub=await supabase.from('down_payment_submissions').select('id,status').eq('application_id',row['id']).maybeSingle();if(sub?['status']=='verified'){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan tidak dapat dibatalkan karena uang muka sudah diverifikasi.')));return;}await supabase.from('credit_applications').update({'status':'cancelled','cancellation_source':'system','reviewed_by':supabase.auth.currentUser!.id,'reviewed_at':DateTime.now().toIso8601String()}).eq('id',row['id']).eq('status','approved');if(sub!=null)await supabase.from('down_payment_submissions').delete().eq('id',sub['id']);await supabase.from('customer_notifications').insert({'customer_id':row['customer_id'],'application_id':row['id'],'title':'Pesanan dibatalkan oleh Admin','message':'Pesanan Anda dibatalkan oleh Admin KreditKu. Anda dapat mengajukan kembali melalui aplikasi Freshin Gadget.','notification_type':'warning'});if(mounted){refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan dibatalkan oleh system. Pelanggan dapat mengajukan kembali.')));}}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan gagal dibatalkan. Periksa koneksi dan izin database.')));}
   }
   Future<void> openApplication(Map<String,dynamic> row) async {
     final messageController=TextEditingController();
@@ -2913,7 +2913,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       if(phone.startsWith('0')) phone='62'+phone.substring(1);
       else if(!phone.startsWith('62')) phone='62'+phone;
       if(phone.length<10) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Nomor HP pelanggan belum valid.'))); return; }
-      final message='Informasi pembayaran KreditKu\n\nMetode: ${method['name']}\nAtas nama: ${method['account_name']}\nNomor / ID: ${method['account_number']}\nInstruksi: ${method['instructions']}\n\nSilakan konfirmasi pembayaran melalui aplikasi KreditKu.';
+      final message='Informasi pembayaran Freshin Gadget\n\nMetode: ${method['name']}\nAtas nama: ${method['account_name']}\nNomor / ID: ${method['account_number']}\nInstruksi: ${method['instructions']}\n\nSilakan konfirmasi pembayaran melalui aplikasi Freshin Gadget.';
       final uri=Uri.parse('https://wa.me/'+phone+'?text='+Uri.encodeComponent(message));
       final launched=await launchUrl(uri,mode:LaunchMode.externalApplication);
       if(!launched && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('WhatsApp tidak dapat dibuka pada perangkat ini.')));
@@ -2971,7 +2971,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   Widget _adminDashboard()=>ListView(padding:const EdgeInsets.all(16),children:[
     Card(clipBehavior:Clip.antiAlias,child:Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:16,vertical:14),decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF8FF),Color(0xFFFFFFFF)],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Row(children:[
       const KreditKuLogo(size:66),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text('Kreditku Indo Digital',maxLines:2,overflow:TextOverflow.visible,style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,color:Color(0xFF073D79),height:1.15)),
+        Text('Freshin Gadget',maxLines:2,overflow:TextOverflow.visible,style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,color:Color(0xFF073D79),height:1.15)),
         SizedBox(height:5),Text('Dashboard Admin',style:TextStyle(fontSize:13,fontWeight:FontWeight.w700,color:Color(0xFF1685B9))),
         Text('Ringkasan pembayaran dan pengelolaan',style:TextStyle(fontSize:11,color:Colors.black54)),
         SizedBox(height:5),
@@ -3107,7 +3107,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(20),child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('Kode marketing gagal dimuat.'),TextButton.icon(onPressed:()=>setState(()=>marketingCodes=loadMarketingCodes()),icon:const Icon(Icons.refresh),label:const Text('Coba lagi'))])));
       final rows=snap.data??[];
       return RefreshIndicator(onRefresh:()async{setState(()=>marketingCodes=loadMarketingCodes());await marketingCodes;},child:ListView(padding:const EdgeInsets.all(12),children:[
-        const Card(child:Padding(padding:EdgeInsets.all(14),child:Text('Bagikan kode ini kepada marketing. Pelanggan wajib memasukkan salah satu kode aktif saat membuat akun KreditKu.',style:TextStyle(fontWeight:FontWeight.w500)))),
+        const Card(child:Padding(padding:EdgeInsets.all(14),child:Text('Bagikan kode ini kepada marketing. Pelanggan wajib memasukkan salah satu kode aktif saat membuat akun Freshin Gadget.',style:TextStyle(fontWeight:FontWeight.w500)))),
         ...rows.map((r)=>Card(child:ListTile(
           leading:const CircleAvatar(child:Icon(Icons.campaign_outlined)),
           title:Text((r['code']??'').toString(),style:const TextStyle(fontWeight:FontWeight.bold,letterSpacing:1.2)),
@@ -3274,7 +3274,7 @@ class CompanyProfilePage extends StatelessWidget {
           const SizedBox(height: 22),
           const KreditKuLogo(size: 70),
           const SizedBox(height: 12),
-          const Text('PT KREDITKU INDO DIGITAL', textAlign: TextAlign.center,
+          const Text('FRESHIN GADGET', textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: .5)),
           const SizedBox(height: 5),
           const Text('Company Profile', style: TextStyle(color: Colors.white70, fontSize: 13)),
@@ -3288,16 +3288,16 @@ class CompanyProfilePage extends StatelessWidget {
               const Text('AHMAD RIDWANSYAH', textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF073D79))),
               const SizedBox(height: 4),
-              const Text('Pemilik Usaha', style: TextStyle(fontSize: 14, color: Color(0xFF1685B9), fontWeight: FontWeight.w700)),
+              const Text('Pemilik Freshin Gadget', style: TextStyle(fontSize: 14, color: Color(0xFF1685B9), fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
-              const Text('PT Kreditku Indo Digital', style: TextStyle(color: Colors.black54)),
+              const Text('Freshin Gadget', style: TextStyle(color: Colors.black54)),
             ]),
           ),
         ]),
       )),
       const SizedBox(height: 14),
       _section('Tentang Perusahaan',
-        'PT Kreditku Indo Digital berfokus pada layanan penjualan smartphone dan kemudahan pembelian perangkat melalui skema pembayaran cicilan yang dikelola perusahaan. KreditKu hadir untuk membantu pelanggan memperoleh smartphone impian dengan proses pengajuan dan informasi pembayaran yang lebih praktis.',
+        'Freshin Gadget berfokus pada layanan penjualan smartphone dan kemudahan pembelian perangkat melalui skema pembayaran cicilan yang dikelola perusahaan. Freshin Gadget hadir untuk bantu kamu mendapatkan smartphone impian lewat proses belanja dan pengajuan cicilan yang praktis.',
         Icons.apartment_outlined),
       _section('Visi',
         'Menjadi perusahaan penyedia solusi pembelian smartphone yang terpercaya, mudah diakses, dan mengutamakan pelayanan serta transparansi kepada pelanggan.',
@@ -3309,7 +3309,7 @@ class CompanyProfilePage extends StatelessWidget {
         'Penjualan berbagai merek smartphone, layanan pengajuan pembelian secara cicilan, pengelolaan uang muka dan pembayaran angsuran, serta dukungan layanan pelanggan.',
         Icons.phone_android_outlined),
       _section('Komitmen Pelayanan',
-        'KreditKu berkomitmen menyampaikan rincian harga, uang muka, tenor, bunga, jadwal pembayaran, dan ketentuan transaksi sebelum pelanggan menyetujui pembelian.',
+        'Freshin Gadget berkomitmen menyajikan informasi harga, uang muka, tenor, biaya, jadwal pembayaran, dan ketentuan transaksi secara jelas sebelum kamu menyetujui pembelian.',
         Icons.verified_user_outlined),
       const Card(child: Padding(padding: EdgeInsets.all(14), child: Text(
         'Catatan: Alamat kantor, nomor telepon resmi, email perusahaan, dan data legalitas dapat ditambahkan setelah data resminya diberikan.',
@@ -3407,18 +3407,18 @@ class _KreditKuAdSlide extends StatelessWidget {
       Positioned(left:-24,bottom:-54,child:Container(width:160,height:160,decoration:const BoxDecoration(color:Color(0x44FFFFFF),shape:BoxShape.circle))),
       Padding(padding:const EdgeInsets.fromLTRB(16,14,12,12),child:Row(children:[
         Expanded(flex:6,child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
-          Text('FRESHIN GADGET',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:accent,fontWeight:FontWeight.w900,fontSize:10,letterSpacing:.7)),
+          Text('FRESHIN GADGET',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:accent,fontWeight:FontWeight.w900,fontSize:9,letterSpacing:.5)),
           const SizedBox(height:7),
           Text(eyebrow.toUpperCase(),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFFB36A00),fontWeight:FontWeight.w900,fontSize:10,letterSpacing:.6)),
           const SizedBox(height:5),
-          Text(title,maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFF063B70),fontWeight:FontWeight.w900,fontSize:20,height:1.05)),
+          Text(title,maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFF063B70),fontWeight:FontWeight.w900,fontSize:18,height:1.12)),
           const SizedBox(height:7),
-          Text(detail,maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFF25485C),fontSize:11.5,height:1.22,fontWeight:FontWeight.w600)),
+          Text(detail,maxLines:4,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFF25485C),fontSize:11,height:1.28,fontWeight:FontWeight.w600)),
           const SizedBox(height:9),
           Wrap(spacing:5,runSpacing:5,children:marks.map(_pill).toList()),
         ])),
         const SizedBox(width:9),
-        Expanded(flex:4,child:SizedBox(height:190,child:_KreditKuAdPhoto(index:imageIndex))),
+        Expanded(flex:4,child:SizedBox(height:178,child:_KreditKuAdPhoto(index:imageIndex))),
       ])),
     ])),
   );
@@ -3432,12 +3432,12 @@ class _PromoBannerState extends State<PromoBanner> {
   @override void initState(){super.initState();timer=Timer.periodic(const Duration(seconds:4),(_){if(!mounted||!controller.hasClients)return;page=(page+1)%5;controller.animateToPage(page,duration:const Duration(milliseconds:450),curve:Curves.easeInOut);});}
   @override void dispose(){timer?.cancel();controller.dispose();super.dispose();}
   @override Widget build(BuildContext context)=>Column(children:[
-    SizedBox(height:238,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
-      const _KreditKuAdSlide(eyebrow:'Belanja tunai',title:'HP baru, mood baru!',detail:'Saatnya miliki HP impianmu. Beli sekarang di Freshin Gadget dengan proses praktis.',imageIndex:0,accent:Color(0xFFFF8A00),marks:['Beli sekarang','Checkout praktis']),
-      const _KreditKuAdSlide(eyebrow:'Promo gadget',title:'Upgrade gadget favoritmu!',detail:'Temukan smartphone pilihan dan lakukan pembelian langsung di Freshin Gadget.',imageIndex:1,accent:Color(0xFFFFA000),marks:['Pilihan produk','Belanja praktis']),
-      const _KreditKuAdSlide(eyebrow:'Belanja gampang',title:'Pilih. Checkout. Beres!',detail:'Isi alamat pengiriman, pilih kurir, lalu lanjutkan pembayaran pesanan tunai.',imageIndex:2,accent:Color(0xFFFF7A00),marks:['Alamat pengiriman','Pembayaran mudah']),
-      const _KreditKuAdSlide(eyebrow:'Cicilan gadget',title:'Ajukan HP impianmu!',detail:'Ajukan cicilan HP di Freshin Gadget. Lengkapi data dan pantau proses persetujuan.',imageIndex:3,accent:Color(0xFF087E9B),marks:['Ajukan cicilan','Pantau status']),
-      const _KreditKuAdSlide(eyebrow:'Pilihan cicilan',title:'Mulai ajukan sekarang',detail:'Pilih produk dan ajukan cicilan sesuai syarat dan ketentuan Freshin Gadget.',imageIndex:4,accent:Color(0xFF145DA0),marks:['Pilih HP','Ajukan sekarang']),
+    SizedBox(height:250,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
+      const _KreditKuAdSlide(eyebrow:'Belanja tunai',title:'HP baru, semangat baru!' ,detail:'Lagi ngincer HP baru? Pilih favoritmu, checkout dengan praktis, dan tunggu gadget impianmu sampai!' ,imageIndex:0,accent:Color(0xFFFF8A00),marks:['Beli sekarang','Checkout praktis']),
+      const _KreditKuAdSlide(eyebrow:'Promo gadget',title:'Upgrade gadget favoritmu!',detail:'Banyak pilihan smartphone buat nemenin aktivitasmu. Temukan yang paling cocok, lalu gas checkout!' ,imageIndex:1,accent:Color(0xFFFFA000),marks:['Pilihan produk','Belanja praktis']),
+      const _KreditKuAdSlide(eyebrow:'Belanja gampang',title:'Pilih. Checkout. Beres!',detail:'Isi alamat, pilih kurir favorit, lanjutkan pembayaran. Simpel, praktis, tinggal tunggu paket datang!' ,imageIndex:2,accent:Color(0xFFFF7A00),marks:['Alamat pengiriman','Pembayaran mudah']),
+      const _KreditKuAdSlide(eyebrow:'Cicilan gadget',title:'Gas ajukan HP impianmu!' ,detail:'Ajukan HP impianmu sekarang! Pengajuanmu akan diproses oleh mitra kami. Pantau terus statusnya di Freshin Gadget.',imageIndex:3,accent:Color(0xFF087E9B),marks:['Ajukan cicilan','Pantau status']),
+      const _KreditKuAdSlide(eyebrow:'Pilihan cicilan',title:'Mulai ajukan sekarang',detail:'Pilih HP favoritmu, lengkapi pengajuan, lalu pantau prosesnya. Yuk, mulai langkah punya gadget impianmu!',imageIndex:4,accent:Color(0xFF145DA0),marks:['Pilih HP','Ajukan sekarang']),
     ])),
     const SizedBox(height:7),
     Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(5,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8))))),
@@ -3452,9 +3452,9 @@ class _ApplicationPromoBannerState extends State<ApplicationPromoBanner> {
   @override void initState(){super.initState();timer=Timer.periodic(const Duration(seconds:4),(_){if(!mounted||!controller.hasClients)return;page=(page+1)%3;controller.animateToPage(page,duration:const Duration(milliseconds:450),curve:Curves.easeInOut);});}
   @override void dispose(){timer?.cancel();controller.dispose();super.dispose();}
   @override Widget build(BuildContext context)=>Column(children:[
-    SizedBox(height:188,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
-      const _KreditKuAdSlide(eyebrow:'Ajukan cicilan',title:'HP impianmu makin dekat',detail:'Ajukan HP impianmu sekarang di Freshin Gadget. Proses mengikuti hasil verifikasi.',imageIndex:5,accent:Color(0xFF06AFCB),marks:['Isi data','Tunggu verifikasi']),
-      const _KreditKuAdSlide(eyebrow:'Pengajuan transparan',title:'Pantau prosesnya',detail:'Lihat perkembangan pengajuan dan informasi persetujuan langsung dari aplikasi.',imageIndex:6,accent:Color(0xFF087E9B),marks:['Status terkini','Info jelas']),
+    SizedBox(height:212,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
+      const _KreditKuAdSlide(eyebrow:'Ajukan cicilan',title:'HP impianmu makin dekat',detail:'Ajukan HP impianmu sekarang! Pengajuanmu akan diproses oleh mitra kami. Pantau terus statusnya di Freshin Gadget.',imageIndex:5,accent:Color(0xFF06AFCB),marks:['Isi data','Tunggu verifikasi']),
+      const _KreditKuAdSlide(eyebrow:'Pengajuan transparan',title:'Pantau prosesnya',detail:'Update pengajuan langsung di aplikasi. Cek statusnya kapan saja, biar kamu nggak ketinggalan kabar dari mitra kami.',imageIndex:6,accent:Color(0xFF087E9B),marks:['Status terkini','Info jelas']),
       const _KreditKuAdSlide(eyebrow:'Saatnya punya HP baru',title:'Ajukan cicilan di Freshin Gadget',detail:'Pilih HP favoritmu dan ajukan cicilan sesuai ketentuan yang berlaku.',imageIndex:7,accent:Color(0xFF1765A8),marks:['Pilih produk','Ajukan cicilan']),
     ])),
     const SizedBox(height:7),
