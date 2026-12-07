@@ -1328,7 +1328,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       
       return RefreshIndicator(onRefresh:refresh,child:ListView(padding:const EdgeInsets.all(14),children:[
         const SizedBox(height:4),
-        Row(children:[const Expanded(child:Text('Katalog handphone',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),IconButton.filledTonal(tooltip:customerProductsGridView?'Tampilan daftar':'Tampilan dua kolom',onPressed:()=>setState(()=>customerProductsGridView=!customerProductsGridView),icon:Icon(customerProductsGridView?Icons.view_list:Icons.grid_view))]),
+        Row(children:[const Expanded(child:Text('Produk Tersedia',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),IconButton.filledTonal(tooltip:customerProductsGridView?'Tampilan daftar':'Tampilan dua kolom',onPressed:()=>setState(()=>customerProductsGridView=!customerProductsGridView),icon:Icon(customerProductsGridView?Icons.view_list:Icons.grid_view))]),
         Text('Setiap perangkat cicilan di lengkapi dengan Safety Lock Guard Protection, Pastikan membayar cicilan anda tepat waktu agar perangkat anda tidak terkunci !!',style:const TextStyle(color:Colors.black54)),
         
         const SizedBox(height:8),
