@@ -3388,10 +3388,17 @@ class _KreditKuAdPhoto extends StatelessWidget {
             color: const Color(0xFFE7F4FF),
             child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
           ),
-      errorBuilder: (context, error, stack) => Image.asset(
-        'assets/kreditku_ads.webp',
-        fit: BoxFit.cover,
-        filterQuality: FilterQuality.high,
+      errorBuilder: (context, error, stack) => Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF0876D1), Color(0xFF073D79)],
+          ),
+        ),
+        child: const Center(
+          child: Icon(Icons.phone_iphone_rounded, color: Colors.white, size: 42),
+        ),
       ),
     ),
   );
