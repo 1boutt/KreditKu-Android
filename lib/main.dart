@@ -1325,6 +1325,17 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
   }
 
+  Widget _paymentChoiceTile(BuildContext ctx,{required String title,required String subtitle,required IconData icon,required bool enabled,required VoidCallback onTap}) {
+    return Opacity(opacity:enabled?1:0.48,child:Card(child:ListTile(
+      enabled:enabled,
+      leading:Icon(icon,color:enabled?const Color(0xFF145DA0):Colors.grey),
+      title:Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),
+      subtitle:Text(subtitle,style:const TextStyle(fontSize:12)),
+      trailing:Icon(enabled?Icons.chevron_right:Icons.block,color:enabled?const Color(0xFF145DA0):Colors.grey),
+      onTap:enabled?onTap:null,
+    )));
+  }
+
   @override Widget build(BuildContext context)=>WillPopScope(onWillPop:_handleBack,child:Scaffold(
     appBar:AppBar(title:const Text('Freshin Gadget',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
     body:brandedBackground(tab==0?_home():tab==1?_applicationHub():tab==2?_productsPage():tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage()),
