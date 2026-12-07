@@ -12,8 +12,8 @@
 a{color:inherit}.wrap{width:min(1120px,calc(100% - 36px));margin:auto}
 header{background:linear-gradient(115deg,#073b63,#087ea4 65%,#06b6d4);color:white;padding:18px 0 64px}
 nav{display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{font-weight:850;font-size:1.08rem;letter-spacing:.2px}.brand small{display:block;font-size:.72rem;font-weight:500;opacity:.85}
-.navlinks{display:flex;gap:18px;align-items:center}.navlinks a{text-decoration:none;font-size:.92rem;color:#e7f8ff}
-.hero{display:grid;grid-template-columns:1.25fr .75fr;gap:30px;align-items:center;padding-top:55px}.eyebrow{font-size:.78rem;letter-spacing:.13em;text-transform:uppercase;font-weight:800;color:#b8f4ff}
+.navlinks{display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.navlinks a{white-space:nowrap}.navlinks a{text-decoration:none;font-size:.92rem;color:#e7f8ff}
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);gap:clamp(22px,4vw,48px);align-items:center;padding-top:48px}.hero-copy{min-width:0}.promo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:26px}.promo-card{min-width:0;padding:17px 18px;border:1px solid #ffffff45;border-radius:18px;background:#ffffff13;backdrop-filter:blur(8px)}.promo-card h2{font-size:1.04rem;line-height:1.3;margin:0 0 7px;color:#fff}.promo-card p{font-size:.9rem;line-height:1.5;margin:0;color:#e4f6fc}.promo-card strong{color:#fde68a}.hero-art{width:100%;max-width:380px;justify-self:end}.eyebrow{font-size:.78rem;letter-spacing:.13em;text-transform:uppercase;font-weight:800;color:#b8f4ff}
 h1{font-size:clamp(2.2rem,5vw,4rem);line-height:1.06;letter-spacing:-.04em;margin:12px 0 18px}.hero p{max-width:610px;color:#e4f6fc;font-size:1.08rem}
 .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:25px}.btn{display:inline-flex;justify-content:center;align-items:center;padding:12px 19px;border-radius:999px;text-decoration:none;font-weight:800;background:#fff;color:#075985;box-shadow:0 8px 22px #00304a30}.btn.secondary{background:#ffffff20;color:#fff;border:1px solid #ffffff70;box-shadow:none}
 .hero-art{min-height:250px;border:1px solid #ffffff45;border-radius:28px;background:linear-gradient(145deg,#ffffff25,#ffffff0a);display:grid;place-items:center;padding:25px;position:relative;overflow:hidden}
@@ -22,16 +22,16 @@ h1{font-size:clamp(2.2rem,5vw,4rem);line-height:1.06;letter-spacing:-.04em;margi
 .phone:after{content:"F";position:absolute;inset:42px 0 auto;text-align:center;color:white;font-size:65px;font-weight:900}
 .orb{position:absolute;width:180px;height:180px;border-radius:50%;background:#facc15;opacity:.9;right:12%;top:14%;filter:blur(1px)}
 .hero-art .phone{z-index:1}.hero-art:after{content:"GADGET IMPIAN";position:absolute;bottom:22px;left:0;right:0;text-align:center;color:white;font-weight:900;letter-spacing:.16em;font-size:.75rem}
-section{padding:54px 0}.section-head{display:flex;justify-content:space-between;gap:20px;align-items:end;margin-bottom:22px}.section-head h2{margin:0;font-size:clamp(1.6rem,3vw,2.2rem);letter-spacing:-.03em}.section-head p{margin:5px 0 0;color:var(--muted)}
-.status{color:var(--muted);font-size:.88rem}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:17px}
+section{padding:clamp(38px,6vw,64px) 0}.section-head{display:flex;justify-content:space-between;gap:20px;align-items:end;flex-wrap:wrap;margin-bottom:22px}.section-head h2{margin:0;font-size:clamp(1.6rem,3vw,2.2rem);letter-spacing:-.03em}.section-head p{margin:5px 0 0;color:var(--muted)}
+.status{color:var(--muted);font-size:.88rem}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px}.card{min-width:0}.card h3{overflow-wrap:anywhere}
 .card{background:#fff;border:1px solid #e2edf4;border-radius:18px;overflow:hidden;box-shadow:0 8px 24px #0a3a5710}
 .product-image{height:190px;background:linear-gradient(145deg,#e9f8ff,#d9f3fa);display:grid;place-items:center;padding:14px}.product-image img{width:100%;height:100%;object-fit:contain}.placeholder{font-size:3.2rem}
 .card-body{padding:15px}.tag{font-size:.7rem;font-weight:800;color:#087ea4;letter-spacing:.08em}.card h3{font-size:1rem;margin:5px 0 10px}.price{font-size:1.05rem;font-weight:850;color:#075985}.meta{font-size:.8rem;color:var(--muted);margin-top:5px}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.step{background:#fff;padding:22px;border:1px solid #e2edf4;border-radius:18px}.num{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#cffafe;color:#075985;font-weight:900}.step h3{margin:12px 0 5px}.step p{margin:0;color:var(--muted);font-size:.92rem}
-.cta{background:linear-gradient(110deg,#073b63,#087ea4);color:#fff;border-radius:26px;padding:34px;display:flex;align-items:center;justify-content:space-between;gap:24px}.cta h2{margin:0 0 7px}.cta p{margin:0;color:#d8f3fc}
+.cta{background:linear-gradient(110deg,#073b63,#087ea4);color:#fff;border-radius:26px;padding:clamp(22px,4vw,36px);display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}.cta>div{min-width:0;flex:1 1 260px}.cta .btn{flex:0 0 auto}.cta h2{margin:0 0 7px}.cta p{margin:0;color:#d8f3fc}
 footer{background:#062b45;color:#d3e8f2;padding:28px 0;font-size:.86rem}footer .foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.hero{grid-template-columns:1fr}.hero-art{min-height:220px}.steps{grid-template-columns:1fr}}
-@media(max-width:560px){.navlinks{gap:10px}.navlinks a{font-size:.8rem}.hero{padding-top:38px}.grid{gap:10px}.product-image{height:145px}.card-body{padding:12px}.cta{display:block}.cta .btn{margin-top:18px}}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr;padding-top:36px}.hero-art{justify-self:center;max-width:100%;min-height:220px}.steps{grid-template-columns:1fr}}
+@media(max-width:560px){.wrap{width:min(100% - 28px,1120px)}nav{align-items:flex-start;flex-direction:column}.navlinks{width:100%;justify-content:flex-start;gap:8px 14px}.navlinks a{font-size:.82rem}.hero{padding-top:30px}.hero h1{font-size:clamp(2rem,10vw,2.8rem)}.hero p{font-size:.98rem}.promo-grid{grid-template-columns:1fr;gap:10px}.hero-art{min-height:205px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.product-image{height:145px}.card-body{padding:12px}.price{font-size:.95rem}.meta{overflow-wrap:anywhere;font-size:.76rem}.cta{display:flex;align-items:flex-start}.cta .btn{margin-top:0;width:100%}footer .foot{display:grid;gap:10px}}
 </style>
 </head>
 <body>
@@ -39,7 +39,7 @@ footer{background:#062b45;color:#d3e8f2;padding:28px 0;font-size:.86rem}footer .
  <div class="wrap">
   <nav><div class="brand">Freshin Gadget<small>Solusi cicilan gadget</small></div><div class="navlinks"><a href="#produk">Produk</a><a href="#cara">Cara Pengajuan</a><a href="#unduh">Unduh APK</a></div></nav>
   <div class="hero">
-   <div><div class="eyebrow">Belanja gadget lebih mudah</div><h1>Wujudkan gadget impian Anda bersama Freshin Gadget.</h1><p>Lihat pilihan smartphone, pelajari informasi uang muka dan tenor, lalu lanjutkan pengajuan melalui aplikasi Freshin Gadget.</p><div class="actions"><a class="btn" href="#produk">Lihat Produk</a><a class="btn secondary" href="#unduh">Unduh Aplikasi</a></div></div>
+   <div class="hero-copy"><div class="eyebrow">Saatnya upgrade, bestie!</div><h1>Gadget baru? Gaskeun bareng Freshin Gadget! ✨</h1><p>HP incaran makin dekat. Cek pilihan gadget, intip info harga dan uang muka, lalu pilih cara belanja yang paling pas buat kamu.</p><div class="promo-grid"><article class="promo-card"><h2>🛍️ Beli sekarang, gadget-mu di Freshin Gadget!</h2><p>Yuk, pilih HP favoritmu. Saatnya tampil makin <strong>fresh</strong> dengan gadget baru yang bikin aktivitas makin sat-set!</p></article><article class="promo-card"><h2>📱 Mau HP baru? Ajukan lewat mitra kami!</h2><p>Punya incaran? Kenalan dengan mitra kami dan ikuti info pengajuan melalui aplikasi. <strong>Gas upgrade, jangan cuma wishlist!</strong></p></article></div><div class="actions"><a class="btn" href="#produk">Cek Gadget Pilihan</a><a class="btn secondary" href="#unduh">Download Aplikasi</a></div></div>
    <div class="hero-art" aria-label="Ilustrasi smartphone"><div class="orb"></div><div class="phone"></div></div>
   </div>
  </div>
@@ -52,7 +52,7 @@ footer{background:#062b45;color:#d3e8f2;padding:28px 0;font-size:.86rem}footer .
 <section id="cara"><div class="wrap"><div class="section-head"><div><h2>Bagaimana cara mengajukan?</h2><p>Informasi produk dan pengajuan tersedia melalui aplikasi Freshin Gadget.</p></div></div>
  <div class="steps"><article class="step"><div class="num">1</div><h3>Daftar dan lengkapi data</h3><p>Buat akun, lengkapi informasi yang diminta, lalu kirim pengajuan Anda.</p></article><article class="step"><div class="num">2</div><h3>Tunggu verifikasi</h3><p>Admin akan meninjau data dan memberikan informasi status pengajuan.</p></article><article class="step"><div class="num">3</div><h3>Checkout gadget</h3><p>Jika disetujui, lanjutkan proses pembayaran uang muka melalui aplikasi.</p></article></div>
 </div></section>
-<section id="unduh"><div class="wrap"><div class="cta"><div><h2>Mulai dari aplikasi Freshin Gadget</h2><p>Unduh aplikasi Freshin Gadget versi terbaru untuk Android.</p><div id="app-version" class="status" style="color:#c8f2ff;margin-top:8px">Memeriksa versi aplikasi…</div></div><a class="btn" id="download-link" href="https://github.com/1boutt/Freshin Gadget-Android/releases" target="_blank" rel="noopener">Unduh APK</a></div></div></section>
+<section id="unduh"><div class="wrap"><div class="cta"><div><h2>Mulai dari aplikasi Freshin Gadget</h2><p>Unduh aplikasi Freshin Gadget versi terbaru untuk Android.</p><div id="app-version" class="status" style="color:#c8f2ff;margin-top:8px">Memeriksa versi aplikasi…</div></div><a class="btn" id="download-link" href="https://github.com/1boutt/KreditKu-Android/releases" target="_blank" rel="noopener">Unduh APK</a></div></div></section>
 </main>
 <footer><div class="wrap foot"><div><strong>Freshin Gadget</strong><br>Informasi produk dan layanan cicilan gadget.</div><div>© <span id="year"></span> Freshin Gadget. Hak cipta dilindungi.</div></div></footer>
 <script type="module">
@@ -81,7 +81,7 @@ async function loadProducts(){
 }
 async function loadRelease(){
  try{
-  const r=await fetch('https://api.github.com/repos/1boutt/Freshin Gadget-Android/releases?per_page=100',{headers:{Accept:'application/vnd.github+json'}});
+  const r=await fetch('https://api.github.com/repos/1boutt/KreditKu-Android/releases?per_page=100',{headers:{Accept:'application/vnd.github+json'}});
   if(!r.ok)throw new Error('GitHub '+r.status);
   const releases=await r.json();
   const parsed=releases.filter(x=>!x.draft&&!x.prerelease&&x.assets?.some(a=>a.name.toLowerCase().endsWith('.apk'))).map(x=>({...x,build:Number((x.tag_name.match(/\+(\d+)$/)||[])[1]||0)})).sort((a,b)=>b.build-a.build);
