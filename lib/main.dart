@@ -3125,7 +3125,6 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       _adminMenu(Icons.receipt_long_outlined,'Settlement','Riwayat pembayaran pelanggan',11),
       _adminMenu(Icons.shopping_bag_outlined,'Pembelian Tunai','Kelola pesanan langsung',12),
       _adminMenu(Icons.payments_outlined,'Konfirmasi Uang Muka','Verifikasi pembayaran pelanggan',3),
-      _adminMenu(Icons.assignment_outlined,'Pengajuan Pelanggan','Lihat dan kelola seluruh pengajuan',0),
     ]),
     const SizedBox(height:8),Card(child:ListTile(leading:const Icon(Icons.refresh),title:const Text('Muat ulang data'),subtitle:const Text('Perbarui saldo dan informasi dashboard'),onTap:refresh)),
   ]);
