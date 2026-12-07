@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#075985">
-<meta name="description" content="KreditKu Indo Digital — katalog gadget dan informasi pengajuan cicilan HP.">
-<title>KreditKu Indo Digital</title>
+<meta name="description" content="Freshin Gadget — katalog gadget dan informasi pengajuan cicilan HP.">
+<title>Freshin Gadget</title>
 <style>
 :root{--navy:#073b63;--blue:#087ea4;--cyan:#06b6d4;--ink:#123047;--muted:#617789;--paper:#f3f8fc;--white:#fff}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper);line-height:1.55}
@@ -37,24 +37,24 @@ footer{background:#062b45;color:#d3e8f2;padding:28px 0;font-size:.86rem}footer .
 <body>
 <header>
  <div class="wrap">
-  <nav><div class="brand">KreditKu Indo Digital<small>Solusi cicilan gadget</small></div><div class="navlinks"><a href="#produk">Produk</a><a href="#cara">Cara Pengajuan</a><a href="#unduh">Unduh APK</a></div></nav>
+  <nav><div class="brand">Freshin Gadget<small>Solusi cicilan gadget</small></div><div class="navlinks"><a href="#produk">Produk</a><a href="#cara">Cara Pengajuan</a><a href="#unduh">Unduh APK</a></div></nav>
   <div class="hero">
-   <div><div class="eyebrow">Belanja gadget lebih mudah</div><h1>Wujudkan gadget impian Anda bersama KreditKu.</h1><p>Lihat pilihan smartphone, pelajari informasi uang muka dan tenor, lalu lanjutkan pengajuan melalui aplikasi KreditKu.</p><div class="actions"><a class="btn" href="#produk">Lihat Produk</a><a class="btn secondary" href="#unduh">Unduh Aplikasi</a></div></div>
+   <div><div class="eyebrow">Belanja gadget lebih mudah</div><h1>Wujudkan gadget impian Anda bersama Freshin Gadget.</h1><p>Lihat pilihan smartphone, pelajari informasi uang muka dan tenor, lalu lanjutkan pengajuan melalui aplikasi Freshin Gadget.</p><div class="actions"><a class="btn" href="#produk">Lihat Produk</a><a class="btn secondary" href="#unduh">Unduh Aplikasi</a></div></div>
    <div class="hero-art" aria-label="Ilustrasi smartphone"><div class="orb"></div><div class="phone"></div></div>
   </div>
  </div>
 </header>
 <main>
 <section id="produk"><div class="wrap">
- <div class="section-head"><div><h2>Produk pilihan</h2><p>Katalog terhubung langsung dengan data produk KreditKu.</p></div><div class="status" id="product-status">Memuat katalog…</div></div>
+ <div class="section-head"><div><h2>Produk pilihan</h2><p>Katalog gadget pilihan Freshin Gadget.</p></div><div class="status" id="product-status">Memuat katalog…</div></div>
  <div class="grid" id="products"></div>
 </div></section>
-<section id="cara"><div class="wrap"><div class="section-head"><div><h2>Bagaimana cara mengajukan?</h2><p>Proses pengajuan dilakukan melalui aplikasi KreditKu.</p></div></div>
+<section id="cara"><div class="wrap"><div class="section-head"><div><h2>Bagaimana cara mengajukan?</h2><p>Informasi produk dan pengajuan tersedia melalui aplikasi Freshin Gadget.</p></div></div>
  <div class="steps"><article class="step"><div class="num">1</div><h3>Daftar dan lengkapi data</h3><p>Buat akun, lengkapi informasi yang diminta, lalu kirim pengajuan Anda.</p></article><article class="step"><div class="num">2</div><h3>Tunggu verifikasi</h3><p>Admin akan meninjau data dan memberikan informasi status pengajuan.</p></article><article class="step"><div class="num">3</div><h3>Checkout gadget</h3><p>Jika disetujui, lanjutkan proses pembayaran uang muka melalui aplikasi.</p></article></div>
 </div></section>
-<section id="unduh"><div class="wrap"><div class="cta"><div><h2>Mulai dari aplikasi KreditKu</h2><p>Unduh APK Android dari halaman rilis resmi KreditKu.</p><div id="app-version" class="status" style="color:#c8f2ff;margin-top:8px">Memeriksa versi aplikasi…</div></div><a class="btn" id="download-link" href="https://github.com/1boutt/KreditKu-Android/releases" target="_blank" rel="noopener">Unduh APK</a></div></div></section>
+<section id="unduh"><div class="wrap"><div class="cta"><div><h2>Mulai dari aplikasi Freshin Gadget</h2><p>Unduh aplikasi Freshin Gadget versi terbaru untuk Android.</p><div id="app-version" class="status" style="color:#c8f2ff;margin-top:8px">Memeriksa versi aplikasi…</div></div><a class="btn" id="download-link" href="https://github.com/1boutt/Freshin Gadget-Android/releases" target="_blank" rel="noopener">Unduh APK</a></div></div></section>
 </main>
-<footer><div class="wrap foot"><div><strong>KreditKu Indo Digital</strong><br>Informasi produk dan layanan cicilan gadget.</div><div>© <span id="year"></span> KreditKu Indo Digital. Hak cipta dilindungi.</div></div></footer>
+<footer><div class="wrap foot"><div><strong>Freshin Gadget</strong><br>Informasi produk dan layanan cicilan gadget.</div><div>© <span id="year"></span> Freshin Gadget. Hak cipta dilindungi.</div></div></footer>
 <script type="module">
 const SUPABASE_URL='https://ghrutmazeuygkfmzjwtf.supabase.co';
 const SUPABASE_KEY='sb_publishable_UDVIAsB2DsrYDwWuyvXXwg_W7pnm_sb';
@@ -81,7 +81,7 @@ async function loadProducts(){
 }
 async function loadRelease(){
  try{
-  const r=await fetch('https://api.github.com/repos/1boutt/KreditKu-Android/releases?per_page=100',{headers:{Accept:'application/vnd.github+json'}});
+  const r=await fetch('https://api.github.com/repos/1boutt/Freshin Gadget-Android/releases?per_page=100',{headers:{Accept:'application/vnd.github+json'}});
   if(!r.ok)throw new Error('GitHub '+r.status);
   const releases=await r.json();
   const parsed=releases.filter(x=>!x.draft&&!x.prerelease&&x.assets?.some(a=>a.name.toLowerCase().endsWith('.apk'))).map(x=>({...x,build:Number((x.tag_name.match(/\+(\d+)$/)||[])[1]||0)})).sort((a,b)=>b.build-a.build);
