@@ -383,7 +383,7 @@ class KreditKuUpdateService {
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Pembaruan KreditKu tersedia'),
+          title: Text(installed.packageName == 'id.kreditku.kreditku' ? 'Freshin Gadget tersedia' : 'Pembaruan Freshin Gadget tersedia'),
           content: Text(
             'Versi terbaru ${versionParts![0]} sudah tersedia. '
             'Perbarui aplikasi agar fitur dan keamanan tetap terbaru.',
@@ -395,7 +395,7 @@ class KreditKuUpdateService {
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Update Sekarang'),
+              child: Text(installed.packageName == 'id.kreditku.kreditku' ? 'Pasang Freshin Gadget' : 'Update Sekarang'),
             ),
           ],
         ),
@@ -414,7 +414,7 @@ class KreditKuUpdateService {
                 child: CircularProgressIndicator(strokeWidth: 3),
               ),
               SizedBox(width: 16),
-              Expanded(child: Text('Mengunduh pembaruan KreditKu...')),
+              Expanded(child: Text('Mengunduh pembaruan Freshin Gadget...')),
             ],
           ),
         ),
@@ -748,7 +748,7 @@ class _LoginPageState extends State<LoginPage> {
       const KreditKuLogo(size: 76),
       const SizedBox(height: 8),
       const Text(
-        'Wujudkan Smartphone impian anda bersama kami.',
+        'Beli HP baru impianmu sekarang di Freshin Gadget.',
         textAlign: TextAlign.center,
         style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF145DA0), fontSize: 15),
       ),
@@ -3278,8 +3278,12 @@ class KreditKuLogo extends StatelessWidget {
   const KreditKuLogo({super.key,this.size=64,this.showText=true});
   @override
   Widget build(BuildContext context)=>Column(mainAxisSize:MainAxisSize.min,children:[
-    Container(width:size,height:size,decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(size*0.24),boxShadow:[BoxShadow(color:const Color(0xFF145DA0).withOpacity(0.13),blurRadius:size*0.14,offset:Offset(0,size*0.05))]),padding:EdgeInsets.all(size*0.13),child:CustomPaint(painter:KreditKuMarkPainter())),
-    if(showText) Padding(padding:const EdgeInsets.only(top:6),child:Text('kreditku',style:TextStyle(fontSize:size*0.23,fontWeight:FontWeight.w800,color:const Color(0xFF073D79),letterSpacing:0.1))),
+    Container(width:size,height:size,decoration:BoxDecoration(
+      gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF0876D1),Color(0xFF073D79)]),
+      borderRadius:BorderRadius.circular(size*0.25),
+      boxShadow:[BoxShadow(color:const Color(0xFF145DA0).withOpacity(0.18),blurRadius:size*0.16,offset:Offset(0,size*0.05))]
+    ),padding:EdgeInsets.all(size*0.12),child:CustomPaint(painter:KreditKuMarkPainter())),
+    if(showText) Padding(padding:const EdgeInsets.only(top:6),child:Text('Freshin Gadget',style:TextStyle(fontSize:size*0.22,fontWeight:FontWeight.w900,color:const Color(0xFF073D79),letterSpacing:-0.3))),
   ]);
 }
 
@@ -3287,14 +3291,23 @@ class KreditKuMarkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas,Size size) {
     final sx=size.width/100, sy=size.height/100;
-    canvas.save(); canvas.scale(sx,sy);
-    final cyan=Paint()..color=const Color(0xFF08B7E8);
-    final blue=Paint()..color=const Color(0xFF0796D2);
-    final navy=Paint()..color=const Color(0xFF07518F);
-    final top=Path()..moveTo(8,42)..lineTo(47,3)..lineTo(94,3)..lineTo(27,70)..close();
-    final mid=Path()..moveTo(43,57)..lineTo(65,35)..lineTo(94,35)..lineTo(57,72)..close();
-    final lower=Path()..moveTo(43,57)..lineTo(57,72)..lineTo(94,98)..lineTo(62,98)..lineTo(29,68)..close();
-    canvas.drawPath(top,cyan); canvas.drawPath(mid,blue); canvas.drawPath(lower,navy);
+    canvas.save();canvas.scale(sx,sy);
+    final white=Paint()..color=Colors.white;
+    final orange=Paint()..color=const Color(0xFFFF8A00);
+    final green=Paint()..color=const Color(0xFF7BD34A);
+    final phone=RRect.fromRectAndRadius(const Rect.fromLTWH(12,10,48,78),const Radius.circular(9));
+    canvas.drawRRect(phone,white);
+    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(17,18,38,56),const Radius.circular(4)),Paint()..color=const Color(0xFF0B73C8));
+    canvas.drawCircle(const Offset(36,81),2.4,Paint()..color=const Color(0xFF0B73C8));
+    final bag=Path()..moveTo(58,39)..lineTo(91,39)..lineTo(96,85)..quadraticBezierTo(96,91,90,91)..lineTo(59,91)..quadraticBezierTo(53,91,54,85)..close();
+    canvas.drawShadow(bag,Colors.black.withOpacity(.25),3,true);canvas.drawPath(bag,orange);
+    final handle=Path()..moveTo(66,41)..quadraticBezierTo(66,20,75,20)..quadraticBezierTo(84,20,84,41);
+    canvas.drawPath(handle,Paint()..color=Colors.white..style=PaintingStyle.stroke..strokeWidth=5..strokeCap=StrokeCap.round);
+    final cart=Path()..moveTo(23,35)..lineTo(29,35)..lineTo(34,57)..lineTo(50,57)..lineTo(55,43)..lineTo(31,43;
+    canvas.drawPath(cart,Paint()..color=Colors.white..style=PaintingStyle.stroke..strokeWidth=3..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round);
+    canvas.drawCircle(const Offset(37,64),2.6,white);canvas.drawCircle(const Offset(49,64),2.6,white);
+    final leaf=Path()..moveTo(76,16)..quadraticBezierTo(78,5,92,7)..quadraticBezierTo(91,19,76,16)..close();
+    canvas.drawPath(leaf,green);
     canvas.restore();
   }
   @override bool shouldRepaint(covariant KreditKuMarkPainter oldDelegate)=>false;
@@ -3348,7 +3361,7 @@ class _KreditKuAdSlide extends StatelessWidget {
       Positioned(left:-24,bottom:-54,child:Container(width:160,height:160,decoration:const BoxDecoration(color:Color(0x44FFFFFF),shape:BoxShape.circle))),
       Padding(padding:const EdgeInsets.fromLTRB(16,14,12,12),child:Row(children:[
         Expanded(flex:6,child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
-          Text('KREDITKU INDO DIGITAL',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:accent,fontWeight:FontWeight.w900,fontSize:10,letterSpacing:.7)),
+          Text('FRESHIN GADGET',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:accent,fontWeight:FontWeight.w900,fontSize:10,letterSpacing:.7)),
           const SizedBox(height:7),
           Text(eyebrow.toUpperCase(),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFFB36A00),fontWeight:FontWeight.w900,fontSize:10,letterSpacing:.6)),
           const SizedBox(height:5),
