@@ -85,7 +85,7 @@ class TipzyCheckoutPage extends StatefulWidget {
     super.key,
     required this.transactionId,
     required this.channelLabel,
-    required this.widget.amountLabel,
+    required this.amountLabel,
     this.qrString,
     this.virtualAccountNumber,
     this.paymentCode,
@@ -228,7 +228,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                     const Text('TOTAL TAGIHAN', style: TextStyle(fontSize: 11, color: Colors.black54, letterSpacing: 1)),
                     const SizedBox(height: 4),
                     Text(
-                      amountLabel,
+                      widget.amountLabel,
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: Color(0xFF145DA0)),
                     ),
@@ -257,16 +257,16 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                   ),
                 ),
               ),
-              _copyCard(context, 'Kode QRIS', qrString!),
+              _copyCard(context, 'Kode QRIS', widget.qrString!),
             ] else if (hasVa) ...[
               const Text('Transfer ke Virtual Account', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              _copyCard(context, 'Nomor Virtual Account $channelLabel', widget.virtualAccountNumber!),
+              _copyCard(context, 'Nomor Virtual Account ${widget.channelLabel}', widget.virtualAccountNumber!),
               const Text('Gunakan nomor Virtual Account di atas pada aplikasi bank Anda.', style: TextStyle(fontSize: 12, color: Colors.black54)),
             ] else if (hasCode) ...[
               const Text('Kode pembayaran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              _copyCard(context, 'Kode pembayaran $channelLabel', widget.paymentCode!),
+              _copyCard(context, 'Kode pembayaran ${widget.channelLabel}', widget.paymentCode!),
               const Text('Tunjukkan atau masukkan kode tersebut sesuai instruksi penyedia pembayaran.', style: TextStyle(fontSize: 12, color: Colors.black54)),
             ] else if (redirect != null) ...[
               const Text('Lanjutkan pembayaran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
@@ -2027,6 +2027,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
           : num.tryParse((instructions['payment_total_idr']??tx['amount']??0).toString())??0,
       );
       await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>TipzyCheckoutPage(
+        transactionId:tx['id'].toString(),
         channelLabel:(instructions['payment_channel_label']??paymentChannel).toString(),
         amountLabel:amount,
         qrString:tx['qr_string']?.toString(),
