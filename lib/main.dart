@@ -3110,7 +3110,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         ...rows.map((r)=>Card(child:ListTile(
           leading:const CircleAvatar(child:Icon(Icons.campaign_outlined)),
           title:Text((r['code']??'').toString(),style:const TextStyle(fontWeight:FontWeight.bold,letterSpacing:1.2)),
-          subtitle:Text(r['is_active']==true?'Aktif • Bisa digunakan pelanggan':'Nonaktif'),
+          subtitle:Text(r['is_active']==true?'Instant Approval partner limit : 328 Pengajuan':'Nonaktif'),
           trailing:IconButton(tooltip:'Salin kode',icon:const Icon(Icons.copy),onPressed:()async{await Clipboard.setData(ClipboardData(text:r['code'].toString()));if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Kode '+r['code'].toString()+' disalin.')));}),
         ))),
       ]));
