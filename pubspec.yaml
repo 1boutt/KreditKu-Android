@@ -1,7 +1,7 @@
 name: kreditku
-description: Aplikasi KreditKu untuk pengajuan dan pengelolaan cicilan HP.
+description: Freshin Gadget - toko gadget dengan pilihan pembelian tunai dan cicilan.
 publish_to: 'none'
-version: 0.1.4+29
+version: 1.0.0+30
 environment:
   sdk: '>=3.3.0 <4.0.0'
 dependencies:
