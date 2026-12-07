@@ -117,8 +117,8 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
     super.dispose();
   }
 
-  Future<void> _checkPaymentStatus() async {
-    if (_checkingStatus || !mounted || _paymentStatus == 'paid') return;
+  Future<void> _checkPaymentStatus({bool force = false}) async {
+    if ((_checkingStatus && !force) || !mounted || _paymentStatus == 'paid') return;
     _checkingStatus = true;
     try {
       final userId = supabase.auth.currentUser?.id;
@@ -142,7 +142,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
   }
 
   Future<void> _manualPaymentCheck() async {
-    await _checkPaymentStatus();
+    await _checkPaymentStatus(force: true);
     if (!mounted) return;
     if (_paymentStatus == 'paid') return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -342,15 +342,13 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      const Text('Setelah Anda menyelesaikan pembayaran, tekan tombol di bawah. Sistem juga akan memeriksa status secara otomatis setiap beberapa detik.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
+                      const Text('Sistem memeriksa pembayaran otomatis. Anda juga dapat menekan tombol kapan saja. Konfirmasi yang lebih dahulu diterima sistem akan langsung ditampilkan.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
                       const SizedBox(height: 12),
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton.icon(
-                          onPressed: _checkingStatus ? null : _manualPaymentCheck,
-                          icon: _checkingStatus
-                              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                              : const Icon(Icons.check_circle_outline),
+                          onPressed: _manualPaymentCheck,
+                          icon: const Icon(Icons.check_circle_outline),
                           label: const Text('Saya Sudah Membayar'),
                         ),
                       ),
@@ -1479,7 +1477,7 @@ class PreVerificationPage extends StatefulWidget {
 class _PreVerificationPageState extends State<PreVerificationPage>{
   final name=TextEditingController(),phone=TextEditingController(),address=TextEditingController(),job=TextEditingController(),salary=TextEditingController(),emergencyName=TextEditingController(),emergencyPhone=TextEditingController();
   final companyName=TextEditingController(),companyAddress=TextEditingController(),companyStreet=TextEditingController(),companyRtRw=TextEditingController(),companyKelurahan=TextEditingController(),companyKecamatan=TextEditingController(),companyCity=TextEditingController(),companyPostal=TextEditingController();
-  XFile? ktp,kk,slip;bool busy=false,locked=false;String? error;
+  XFile? ktp,kk,slip,selfie;bool busy=false,locked=false;String? error;
   @override void initState(){super.initState();_load();}
   Future<void> _load()async{try{
     final p=await supabase.from('profiles').select('full_name,phone').eq('id',supabase.auth.currentUser!.id).single();name.text=(p['full_name']??'').toString();phone.text=(p['phone']??'').toString();
@@ -1488,16 +1486,25 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
     if(old!=null){name.text=old['full_name']??name.text;phone.text=old['phone']??phone.text;address.text=old['residential_address']??'';job.text=old['occupation']??'';salary.text=(old['monthly_salary']??'').toString();emergencyName.text=old['emergency_contact_name']??'';emergencyPhone.text=old['emergency_contact_phone']??'';companyName.text=old['company_name']??'';companyAddress.text=old['company_address']??'';companyStreet.text=old['company_street']??'';companyRtRw.text=old['company_rt_rw']??'';companyKelurahan.text=old['company_kelurahan']??'';companyKecamatan.text=old['company_kecamatan']??'';companyCity.text=old['company_city']??'';companyPostal.text=old['company_postal_code']??'';}
   }catch(_){}if(mounted)setState((){});}
   Future<void> _pick(String type)async{final f=await pickApplicationPhoto(context);if(f==null)return;setState(()=>type=='ktp'?ktp=f:type=='kk'?kk=f:slip=f);}
+  Future<void> _pickSelfie() async {
+    final source = await showModalBottomSheet<ImageSource>(context:context,builder:(ctx)=>SafeArea(child:Wrap(children:[
+      ListTile(leading:const Icon(Icons.camera_alt_outlined),title:const Text('Ambil selfie dengan kamera'),onTap:()=>Navigator.pop(ctx,ImageSource.camera)),
+      ListTile(leading:const Icon(Icons.photo_library_outlined),title:const Text('Upload dari galeri'),onTap:()=>Navigator.pop(ctx,ImageSource.gallery)),
+    ])));
+    if(source==null)return;
+    final photo=await ImagePicker().pickImage(source:source,preferredCameraDevice:CameraDevice.front,imageQuality:88,maxWidth:1600);
+    if(photo!=null&&mounted)setState(()=>selfie=photo);
+  }
   Future<void> _submit()async{
     if(locked){setState(()=>error='Data verifikasi sedang diperiksa. Tunggu hasil pemeriksaan Admin.');return;}
     final required=[name,phone,address,job,salary,emergencyName,emergencyPhone,companyName,companyAddress,companyStreet,companyRtRw,companyKelurahan,companyKecamatan,companyCity,companyPostal];
     if(required.any((x)=>x.text.trim().isEmpty)){setState(()=>error='Lengkapi seluruh data diri, pekerjaan, dan alamat perusahaan.');return;}
     final pay=double.tryParse(salary.text.replaceAll('.','').replaceAll(',',''));if(pay==null||pay<=0){setState(()=>error='Masukkan penghasilan bulanan yang valid.');return;}
-    if(ktp==null||kk==null||slip==null){setState(()=>error='Foto KTP, KK, dan slip gaji wajib diunggah.');return;}
+    if(ktp==null||kk==null||slip==null||selfie==null){setState(()=>error='Foto KTP, KK, slip gaji, dan selfie wajah wajib diunggah.');return;}
     setState(()=>busy=true);try{
-      final uid=supabase.auth.currentUser!.id,stamp=DateTime.now().millisecondsSinceEpoch.toString();final files={'ktp':ktp!,'kk':kk!,'slip_gaji':slip!};final paths=<String,String>{};
+      final uid=supabase.auth.currentUser!.id,stamp=DateTime.now().millisecondsSinceEpoch.toString();final files={'ktp':ktp!,'kk':kk!,'slip_gaji':slip!,'selfie':selfie!};final paths=<String,String>{};
       for(final e in files.entries){final path='$uid/preverification_${e.key}_$stamp.jpg';await supabase.storage.from('private-documents').upload(path,File(e.value.path),fileOptions:const FileOptions(contentType:'image/jpeg'));paths[e.key]=path;}
-      await supabase.from('customer_verifications').upsert({'customer_id':uid,'full_name':name.text.trim(),'phone':phone.text.trim(),'residential_address':address.text.trim(),'occupation':job.text.trim(),'monthly_salary':pay,'emergency_contact_name':emergencyName.text.trim(),'emergency_contact_phone':emergencyPhone.text.trim(),'company_name':companyName.text.trim(),'company_address':companyAddress.text.trim(),'company_street':companyStreet.text.trim(),'company_rt_rw':companyRtRw.text.trim(),'company_kelurahan':companyKelurahan.text.trim(),'company_kecamatan':companyKecamatan.text.trim(),'company_city':companyCity.text.trim(),'company_postal_code':companyPostal.text.trim(),'ktp_path':paths['ktp'],'family_card_path':paths['kk'],'salary_slip_path':paths['slip_gaji'],'status':'pending','admin_note':'','reviewed_by':null,'reviewed_at':null},onConflict:'customer_id');
+      await supabase.from('customer_verifications').upsert({'customer_id':uid,'full_name':name.text.trim(),'phone':phone.text.trim(),'residential_address':address.text.trim(),'occupation':job.text.trim(),'monthly_salary':pay,'emergency_contact_name':emergencyName.text.trim(),'emergency_contact_phone':emergencyPhone.text.trim(),'company_name':companyName.text.trim(),'company_address':companyAddress.text.trim(),'company_street':companyStreet.text.trim(),'company_rt_rw':companyRtRw.text.trim(),'company_kelurahan':companyKelurahan.text.trim(),'company_kecamatan':companyKecamatan.text.trim(),'company_city':companyCity.text.trim(),'company_postal_code':companyPostal.text.trim(),'ktp_path':paths['ktp'],'family_card_path':paths['kk'],'salary_slip_path':paths['slip_gaji'],'selfie_path':paths['selfie'],'status':'pending','admin_note':'','reviewed_by':null,'reviewed_at':null},onConflict:'customer_id');
       await supabase.from('profiles').update({'full_name':name.text.trim(),'phone':phone.text.trim()}).eq('id',uid);
       if(mounted){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan verifikasi berhasil dikirim. Silakan cek status secara berkala.')));Navigator.pop(context);}
     }catch(_){if(mounted)setState(()=>error='Pengajuan belum berhasil dikirim. Periksa koneksi dan foto dokumen.');}if(mounted)setState(()=>busy=false);
@@ -1549,7 +1556,7 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
       _group('Data pribadi',[_readOnlyField('Nama lengkap',r['full_name']),_readOnlyField('Nomor HP',r['phone']),_readOnlyField('Alamat domisili',r['residential_address'])]),
       _group('Pekerjaan dan perusahaan',[_readOnlyField('Pekerjaan',r['occupation']),_readOnlyField('Nama perusahaan',r['company_name']),_readOnlyField('Alamat perusahaan',r['company_address']),_readOnlyField('Nama jalan',r['company_street']),_readOnlyField('RT/RW',r['company_rt_rw']),_readOnlyField('Kelurahan',r['company_kelurahan']),_readOnlyField('Kecamatan',r['company_kecamatan']),_readOnlyField('Kota',r['company_city']),_readOnlyField('Kode pos',r['company_postal_code']),_readOnlyField('Penghasilan per bulan',r['monthly_salary'])]),
       _group('Kontak darurat',[_readOnlyField('Nama kontak darurat',r['emergency_contact_name']),_readOnlyField('Nomor kontak darurat',r['emergency_contact_phone'])]),
-      _group('Dokumen yang telah diajukan',[_documentViewTile('Foto KTP',r['ktp_path']),_documentViewTile('Foto Kartu Keluarga',r['family_card_path']),_documentViewTile('Foto slip gaji',r['salary_slip_path'])]),
+      _group('Dokumen yang telah diajukan',[_documentViewTile('Foto KTP',r['ktp_path']),_documentViewTile('Foto Kartu Keluarga',r['family_card_path']),_documentViewTile('Foto slip gaji',r['salary_slip_path']),_documentViewTile('Foto selfie wajah',r['selfie_path'])]),
       if((r['admin_note']??'').toString().trim().isNotEmpty)_group('Catatan Admin',[_readOnlyField('Catatan',r['admin_note'])]),
       OutlinedButton.icon(onPressed:()=>Navigator.pop(context),icon:const Icon(Icons.arrow_back),label:const Text('Kembali')),
     ]);
@@ -3118,6 +3125,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       _adminMenu(Icons.receipt_long_outlined,'Settlement','Riwayat pembayaran pelanggan',11),
       _adminMenu(Icons.shopping_bag_outlined,'Pembelian Tunai','Kelola pesanan langsung',12),
       _adminMenu(Icons.payments_outlined,'Konfirmasi Uang Muka','Verifikasi pembayaran pelanggan',3),
+      _adminMenu(Icons.assignment_outlined,'Pengajuan Pelanggan','Lihat dan kelola seluruh pengajuan',0),
     ]),
     const SizedBox(height:8),Card(child:ListTile(leading:const Icon(Icons.refresh),title:const Text('Muat ulang data'),subtitle:const Text('Perbarui saldo dan informasi dashboard'),onTap:refresh)),
   ]);
