@@ -69,7 +69,8 @@ class _DanaCheckoutPageState extends State<DanaCheckoutPage> {
   );
 }
 
-class TipzyCheckoutPage extends StatelessWidget {
+class TipzyCheckoutPage extends StatefulWidget {
+  final String transactionId;
   final String channelLabel;
   final String amountLabel;
   final String? qrString;
@@ -82,8 +83,9 @@ class TipzyCheckoutPage extends StatelessWidget {
 
   const TipzyCheckoutPage({
     super.key,
+    required this.transactionId,
     required this.channelLabel,
-    required this.amountLabel,
+    required this.widget.amountLabel,
     this.qrString,
     this.virtualAccountNumber,
     this.paymentCode,
@@ -92,6 +94,61 @@ class TipzyCheckoutPage extends StatelessWidget {
     this.instrumentType,
     this.expiresAt,
   });
+
+  @override
+  State<TipzyCheckoutPage> createState() => _TipzyCheckoutPageState();
+}
+
+class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
+  Timer? _statusTimer;
+  String _paymentStatus = 'pending';
+  bool _checkingStatus = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkPaymentStatus();
+    _statusTimer = Timer.periodic(const Duration(seconds: 5), (_) => _checkPaymentStatus());
+  }
+
+  @override
+  void dispose() {
+    _statusTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _checkPaymentStatus() async {
+    if (_checkingStatus || !mounted || _paymentStatus == 'paid') return;
+    _checkingStatus = true;
+    try {
+      final userId = supabase.auth.currentUser?.id;
+      if (userId == null) return;
+      final row = await supabase
+          .from('tipzy_payment_transactions')
+          .select('status')
+          .eq('id', widget.transactionId)
+          .eq('customer_id', userId)
+          .maybeSingle();
+      final status = (row?['status'] ?? 'pending').toString().toLowerCase();
+      if (mounted && status != _paymentStatus) {
+        setState(() => _paymentStatus = status);
+        if (status == 'paid') _statusTimer?.cancel();
+      }
+    } catch (error) {
+      debugPrint('Freshin payment status check failed: $error');
+    } finally {
+      _checkingStatus = false;
+    }
+  }
+
+  Future<void> _manualPaymentCheck() async {
+    await _checkPaymentStatus();
+    if (!mounted) return;
+    if (_paymentStatus == 'paid') return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Pembayaran belum terkonfirmasi. Sistem akan memeriksa kembali secara otomatis.')),
+    );
+  }
 
   Future<void> _copy(BuildContext context, String value) async {
     await Clipboard.setData(ClipboardData(text: value));
@@ -135,12 +192,12 @@ class TipzyCheckoutPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasQr = qrString?.trim().isNotEmpty == true;
-    final hasVa = virtualAccountNumber?.trim().isNotEmpty == true;
-    final hasCode = paymentCode?.trim().isNotEmpty == true;
-    final redirect = redirectUrl?.trim().isNotEmpty == true ? redirectUrl : null;
-    final isPush = instrumentType == 'push';
-    final expiry = DateTime.tryParse(expiresAt ?? '');
+    final hasQr = widget.qrString?.trim().isNotEmpty == true;
+    final hasVa = widget.virtualAccountNumber?.trim().isNotEmpty == true;
+    final hasCode = widget.paymentCode?.trim().isNotEmpty == true;
+    final redirect = widget.redirectUrl?.trim().isNotEmpty == true ? widget.redirectUrl : null;
+    final isPush = widget.instrumentType == 'push';
+    final expiry = DateTime.tryParse(widget.expiresAt ?? '');
     final expiryLabel = expiry == null
         ? null
         : DateFormat('dd/MM/yyyy HH:mm').format(expiry.toLocal());
@@ -166,7 +223,7 @@ class TipzyCheckoutPage extends StatelessWidget {
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF123D70)),
                     ),
                     const SizedBox(height: 6),
-                    Text('Metode: $channelLabel', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text('Metode: ${widget.channelLabel}', style: const TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 14),
                     const Text('TOTAL TAGIHAN', style: TextStyle(fontSize: 11, color: Colors.black54, letterSpacing: 1)),
                     const SizedBox(height: 4),
@@ -192,7 +249,7 @@ class TipzyCheckoutPage extends StatelessWidget {
                   padding: const EdgeInsets.all(18),
                   child: Center(
                     child: QrImageView(
-                      data: qrString!,
+                      data: widget.qrString!,
                       version: QrVersions.auto,
                       size: 230,
                       backgroundColor: Colors.white,
@@ -204,12 +261,12 @@ class TipzyCheckoutPage extends StatelessWidget {
             ] else if (hasVa) ...[
               const Text('Transfer ke Virtual Account', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              _copyCard(context, 'Nomor Virtual Account $channelLabel', virtualAccountNumber!),
+              _copyCard(context, 'Nomor Virtual Account $channelLabel', widget.virtualAccountNumber!),
               const Text('Gunakan nomor Virtual Account di atas pada aplikasi bank Anda.', style: TextStyle(fontSize: 12, color: Colors.black54)),
             ] else if (hasCode) ...[
               const Text('Kode pembayaran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              _copyCard(context, 'Kode pembayaran $channelLabel', paymentCode!),
+              _copyCard(context, 'Kode pembayaran $channelLabel', widget.paymentCode!),
               const Text('Tunjukkan atau masukkan kode tersebut sesuai instruksi penyedia pembayaran.', style: TextStyle(fontSize: 12, color: Colors.black54)),
             ] else if (redirect != null) ...[
               const Text('Lanjutkan pembayaran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
@@ -219,7 +276,7 @@ class TipzyCheckoutPage extends StatelessWidget {
               FilledButton.icon(
                 onPressed: () => _openPayment(context, redirect),
                 icon: const Icon(Icons.open_in_new),
-                label: Text('Lanjutkan ke $channelLabel'),
+                label: Text('Lanjutkan ke ${widget.channelLabel}'),
               ),
             ] else if (isPush) ...[
               const Icon(Icons.notifications_active_outlined, size: 42, color: Color(0xFF145DA0)),
@@ -228,13 +285,13 @@ class TipzyCheckoutPage extends StatelessWidget {
                 'Permintaan pembayaran telah dikirim ke aplikasi e-wallet Anda. Buka notifikasi pada ponsel untuk menyetujui pembayaran.',
                 textAlign: TextAlign.center,
               ),
-            ] else if (fallbackCheckoutUrl?.trim().isNotEmpty == true) ...[
+            ] else if (widget.fallbackCheckoutUrl?.trim().isNotEmpty == true) ...[
               const Text('Instruksi pembayaran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               const Text('Metode ini memerlukan halaman pembayaran dari penyedia. Freshin Gadget akan membuka halaman aman milik penyedia pembayaran.', style: TextStyle(fontSize: 13, color: Colors.black54)),
               const SizedBox(height: 12),
               OutlinedButton.icon(
-                onPressed: () => _openPayment(context, fallbackCheckoutUrl!),
+                onPressed: () => _openPayment(context, widget.fallbackCheckoutUrl!),
                 icon: const Icon(Icons.open_in_new),
                 label: const Text('Buka halaman pembayaran'),
               ),
@@ -253,6 +310,55 @@ class TipzyCheckoutPage extends StatelessWidget {
               title: Text('Status pembayaran diperbarui otomatis'),
               subtitle: Text('Simpan bukti pembayaran jika diperlukan. Jangan membayar dua kali untuk tagihan yang sama.'),
             ),
+            const SizedBox(height: 12),
+            if (_paymentStatus == 'paid') ...[
+              Card(
+                color: const Color(0xFFE8F5E9),
+                child: const Padding(
+                  padding: EdgeInsets.all(18),
+                  child: Column(
+                    children: [
+                      Icon(Icons.check_circle_rounded, color: Colors.green, size: 54),
+                      SizedBox(height: 10),
+                      Text('Pembayaran Berhasil', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.green)),
+                      SizedBox(height: 6),
+                      Text('Terima kasih, pembayaran Anda telah kami terima.', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+              ),
+            ] else ...[
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.hourglass_top_rounded, color: Color(0xFF145DA0)),
+                          SizedBox(width: 8),
+                          Text('Menunggu konfirmasi pembayaran', style: TextStyle(fontWeight: FontWeight.bold)),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      const Text('Setelah Anda menyelesaikan pembayaran, tekan tombol di bawah. Sistem juga akan memeriksa status secara otomatis setiap beberapa detik.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: _checkingStatus ? null : _manualPaymentCheck,
+                          icon: _checkingStatus
+                              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                              : const Icon(Icons.check_circle_outline),
+                          label: const Text('Saya Sudah Membayar'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -1319,6 +1425,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       final redirect=Uri.tryParse((tx['payment_checkout_url']??instructions['ewallet_redirect_url']??instructions['qr_url']??'').toString());
       final amount=money(instructions['payment_total_idr']??tx['amount']??0);
       await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>TipzyCheckoutPage(
+        transactionId:tx['id'].toString(),
         channelLabel:(instructions['payment_channel_label']??channel).toString(),
         amountLabel:amount,qrString:tx['qr_string']?.toString(),
         virtualAccountNumber:tx['virtual_account_number']?.toString(),
