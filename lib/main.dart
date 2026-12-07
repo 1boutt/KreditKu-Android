@@ -3268,7 +3268,6 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
          NavigationDestination(icon:Icon(Icons.account_balance_wallet_outlined),selectedIcon:Icon(Icons.account_balance_wallet),label:'Settlement'),
          NavigationDestination(icon:Icon(Icons.business_outlined),selectedIcon:Icon(Icons.business),label:'Perusahaan'),
        ],
-      ],
     ),
   );
 }
