@@ -316,9 +316,9 @@ class KreditKuUpdateService {
         return;
       }
 
-      // Only throttle after a successful GitHub response. Network/API failures
-      // remain eligible for retry on the next app resume.
-      _lastSuccessfulCheckAt = DateTime.now();
+      // Do not throttle yet: a newly published GitHub release can briefly
+      // appear before its APK asset has finished uploading. In that window,
+      // the app must be able to retry on the next resume.
 
       // GitHub's /releases/latest endpoint can return an older release when
       // releases are published out of order. Select the greatest build number
@@ -351,7 +351,11 @@ class KreditKuUpdateService {
         'KreditKu updater: build terpasang=$installedBuild, '
         'build terbaru=$latestBuild.',
       );
-      if (latestBuild <= installedBuild || !context.mounted) return;
+      if (latestBuild <= installedBuild) {
+        _lastSuccessfulCheckAt = DateTime.now();
+        return;
+      }
+      if (!context.mounted) return;
 
       final assets = release['assets'];
       if (assets is! List) {
@@ -377,6 +381,9 @@ class KreditKuUpdateService {
         return;
       }
 
+      // Throttle only after a newer release AND its downloadable APK asset
+      // have both been confirmed.
+      _lastSuccessfulCheckAt = DateTime.now();
       _dialogShown = true;
       final shouldUpdate = await showDialog<bool>(
         context: context,
