@@ -3303,7 +3303,7 @@ class KreditKuMarkPainter extends CustomPainter {
     canvas.drawShadow(bag,Colors.black.withOpacity(.25),3,true);canvas.drawPath(bag,orange);
     final handle=Path()..moveTo(66,41)..quadraticBezierTo(66,20,75,20)..quadraticBezierTo(84,20,84,41);
     canvas.drawPath(handle,Paint()..color=Colors.white..style=PaintingStyle.stroke..strokeWidth=5..strokeCap=StrokeCap.round);
-    final cart=Path()..moveTo(23,35)..lineTo(29,35)..lineTo(34,57)..lineTo(50,57)..lineTo(55,43)..lineTo(31,43;
+    final cart=Path()..moveTo(23,35)..lineTo(29,35)..lineTo(34,57)..lineTo(50,57)..lineTo(55,43)..lineTo(31,43);
     canvas.drawPath(cart,Paint()..color=Colors.white..style=PaintingStyle.stroke..strokeWidth=3..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round);
     canvas.drawCircle(const Offset(37,64),2.6,white);canvas.drawCircle(const Offset(49,64),2.6,white);
     final leaf=Path()..moveTo(76,16)..quadraticBezierTo(78,5,92,7)..quadraticBezierTo(91,19,76,16)..close();
