@@ -1568,10 +1568,7 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
     _group('Data pribadi',[_field(name,'Nama lengkap'),_field(phone,'Nomor HP',type:TextInputType.phone),_field(address,'Alamat domisili',lines:2)]),
     _group('Pekerjaan dan perusahaan',[_field(job,'Pekerjaan'),_field(companyName,'Nama perusahaan'),_field(companyAddress,'Alamat perusahaan',lines:2),_field(companyStreet,'Nama jalan'),_field(companyRtRw,'RT/RW'),_field(companyKelurahan,'Kelurahan'),_field(companyKecamatan,'Kecamatan'),_field(companyCity,'Kota'),_field(companyPostal,'Kode pos',type:TextInputType.number),_field(salary,'Penghasilan per bulan (Rp)',type:TextInputType.number)]),
     _group('Kontak darurat',[_field(emergencyName,'Nama kontak darurat'),_field(emergencyPhone,'Nomor kontak darurat',type:TextInputType.phone)]),
-    _group('Dokumen verifikasi',[_upload('Foto KTP','ktp',ktp),_upload('Foto Kartu Keluarga','kk',kk),_upload('Foto slip gaji','slip',slip)]),
-     OutlinedButton.icon(onPressed:busy?null:_pickSelfie,icon:const Icon(Icons.face_retouching_natural),label:Text(selfie==null?'Ambil selfie / upload foto wajah':'Selfie dipilih: ${selfie!.name}'))),
-     if(selfie!=null)Padding(padding:const EdgeInsets.only(bottom:10),child:ClipRRect(borderRadius:BorderRadius.circular(12),child:Image.file(File(selfie!.path),height:190,width:double.infinity,fit:BoxFit.cover))),
-     const Text('Pastikan wajah terlihat jelas, tidak tertutup, dan pencahayaan cukup.',style:TextStyle(fontSize:12,color:Colors.black54)),
+     _group('Dokumen verifikasi',[_upload('Foto KTP','ktp',ktp),_upload('Foto Kartu Keluarga','kk',kk),_upload('Foto slip gaji','slip',slip),OutlinedButton.icon(onPressed:busy?null:_pickSelfie,icon:const Icon(Icons.face_retouching_natural),label:Text(selfie==null?'Ambil selfie / upload foto wajah':'Selfie dipilih: ${selfie!.name}')),if(selfie!=null)Padding(padding:const EdgeInsets.only(bottom:10),child:ClipRRect(borderRadius:BorderRadius.circular(12),child:Image.file(File(selfie!.path),height:190,width:double.infinity,fit:BoxFit.cover))),const Text('Pastikan wajah terlihat jelas, tidak tertutup, dan pencahayaan cukup.',style:TextStyle(fontSize:12,color:Colors.black54))]),
     if(error!=null)Padding(padding:const EdgeInsets.only(bottom:8),child:Text(error!,style:const TextStyle(color:Colors.red))),
     const SizedBox(height:6),FilledButton(onPressed:busy?null:_submit,child:busy?const CircularProgressIndicator():const Text('Kirim untuk Verifikasi')),
   ]));
@@ -3271,7 +3268,6 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
          NavigationDestination(icon:Icon(Icons.account_balance_wallet_outlined),selectedIcon:Icon(Icons.account_balance_wallet),label:'Settlement'),
          NavigationDestination(icon:Icon(Icons.business_outlined),selectedIcon:Icon(Icons.business),label:'Perusahaan'),
        ],
-        NavigationDestination(icon:Icon(Icons.business_outlined),selectedIcon:Icon(Icons.business),label:'Company Profile'),
       ],
     ),
   );
