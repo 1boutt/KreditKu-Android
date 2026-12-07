@@ -143,7 +143,7 @@ class TipzyCheckoutPage extends StatelessWidget {
     final expiry = DateTime.tryParse(expiresAt ?? '');
     final expiryLabel = expiry == null
         ? null
-        : DateFormat('dd MMM yyyy, HH:mm', 'id_ID').format(expiry.toLocal());
+        : DateFormat('dd/MM/yyyy HH:mm').format(expiry.toLocal());
 
     return Scaffold(
       appBar: AppBar(title: const Text('Pembayaran Tagihan KreditKu')),
