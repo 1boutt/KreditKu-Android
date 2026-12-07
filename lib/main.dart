@@ -1267,7 +1267,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     const SizedBox(height:12),
     const Text('Pengajuan & Layanan',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
     const SizedBox(height:6),
-    const Text('Semua urusan gadget ada di satu tempat: ajukan cicilan, pantau status, cek pembayaran, dan baca pesan.',style:TextStyle(color:Colors.black54)),
+    const Text('Ajukan cicilan gadget anda pada lebih 1000 merchant rekanan kami di seluruh indonesia',style:TextStyle(color:Colors.black54)),
     const SizedBox(height:14),
     GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:1.2,children:[
       _homeTile(Icons.assignment_outlined,'Isi Pengajuan','Verifikasi data diri',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification()))),
@@ -1329,7 +1329,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       return RefreshIndicator(onRefresh:refresh,child:ListView(padding:const EdgeInsets.all(14),children:[
         const SizedBox(height:4),
         Row(children:[const Expanded(child:Text('Katalog handphone',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),IconButton.filledTonal(tooltip:customerProductsGridView?'Tampilan daftar':'Tampilan dua kolom',onPressed:()=>setState(()=>customerProductsGridView=!customerProductsGridView),icon:Icon(customerProductsGridView?Icons.view_list:Icons.grid_view))]),
-        Text(verified?'Pilih handphone dan ajukan kapan saja. Pengajuan lain yang masih berjalan tidak mengunci katalog.':'Katalog dapat dilihat sebagai referensi. Pengajuan aktif setelah verifikasi awal disetujui.',style:const TextStyle(color:Colors.black54)),
+        Text('Setiap perangkat cicilan di lengkapi dengan Safety Lock Guard Protection, Pastikan membayar cicilan anda tepat waktu agar perangkat anda tidak terkunci !!',style:const TextStyle(color:Colors.black54)),
         
         const SizedBox(height:8),
         DropdownButtonFormField<String>(value:selectedBrand,decoration:const InputDecoration(labelText:'Kategori merek HP',border:OutlineInputBorder()),items:brands.map((b)=>DropdownMenuItem(value:b,child:Text(b=='SEMUA'?'Semua merek':b))).toList(),onChanged:(v)=>setState(()=>selectedBrand=v??'SEMUA')),
@@ -1347,7 +1347,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
                 const SizedBox(height:5),
                 SizedBox(width:double.infinity,child:FilledButton(onPressed:()=>_buyCash(p),child:const Text('Beli Sekarang'))),
                 const SizedBox(height:5),
-                SizedBox(width:double.infinity,child:OutlinedButton(onPressed:!verified?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:p))).then((_)=>refresh()),child:Text(!verified?'Verifikasi dahulu':'Pilih produk dan ajukan'))),
+                SizedBox(width:double.infinity,child:OutlinedButton(onPressed:!verified?null:()=>showGuardValidationNotice(context,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:p))).then((_)=>refresh())),child:Text(!verified?'Verifikasi dahulu':'Pilih produk dan ajukan'))),
               ]))
             ]));
           })
@@ -1359,7 +1359,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
             const SizedBox(height:8),
             SizedBox(width:double.infinity,child:FilledButton(onPressed:()=>_buyCash(p),child:const Text('Beli Sekarang'))),
             const SizedBox(height:4),
-            SizedBox(width:double.infinity,child:OutlinedButton(onPressed:!verified?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:p))).then((_)=>refresh()),child:Text(!verified?'Verifikasi dahulu':'Pilih produk dan ajukan'))),
+            SizedBox(width:double.infinity,child:OutlinedButton(onPressed:!verified?null:()=>showGuardValidationNotice(context,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:p))).then((_)=>refresh())),child:Text(!verified?'Verifikasi dahulu':'Pilih produk dan ajukan'))),
           ]))
         ])))),
       ]));
@@ -2251,7 +2251,9 @@ class _CustomerProfileState extends State<CustomerProfile> {
   final shippingAddress=TextEditingController();
   late Future<Map<String,dynamic>?> profile;
   @override void initState(){super.initState();profile=load();}
-  Future<Map<String,dynamic>?> load() async => await supabase.from('profiles').select('full_name,phone,role,created_at,terms_accepted,terms_accepted_at,referral_code,referred_by_code,shipping_address').eq('id',supabase.auth.currentUser!.id).maybeSingle();
+  Future<Map<String,dynamic>?> load() async => await supabase.from('profiles').select('full_name,phone,role,created_at,terms_accepted,terms_accepted_at,referral_code,referred_by_code,shipping_address,avatar_path').eq('id',supabase.auth.currentUser!.id).maybeSingle();
+  Widget _profileAvatar(String? path){if(path==null||path.isEmpty)return const CircleAvatar(radius:42,child:Icon(Icons.person,size:42));final url=supabase.storage.from('profile-photos').getPublicUrl(path);return CircleAvatar(radius:42,backgroundImage:NetworkImage(url),onBackgroundImageError:(e,st){},child:null);}
+  Future<void> pickProfilePhoto() async {final photo=await pickApplicationPhoto(context);if(photo==null)return;try{final uid=supabase.auth.currentUser!.id;final ext=photo.path.toLowerCase().endsWith('.png')?'png':'jpg';final path='$uid/avatar.$ext';await supabase.storage.from('profile-photos').upload(path,File(photo.path),fileOptions:FileOptions(contentType:ext=='png'?'image/png':'image/jpeg',upsert:true));await supabase.from('profiles').update({'avatar_path':path}).eq('id',uid);if(mounted){setState(()=>profile=load());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Foto profil berhasil diperbarui.')));}}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Foto profil belum dapat diperbarui. Silakan coba lagi.')));}}
   Future<void> changeEmail() async {
     final controller=TextEditingController();
     final next=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
@@ -2294,7 +2296,7 @@ class _CustomerProfileState extends State<CustomerProfile> {
     if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());if(snap.hasError||snap.data==null)return const Center(child:Text('Profil belum dapat dimuat.'));
     final p=snap.data!;final user=supabase.auth.currentUser;if(shippingAddress.text.isEmpty)shippingAddress.text=(p['shipping_address']??'').toString();
     return RefreshIndicator(onRefresh:()async{setState(()=>profile=load());await profile;},child:ListView(padding:const EdgeInsets.all(16),children:[
-      Card(shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[const CircleAvatar(radius:38,child:Icon(Icons.person,size:42)),const SizedBox(height:12),Text((p['full_name']??'Customer').toString(),style:const TextStyle(fontSize:21,fontWeight:FontWeight.bold)),Text(user?.email??'-',style:const TextStyle(color:Colors.black54)),const SizedBox(height:10),OutlinedButton.icon(onPressed:()=>editProfile(p),icon:const Icon(Icons.edit_outlined),label:const Text('Ubah profil'))]))),
+      Card(shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[_profileAvatar(p['avatar_path']?.toString()),const SizedBox(height:8),Text((p['full_name']??'Customer').toString(),style:const TextStyle(fontSize:21,fontWeight:FontWeight.bold)),Text(user?.email??'-',style:const TextStyle(color:Colors.black54)),const SizedBox(height:10),OutlinedButton.icon(onPressed:pickProfilePhoto,icon:const Icon(Icons.photo_camera_outlined),label:const Text('Ganti foto profil')),OutlinedButton.icon(onPressed:()=>editProfile(p),icon:const Icon(Icons.edit_outlined),label:const Text('Ubah profil'))]))),
       _section('Informasi akun',Icons.account_circle_outlined,[ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.person_outline),title:const Text('Nama lengkap'),subtitle:Text((p['full_name']??'-').toString())),ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.phone_outlined),title:const Text('Nomor HP'),subtitle:Text((p['phone']??'-').toString())),ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.email_outlined),title:const Text('Email'),subtitle:Text(user?.email??'-'),trailing:TextButton.icon(onPressed:changeEmail,icon:const Icon(Icons.edit_outlined,size:18),label:const Text('Ubah'))),ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.verified_user_outlined),title:const Text('Jenis akun'),subtitle:Text((p['role']??'customer').toString()=='admin'?'Admin':'Customer'))]),
       _section('Kode referral',Icons.card_giftcard,[SelectableText((p['referral_code']??'-').toString(),style:const TextStyle(fontWeight:FontWeight.w700))]),
       _section('Alamat pengiriman',Icons.location_on_outlined,[const Text('Isi alamat lengkap agar pengiriman pesanan berjalan lancar.'),const SizedBox(height:10),TextField(controller:shippingAddress,maxLines:3,decoration:const InputDecoration(labelText:'Alamat pengiriman',hintText:'Jalan, RT/RW, Kelurahan, Kecamatan, Kota, Kode Pos',border:OutlineInputBorder())),const SizedBox(height:10),Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:saveShippingAddress,icon:const Icon(Icons.save),label:const Text('Simpan alamat')))]),
@@ -2314,6 +2316,8 @@ Future<XFile?> pickApplicationPhoto(BuildContext context) async {
   try { return await ImagePicker().pickImage(source: source, imageQuality: 85); }
   catch (_) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Foto tidak dapat dibuka. Periksa izin kamera atau galeri pada HP Anda.'))); return null; }
 }
+
+Future<void> showGuardValidationNotice(BuildContext context,VoidCallback continueToApplication) async {await showDialog<void>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(title:const Text('Pemberitahuan'),content:const SingleChildScrollView(child:Text('Transaksi ambil di toko Memakai Sistem protection Guard Validation, Anda tidak bisa memilih toko rekanan kami ,Toko rekanan akan di pilih oleh sistem secara otomatis berdasarkan data terdekat dengan alamat pengiriman yang kamu isi. Informasi toko, alamat dan kode pengambilan akan tertera di invoice. Pastikan anda membawa invoice dan Identitas saat menuju toko rekanan kami.\\n\\nProtection Guard validation adalah cara kami melindungi Data transaksimu agar tidak jatuh kepada pihak yang tidak bertanggung jawab')),actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Close'))]));if(context.mounted)continueToApplication();}
 
 class ApplyPage extends StatefulWidget {
   final Map<String,dynamic> product;
