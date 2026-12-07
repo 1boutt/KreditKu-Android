@@ -1,4 +1,4 @@
-name: Build KreditKu APK
+name: Build Freshin Gadget APK
 
 on:
   workflow_dispatch:
@@ -22,7 +22,46 @@ jobs:
           cache: true
 
       - name: Generate Android platform files
-        run: flutter create --platforms=android --org id.kreditku .
+        run: flutter create --platforms=android --org id.freshingadget .
+
+      - name: Set Freshin Gadget app identity and launcher icon
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          text = re.sub(r'android:label="[^"]+"', 'android:label="Freshin Gadget"', text, count=1)
+          text = re.sub(r'android:icon="@[^"]+"', 'android:icon="@drawable/freshin_launcher"', text, count=1)
+          if 'android:scheme="freshingadget"' not in text:
+              activity_end = text.find("</activity>")
+              if activity_end < 0:
+                  raise SystemExit("Main Android activity not found")
+              fresh_link = """
+                      <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="freshingadget" android:host="auth-callback" />
+                      </intent-filter>
+              """
+              text = text[:activity_end] + fresh_link + chr(10) + text[activity_end:]
+          manifest.write_text(text)
+          drawable = Path("android/app/src/main/res/drawable/freshin_launcher.xml")
+          drawable.parent.mkdir(parents=True, exist_ok=True)
+          drawable.write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#0876D1" android:pathData="M54,4a50,50 0,1 0,0 100a50,50 0,1 0,0 -100"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M24,23c0,-4 3,-7 7,-7h25c4,0 7,3 7,7v58c0,4 -3,7 -7,7H31c-4,0 -7,-3 -7,-7z"/>
+              <path android:fillColor="#1B9BE0" android:pathData="M29,28h29v45h-29z"/>
+              <path android:fillColor="#FF8A00" android:pathData="M61,46h31l4,38c0,3 -2,5 -5,5H62c-3,0 -5,-2 -5,-5z"/>
+              <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M68,47c0,-17 17,-17 17,0"/>
+              <path android:fillColor="#7BD34A" android:pathData="M77,18c7,-9 18,-7 18,-7c-1,11 -10,16 -18,7z"/>
+          </vector>
+          """)
+          print("Freshin Gadget label, launcher icon and new auth link configured.")
+          PY
 
       - name: Configure permanent Android release signing
         env:
@@ -36,7 +75,7 @@ jobs:
           test -n "$ANDROID_KEYSTORE_PASSWORD" || (echo "Missing GitHub secret: ANDROID_KEYSTORE_PASSWORD"; exit 1)
           test -n "$ANDROID_KEY_ALIAS" || (echo "Missing GitHub secret: ANDROID_KEY_ALIAS"; exit 1)
           test -n "$ANDROID_KEY_PASSWORD" || (echo "Missing GitHub secret: ANDROID_KEY_PASSWORD"; exit 1)
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/kreditku-release.jks"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/freshin-gadget-release.jks"
           cat > android/key.properties <<EOF
           storePassword=$ANDROID_KEYSTORE_PASSWORD
           keyPassword=$ANDROID_KEY_PASSWORD
@@ -171,7 +210,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KreditKu-Android-APK
+          name: Freshin-Gadget-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
@@ -187,9 +226,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
-          name: KreditKu ${{ steps.version.outputs.version }}
+          name: Freshin Gadget ${{ steps.version.outputs.version }}
           body: |
-            Pembaruan resmi aplikasi KreditKu.
+            Pembaruan resmi aplikasi Freshin Gadget. Pelanggan aplikasi lama KreditKu perlu memasang Freshin Gadget satu kali; akun dan riwayat tetap menggunakan database yang sama.
             Unduh file APK terlampir untuk memperbarui aplikasi.
           files: build/app/outputs/flutter-apk/app-release.apk
           make_latest: true
