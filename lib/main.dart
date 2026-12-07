@@ -266,7 +266,7 @@ class KreditKuApp extends StatelessWidget {
   const KreditKuApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'KreditKu',
+    title: 'Freshin Gadget',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF145DA0)), useMaterial3: true),
     home: const AuthGate(),
@@ -1094,32 +1094,34 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     const cyan=Color(0xFF08AED4);
     return ListView(padding:const EdgeInsets.fromLTRB(14,10,14,28),children:[
       const PromoBanner(),
+      const SizedBox(height:10),
+      const ApplicationPromoBanner(),
       const SizedBox(height:16),
       Container(
         decoration:BoxDecoration(gradient:const LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0xFFFFFFFF),Color(0xFFE0FAFF)]),borderRadius:BorderRadius.circular(22)),
         padding:const EdgeInsets.fromLTRB(16,16,16,18),
         child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Text('Kredit HP Online Tanpa DP',style:TextStyle(fontSize:23,fontWeight:FontWeight.w800,color:cyan,height:1.2)),
+          const Text('Saatnya miliki HP impianmu!',style:TextStyle(fontSize:23,fontWeight:FontWeight.w800,color:cyan,height:1.2)),
           const SizedBox(height:8),
-          const Text('Nikmati proses pengajuan yang mudah, pilihan smartphone, serta cicilan dan metode pembayaran sesuai ketentuan yang tersedia di KreditKu.',style:TextStyle(fontSize:14.5,height:1.45,color:Color(0xFF555B60))),
+          const Text('Beli HP baru impianmu sekarang di Freshin Gadget. Atau ajukan HP impianmu dengan cicilan yang sesuai ketentuan.',style:TextStyle(fontSize:14.5,height:1.45,color:Color(0xFF555B60))),
           const SizedBox(height:14),
           SizedBox(width:double.infinity,child:FilledButton.icon(
             onPressed:()=>_goTab(1),
             icon:const Icon(Icons.shopping_bag_outlined),
-            label:const Text('Ajukan Sekarang',style:TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
+            label:const Text('Lihat Produk',style:TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
             style:FilledButton.styleFrom(backgroundColor:cyan,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:14),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),
           )),
         ]),
       ),
       const SizedBox(height:26),
-      const Text('Cara Belanja HP dengan Kredit di Kreditku',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800,color:cyan)),
+      const Text('Belanja HP impianmu di Freshin Gadget',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800,color:cyan)),
       const SizedBox(height:14),
       ...[
-        ['Pilih HP incaranmu di Kreditku.',Icons.phone_android],
+        ['Pilih HP incaranmu di Freshin Gadget.',Icons.phone_android],
         ['Klik fitur Ajukan dan isi datamu untuk verifikasi.',Icons.assignment_turned_in_outlined],
         ['Jika datamu telah disetujui, pilih gadget incaranmu.',Icons.verified_user_outlined],
         ['Pilih nominal uang muka dan tenor. Lalu konfirmasi pembelian HP dan tanda tangan.',Icons.draw_outlined],
-        ['Jika pembelianmu disetujui, lanjutkan pembayaran uang muka dengan berbagai metode pembayaran yang tersedia di KreditKu.',Icons.payments_outlined],
+        ['Pilih pembelian tunai atau ajukan cicilan sesuai kebutuhanmu.',Icons.payments_outlined],
       ].asMap().entries.map((entry)=>Card(
         margin:const EdgeInsets.only(bottom:14),
         elevation:2,
@@ -1233,7 +1235,9 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
                 Text(money(p['cash_price']),style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.bold)),
                 Text('Uang muka mulai ${money(p['down_payment'])}',style:const TextStyle(fontSize:11)),
                 const SizedBox(height:5),
-                SizedBox(width:double.infinity,child:FilledButton(onPressed:!verified?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:p))).then((_)=>refresh()),child:Text(!verified?'Verifikasi dahulu':'Ajukan'))),
+                SizedBox(width:double.infinity,child:FilledButton(onPressed:()=>_buyCash(p),child:const Text('Beli Sekarang'))),
+                const SizedBox(height:5),
+                SizedBox(width:double.infinity,child:OutlinedButton(onPressed:!verified?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:p))).then((_)=>refresh()),child:Text(!verified?'Verifikasi dahulu':'Pilih produk dan ajukan'))),
               ]))
             ]));
           })
@@ -1242,26 +1246,32 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
           const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text('${p['brand']} ${p['model']}',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
             Text('Harga: ${money(p['cash_price'])}'),Text('Uang muka awal: ${money(p['down_payment'])} • Bunga flat: ${p['monthly_flat_interest']}%'),
-            const SizedBox(height:8),SizedBox(width:double.infinity,child:FilledButton(onPressed:!verified?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:p))).then((_)=>refresh()),child:Text(!verified?'Verifikasi dahulu':'Pilih produk & ajukan'))),
+            const SizedBox(height:8),
+            SizedBox(width:double.infinity,child:FilledButton(onPressed:()=>_buyCash(p),child:const Text('Beli Sekarang'))),
+            const SizedBox(height:4),
+            SizedBox(width:double.infinity,child:OutlinedButton(onPressed:!verified?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:p))).then((_)=>refresh()),child:Text(!verified?'Verifikasi dahulu':'Pilih produk dan ajukan'))),
           ]))
         ])))),
       ]));
     });
   });
   @override Widget build(BuildContext context)=>WillPopScope(onWillPop:_handleBack,child:Scaffold(
-    appBar:AppBar(title:const Text('KreditKu Indo Digital',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
-    body:brandedBackground(tab==0?_home():tab==1?_applicationHub():tab==2?_productsPage():tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?const CustomerOrdersPage():const CustomerNotificationsPage()),
+    appBar:AppBar(title:const Text('Freshin Gadget',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
+    body:brandedBackground(tab==0?_home():tab==1?_applicationHub():tab==2?_productsPage():tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage()),
     floatingActionButton:tab==0?FloatingActionButton.extended(
       onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),
       icon:const Icon(Icons.chat_bubble_outline),label:const Text('Chat Admin'),
     ):null,
     bottomNavigationBar:NavigationBar(
-      selectedIndex: const [0,1,2,4].contains(tab) ? [0,1,2,4].indexOf(tab) : 1,
-      onDestinationSelected:(index)=>_goTab([0,1,2,4][index]),
+      height:70,
+      labelBehavior:NavigationDestinationLabelBehavior.alwaysShow,
+      selectedIndex: const [0,1,2,9,4].contains(tab) ? [0,1,2,9,4].indexOf(tab) : 0,
+      onDestinationSelected:(index)=>_goTab([0,1,2,9,4][index]),
       destinations:const [
         NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:'Beranda'),
         NavigationDestination(icon:Icon(Icons.assignment_outlined),selectedIcon:Icon(Icons.assignment),label:'Pengajuan'),
         NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android),label:'Produk'),
+        NavigationDestination(icon:Icon(Icons.shopping_bag_outlined),selectedIcon:Icon(Icons.shopping_bag),label:'Belanjaku'),
         NavigationDestination(icon:Icon(Icons.person_outline),selectedIcon:Icon(Icons.person),label:'Profil'),
       ],
     ),
@@ -1485,6 +1495,91 @@ class _CustomerContractApprovalPageState extends State<CustomerContractApprovalP
   Widget _line(String label,String value)=>Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(flex:5,child:Text(label,style:const TextStyle(color:Colors.black54))),Expanded(flex:6,child:Text(value,style:const TextStyle(fontWeight:FontWeight.w600)))]));
 }
 
+
+class CashPurchaseAddressPage extends StatefulWidget {
+  final Map<String,dynamic> product;
+  const CashPurchaseAddressPage({super.key,required this.product});
+  @override State<CashPurchaseAddressPage> createState()=>_CashPurchaseAddressPageState();
+}
+class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
+  final name=TextEditingController(),phone=TextEditingController(),street=TextEditingController(),rtRw=TextEditingController(),kelurahan=TextEditingController(),kecamatan=TextEditingController(),city=TextEditingController(),postal=TextEditingController();
+  static const methods=['JNE (Reguler)','JNT (Reguler)','Lion parcel'];
+  String shipping='JNE (Reguler)';bool insurance=false,busy=false;String? error;
+  @override void initState(){super.initState();_loadProfile();}
+  Future<void> _loadProfile()async{try{final p=await supabase.from('profiles').select('full_name,phone,shipping_address').eq('id',supabase.auth.currentUser!.id).single();name.text=(p['full_name']??'').toString();phone.text=(p['phone']??'').toString();street.text=(p['shipping_address']??'').toString();}catch(_){}}
+  Future<void> _submit()async{
+    final fields=[name,phone,street,rtRw,kelurahan,kecamatan,city,postal];
+    if(fields.any((c)=>c.text.trim().isEmpty)){setState(()=>error='Lengkapi seluruh data alamat pengiriman.');return;}
+    setState(()=>busy=true);try{
+      final uid=supabase.auth.currentUser!.id;
+      final productId=widget.product['id'].toString();
+      final price=(widget.product['cash_price'] as num).toDouble();
+      final stamp=DateTime.now().millisecondsSinceEpoch;
+      final orderNumber='FG-$stamp';
+      final row=await supabase.from('cash_purchase_orders').insert({
+        'order_number':orderNumber,'customer_id':uid,'product_id':productId,
+        'product_brand':widget.product['brand'],'product_model':widget.product['model'],
+        'unit_price':price,'recipient_name':name.text.trim(),'recipient_phone':phone.text.trim(),
+        'shipping_street':street.text.trim(),'shipping_rt_rw':rtRw.text.trim(),
+        'shipping_kelurahan':kelurahan.text.trim(),'shipping_kecamatan':kecamatan.text.trim(),
+        'shipping_city':city.text.trim(),'shipping_postal_code':postal.text.trim(),
+        'shipping_method':shipping,'shipping_insurance':insurance,
+      }).select('id').single();
+      if(!mounted)return;Navigator.pop(context,row['id'].toString());
+    }catch(e){if(mounted)setState(()=>error='Pesanan belum berhasil disimpan. Periksa data dan koneksi internet.');}
+    if(mounted)setState(()=>busy=false);
+  }
+  Widget _field(TextEditingController c,String label,{TextInputType type=TextInputType.text})=>Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:c,keyboardType:type,decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
+  @override void dispose(){for(final c in [name,phone,street,rtRw,kelurahan,kecamatan,city,postal]){c.dispose();}super.dispose();}
+  @override Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:const Text('Alamat Pengiriman')),
+    body:ListView(padding:const EdgeInsets.all(16),children:[
+      Card(child:ListTile(leading:const Icon(Icons.phone_android),title:Text('${widget.product['brand']} ${widget.product['model']}'),subtitle:Text(money(widget.product['cash_price'])),)),
+      const SizedBox(height:12),const Text('Data Penerima',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
+      _field(name,'Nama penerima'),_field(phone,'Nomor HP',type:TextInputType.phone),
+      const SizedBox(height:8),const Text('Alamat Lengkap',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
+      _field(street,'Nama jalan / alamat lengkap'),_field(rtRw,'RT/RW'),_field(kelurahan,'Kelurahan'),_field(kecamatan,'Kecamatan'),_field(city,'Kota'),_field(postal,'Kode pos',type:TextInputType.number),
+      const SizedBox(height:8),const Text('Pilihan Pengiriman',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
+      DropdownButtonFormField<String>(value:shipping,decoration:const InputDecoration(border:OutlineInputBorder(),labelText:'Kurir'),items:methods.map((m)=>DropdownMenuItem(value:m,child:Text(m))).toList(),onChanged:(v)=>setState(()=>shipping=v??methods.first)),
+      CheckboxListTile(contentPadding:EdgeInsets.zero,value:insurance,onChanged:(v)=>setState(()=>insurance=v??false),title:const Text('Tambahkan asuransi pengiriman')),
+      if(error!=null)Padding(padding:const EdgeInsets.only(bottom:10),child:Text(error!,style:const TextStyle(color:Colors.red))),
+      FilledButton.icon(onPressed:busy?null:_submit,icon:busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.payment),label:Text(busy?'Menyimpan pesanan...':'Bayar Sekarang')),
+    ]),
+  );
+}
+
+class CashPurchaseOrdersPage extends StatefulWidget {
+  final Future<void> Function(String orderId) onPay;
+  const CashPurchaseOrdersPage({super.key,required this.onPay});
+  @override State<CashPurchaseOrdersPage> createState()=>_CashPurchaseOrdersPageState();
+}
+class _CashPurchaseOrdersPageState extends State<CashPurchaseOrdersPage>{
+  late Future<List<Map<String,dynamic>>> orders;
+  @override void initState(){super.initState();orders=_load();}
+  Future<List<Map<String,dynamic>>> _load()async=>List<Map<String,dynamic>>.from(await supabase.from('cash_purchase_orders').select('*').eq('customer_id',supabase.auth.currentUser!.id).order('created_at',ascending:false));
+  @override Widget build(BuildContext context)=>FutureBuilder<List<Map<String,dynamic>>>(future:orders,builder:(context,snap){
+    if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+    if(snap.hasError)return Center(child:TextButton(onPressed:()=>setState(()=>orders=_load()),child:const Text('Muat ulang pembelian')));
+    final rows=snap.data??[];if(rows.isEmpty)return const Center(child:Text('Belum ada pembelian langsung.'));
+    return RefreshIndicator(onRefresh:()async{setState(()=>orders=_load());await orders;},child:ListView(padding:const EdgeInsets.all(12),children:rows.map((r)=>Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text('${r['product_brand']} ${r['product_model']}',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
+      Text('No. Pesanan: ${r['order_number']}'),Text(money(r['unit_price']),style:const TextStyle(fontWeight:FontWeight.bold)),
+      Text('Pembayaran: ${r['payment_status']=='paid'?'Lunas':r['payment_status']=='pending'?'Menunggu pembayaran':'Belum dibayar'}'),
+      Text('Pengiriman: ${r['shipping_status']} • ${r['shipping_method']}'),
+      if(r['payment_status']!='paid')Align(alignment:Alignment.centerRight,child:FilledButton(onPressed:()=>widget.onPay(r['id'].toString()),child:const Text('Bayar Sekarang'))),
+    ])))).toList()));
+  });
+}
+
+class BelanjakuPage extends StatelessWidget {
+  final Future<void> Function(String orderId) onPay;
+  const BelanjakuPage({super.key,required this.onPay});
+  @override Widget build(BuildContext context)=>DefaultTabController(length:2,child:Column(children:[
+    const Padding(padding:EdgeInsets.fromLTRB(14,12,14,4),child:Align(alignment:Alignment.centerLeft,child:Text('Belanjaku',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)))),
+    const TabBar(tabs:[Tab(icon:Icon(Icons.shopping_bag_outlined),text:'Pembelian Tunai'),Tab(icon:Icon(Icons.credit_score_outlined),text:'Pembelian Kredit')]),
+    Expanded(child:TabBarView(children:[CashPurchaseOrdersPage(onPay:onPay),const CustomerOrdersPage()])),
+  ]));
+}
 
 class CustomerOrdersPage extends StatefulWidget {
   const CustomerOrdersPage({super.key});
@@ -1755,6 +1850,76 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     }catch(e){
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
     }
+  }
+
+  Future<void> _buyCash(Map<String,dynamic> product) async {
+    final orderId=await Navigator.push<String>(context,MaterialPageRoute(builder:(_)=>CashPurchaseAddressPage(product:product)));
+    if(orderId!=null&&mounted) await _showCashPurchasePaymentChooser(orderId);
+  }
+
+  Future<void> _showCashPurchasePaymentChooser(String orderId) async {
+    Map<String,dynamic> status={};
+    try {
+      final response=await supabase.functions.invoke('payment-method-status',body:{});
+      if(response.status>=400||response.data is! Map) throw Exception('Metode pembayaran belum dapat dimuat.');
+      status=Map<String,dynamic>.from(response.data as Map);
+    } catch(e) {
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+      return;
+    }
+    if(!mounted)return;
+    final tipzy=Map<String,dynamic>.from(status['tipzy'] is Map?status['tipzy'] as Map:<String,dynamic>{});
+    final channels=List<Map<String,dynamic>>.from((tipzy['channels'] is List?tipzy['channels'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
+    await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Pembayaran Pembelian Tunai'),
+      content:SizedBox(width:double.maxFinite,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        Text('Pilih metode pembayaran untuk pesanan Freshin Gadget.'),
+        const SizedBox(height:10),
+        if(channels.isEmpty)const Text('Metode pembayaran online belum tersedia. Silakan hubungi Admin.'),
+        ...channels.map((channel){
+          final code=(channel['code']??'').toString();
+          final label=(channel['label']??code).toString();
+          return _paymentChoiceTile(ctx,title:label,subtitle:channel['requires_phone']==true?'Perlu nomor HP':'Tersedia',icon:Icons.payment,enabled:tipzy['available']==true&&code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startTipzyCashPayment(orderId,code,requiresPhone:channel['requires_phone']==true);});
+        }),
+      ]))),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Nanti'))],
+    ));
+  }
+
+  Future<void> _startTipzyCashPayment(String orderId,String channel,{bool requiresPhone=false}) async {
+    try {
+      String? phone;
+      if(requiresPhone){
+        final controller=TextEditingController();
+        phone=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
+          title:const Text('Nomor HP Pembayaran'),
+          content:TextField(controller:controller,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'Nomor HP aktif')),
+          actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,controller.text.trim()),child:const Text('Lanjutkan'))],
+        ));
+        controller.dispose();
+        if(phone==null||phone.isEmpty)return;
+      }
+      final response=await supabase.functions.invoke('tipzy-create-cash-payment',body:{
+        'cash_order_id':orderId,'payment_channel':channel,if(phone!=null)'phone':phone,
+      });
+      final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
+      if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Pembayaran belum dapat dibuat.').toString());
+      final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
+      final instructions=Map<String,dynamic>.from(tx['payment_instructions'] is Map?tx['payment_instructions'] as Map:<String,dynamic>{});
+      final fallback=Uri.tryParse((tx['payment_url']??'').toString());
+      final redirect=Uri.tryParse((tx['payment_checkout_url']??instructions['ewallet_redirect_url']??instructions['qr_url']??'').toString());
+      final amount=money(instructions['payment_total_idr']??tx['amount']??0);
+      await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>TipzyCheckoutPage(
+        channelLabel:(instructions['payment_channel_label']??channel).toString(),
+        amountLabel:amount,qrString:tx['qr_string']?.toString(),
+        virtualAccountNumber:tx['virtual_account_number']?.toString(),
+        paymentCode:tx['payment_code']?.toString(),
+        redirectUrl:redirect!=null&&redirect.scheme=='https'&&redirect.host.isNotEmpty?redirect.toString():null,
+        fallbackCheckoutUrl:fallback!=null&&fallback.scheme=='https'&&fallback.host.isNotEmpty?fallback.toString():null,
+        instrumentType:(instructions['instrument_type']??'').toString(),expiresAt:tx['expires_at']?.toString(),
+      )));
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui setelah konfirmasi Tipzy diterima.')));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
   }
 
   Future<void> _showPaymentMethodChooser({required String transactionType,String? applicationId,String? installmentId}) async {
@@ -3209,11 +3374,11 @@ class _PromoBannerState extends State<PromoBanner> {
   @override void dispose(){timer?.cancel();controller.dispose();super.dispose();}
   @override Widget build(BuildContext context)=>Column(children:[
     SizedBox(height:238,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
-      const _KreditKuAdSlide(eyebrow:'Kredit HP online',title:'Wujudkan HP impianmu!',detail:'Pilih smartphone favorit dan ajukan cicilan dengan langkah yang mudah.',imageIndex:0,accent:Color(0xFF06AFCB),marks:['Pilihan smartphone','Cicilan fleksibel']),
-      const _KreditKuAdSlide(eyebrow:'Mudah dan aman',title:'Belanja lebih nyaman',detail:'Pantau pengajuan dan pembayaran melalui aplikasi KreditKu.',imageIndex:1,accent:Color(0xFF087E9B),marks:['Proses jelas','Informasi transparan']),
-      const _KreditKuAdSlide(eyebrow:'Toko terpercaya',title:'Produk pilihan untukmu',detail:'Lihat katalog HP dan informasi produk sebelum mengajukan pembelian.',imageIndex:2,accent:Color(0xFF1765A8),marks:['Katalog produk','Layanan KreditKu']),
-      const _KreditKuAdSlide(eyebrow:'Pembayaran praktis',title:'Pilih cara pembayaran',detail:'Ikuti instruksi pembayaran yang tersedia dari Admin KreditKu.',imageIndex:3,accent:Color(0xFF087E9B),marks:['Transfer bank','QRIS dan lainnya']),
-      const _KreditKuAdSlide(eyebrow:'Pengiriman pesanan',title:'HP sampai ke tujuan',detail:'Pantau status pesanan dan informasi pengiriman melalui aplikasi.',imageIndex:4,accent:Color(0xFF145DA0),marks:['Status pengiriman','Info pesanan']),
+      const _KreditKuAdSlide(eyebrow:'Belanja tunai',title:'HP baru, mood baru!',detail:'Saatnya miliki HP impianmu. Beli sekarang di Freshin Gadget dengan proses praktis.',imageIndex:0,accent:Color(0xFFFF8A00),marks:['Beli sekarang','Checkout praktis']),
+      const _KreditKuAdSlide(eyebrow:'Promo gadget',title:'Upgrade gadget favoritmu!',detail:'Temukan smartphone pilihan dan lakukan pembelian langsung di Freshin Gadget.',imageIndex:1,accent:Color(0xFFFFA000),marks:['Pilihan produk','Belanja praktis']),
+      const _KreditKuAdSlide(eyebrow:'Belanja gampang',title:'Pilih. Checkout. Beres!',detail:'Isi alamat pengiriman, pilih kurir, lalu lanjutkan pembayaran pesanan tunai.',imageIndex:2,accent:Color(0xFFFF7A00),marks:['Alamat pengiriman','Pembayaran mudah']),
+      const _KreditKuAdSlide(eyebrow:'Cicilan gadget',title:'Ajukan HP impianmu!',detail:'Ajukan cicilan HP di Freshin Gadget. Lengkapi data dan pantau proses persetujuan.',imageIndex:3,accent:Color(0xFF087E9B),marks:['Ajukan cicilan','Pantau status']),
+      const _KreditKuAdSlide(eyebrow:'Pilihan cicilan',title:'Mulai ajukan sekarang',detail:'Pilih produk dan ajukan cicilan sesuai syarat dan ketentuan Freshin Gadget.',imageIndex:4,accent:Color(0xFF145DA0),marks:['Pilih HP','Ajukan sekarang']),
     ])),
     const SizedBox(height:7),
     Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(5,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8))))),
@@ -3229,9 +3394,9 @@ class _ApplicationPromoBannerState extends State<ApplicationPromoBanner> {
   @override void dispose(){timer?.cancel();controller.dispose();super.dispose();}
   @override Widget build(BuildContext context)=>Column(children:[
     SizedBox(height:188,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
-      const _KreditKuAdSlide(eyebrow:'Langkah pertama',title:'Pengajuan mudah',detail:'Cukup isi data diri dengan lengkap, lalu tunggu proses verifikasi dari Admin.',imageIndex:5,accent:Color(0xFF06AFCB),marks:['Isi data','Tunggu verifikasi']),
-      const _KreditKuAdSlide(eyebrow:'Pantau pengajuan',title:'Cek status berkala',detail:'Buka menu status pengajuan untuk melihat perkembangan pemeriksaan data Anda.',imageIndex:6,accent:Color(0xFF087E9B),marks:['Status terkini','Informasi jelas']),
-      const _KreditKuAdSlide(eyebrow:'Siap berbelanja',title:'Checkout gadget impian',detail:'Setelah pengajuan disetujui, lanjutkan checkout gadget pilihan Anda.',imageIndex:7,accent:Color(0xFF1765A8),marks:['Pilih gadget','Lanjut checkout']),
+      const _KreditKuAdSlide(eyebrow:'Ajukan cicilan',title:'HP impianmu makin dekat',detail:'Ajukan HP impianmu sekarang di Freshin Gadget. Proses mengikuti hasil verifikasi.',imageIndex:5,accent:Color(0xFF06AFCB),marks:['Isi data','Tunggu verifikasi']),
+      const _KreditKuAdSlide(eyebrow:'Pengajuan transparan',title:'Pantau prosesnya',detail:'Lihat perkembangan pengajuan dan informasi persetujuan langsung dari aplikasi.',imageIndex:6,accent:Color(0xFF087E9B),marks:['Status terkini','Info jelas']),
+      const _KreditKuAdSlide(eyebrow:'Saatnya punya HP baru',title:'Ajukan cicilan di Freshin Gadget',detail:'Pilih HP favoritmu dan ajukan cicilan sesuai ketentuan yang berlaku.',imageIndex:7,accent:Color(0xFF1765A8),marks:['Pilih produk','Ajukan cicilan']),
     ])),
     const SizedBox(height:7),
     Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(3,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8))))),
