@@ -1,4 +1,4 @@
-name: Deploy KreditKu Website
+name: Deploy Freshin Gadget Website
 on:
   push:
     branches: [main]
