@@ -1736,7 +1736,7 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
       const SizedBox(height:12),const Text('Data Penerima',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
       _field(name,'Nama penerima'),_field(phone,'Nomor HP',type:TextInputType.phone),
       const SizedBox(height:8),const Text('Alamat Lengkap',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
-      _field(street,'Nama jalan / alamat lengkap'),_field(rtRw,'RT/RW'),_field(kelurahan,'Kelurahan'),_field(kecamatan,'Kecamatan'),_field(city,'Kota'),_field(postal,'Kode pos',type:TextInputType.number),
+      _field(street,'Nama jalan / alamat lengkap'),const Padding(padding:EdgeInsets.only(top:0,bottom:9),child:Text('Alamat lengkap akan menjadi refrensi Toko terdekat Di sistem, Pastikan isi alamat dengan benar.',style:TextStyle(fontSize:12,color:Colors.black54))),_field(rtRw,'RT/RW'),_field(kelurahan,'Kelurahan'),_field(kecamatan,'Kecamatan'),_field(city,'Kota'),_field(postal,'Kode pos',type:TextInputType.number),
       const SizedBox(height:8),const Text('Pilihan Pengiriman',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
       DropdownButtonFormField<String>(value:shipping,decoration:const InputDecoration(border:OutlineInputBorder(),labelText:'Kurir'),items:methods.map((m)=>DropdownMenuItem(value:m,child:Text(m))).toList(),onChanged:(v)=>setState(() { shipping=v??methods.first; if(shipping=='Ambil Di Toko')insurance=false; })),
       if(shipping=='Ambil Di Toko')const Padding(padding:EdgeInsets.only(top:8),child:Text('silahkan kunjungi Alamat dan nama toko yang tertera pada invoice setelah pembayaran, Tunjukan invoice saat berada di Toko.',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
@@ -2326,7 +2326,7 @@ class _ApplyPageState extends State<ApplyPage>{
   final shipStreet=TextEditingController(),shipHouse=TextEditingController(),shipRtRw=TextEditingController(),shipKelurahan=TextEditingController(),shipKecamatan=TextEditingController(),shipCity=TextEditingController(),shipPostal=TextEditingController();
   int tenor=12;String? shippingMethod,selectedPaymentMethod;bool loadingPaymentMethods=true;bool busy=false,agreedTerms=false,shippingInsurance=false;String? error;
   static const shippingMethods=['JNE (Reguler)','JNT (Reguler)','Lion parcel','Ambil Di Toko'];
-  List<int> get tenors=>List<int>.from(widget.product['available_tenors']??[3,6,9,12,18,24]);
+  List<int> get tenors=>const [3,6,9,12,18,24];
   double get cash=>(widget.product['cash_price'] as num).toDouble();
   double get dpPercent=>double.tryParse(dp.text)??20;
   double get down=>cash*dpPercent/100;
@@ -2367,7 +2367,7 @@ class _ApplyPageState extends State<ApplyPage>{
     TextField(controller:dp,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Uang muka (%)',helperText:'Masukkan persentase uang muka dari harga HP',border:OutlineInputBorder())),
     const SizedBox(height:8),Text('Nominal uang muka: '+money(down)),Text('Sisa pokok: '+money(principal)),
     const SizedBox(height:16),const Text('Alamat lengkap pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    _field(shipStreet,'Nama jalan'),_field(shipHouse,'Nomor rumah'),_field(shipRtRw,'RT/RW'),_field(shipKelurahan,'Kelurahan'),_field(shipKecamatan,'Kecamatan'),_field(shipCity,'Kota/Kabupaten'),_field(shipPostal,'Kode Pos',type:TextInputType.number),
+    _field(shipStreet,'Nama jalan'),const Padding(padding:EdgeInsets.only(top:0,bottom:9),child:Text('Alamat lengkap akan menjadi refrensi Toko terdekat Di sistem, Pastikan isi alamat dengan benar.',style:TextStyle(fontSize:12,color:Colors.black54))),_field(shipHouse,'Nomor rumah'),_field(shipRtRw,'RT/RW'),_field(shipKelurahan,'Kelurahan'),_field(shipKecamatan,'Kecamatan'),_field(shipCity,'Kota/Kabupaten'),_field(shipPostal,'Kode Pos',type:TextInputType.number),
     DropdownButtonFormField<String>(value:shippingMethod,decoration:const InputDecoration(labelText:'Metode pengiriman',border:OutlineInputBorder()),items:shippingMethods.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:busy?null:(v)=>setState(() { shippingMethod=v; if(v=='Ambil Di Toko')shippingInsurance=false; })),
     if(shippingMethod!=null&&shippingMethod!='Ambil Di Toko')const Padding(padding:EdgeInsets.only(top:6),child:Text('Pengiriman ini Gratis Ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
     if(shippingMethod=='Ambil Di Toko')const Padding(padding:EdgeInsets.only(top:8),child:Text('silahkan kunjungi Alamat dan nama toko yang tertera pada invoice setelah pembayaran, Tunjukan invoice saat berada di Toko.',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
@@ -3053,7 +3053,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     final rate=TextEditingController(text:(existing?['monthly_flat_interest']??0).toString());
     final stock=TextEditingController(text:(existing?['stock']??0).toString());
     final description=TextEditingController(text:(existing?['description']??'').toString());
-    final tenors=TextEditingController(text:((existing?['available_tenors'] as List?)??[3,6,9,12,18,24]).join(','));
+    final tenors=TextEditingController(text:'3,6,9,12,18,24');
     bool active = existing == null ? true : existing['is_active'] != false;
     XFile? photo;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialogState)=>AlertDialog(
@@ -3066,7 +3066,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         field(model,'Model'),field(price,'Harga tunai'),field(dp,'Uang muka standar'),field(rate,'Bunga flat per bulan (%)'),field(stock,'Stok'),
         TextField(controller:description,maxLines:3,decoration:const InputDecoration(labelText:'Deskripsi produk',border:OutlineInputBorder())),
         const SizedBox(height:8),
-        TextField(controller:tenors,decoration:const InputDecoration(labelText:'Pilihan tenor (bulan), pisahkan koma',hintText:'3,6,9,12,18,24',border:OutlineInputBorder())),
+        TextField(controller:tenors,readOnly:true,decoration:const InputDecoration(labelText:'Pilihan tenor standar seluruh produk (bulan)',border:OutlineInputBorder(),helperText:'Seragam: 3, 6, 9, 12, 18, 24 bulan')),
         if(existing!=null) StatefulBuilder(builder:(ctx,setActive)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Produk aktif / tampil di Customer'),value:active,onChanged:(v)=>setActive(()=>active=v))),
       ])),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(existing==null?'Simpan produk':'Simpan perubahan'))],
@@ -3079,8 +3079,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           imagePath='${supabase.auth.currentUser!.id}/${DateTime.now().millisecondsSinceEpoch}.$ext';
           await supabase.storage.from('product-images').upload(imagePath,File(photo!.path),fileOptions:FileOptions(contentType:ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg'));
         }
-        final parsedTenors=tenors.text.split(',').map((v)=>int.parse(v.trim())).where((v)=>v>0).toList();
-        if(parsedTenors.isEmpty)throw Exception('Pilihan tenor belum valid');
+        const parsedTenors=[3,6,9,12,18,24];
         final data={'brand':brand.text.trim(),'model':model.text.trim(),'description':description.text.trim(),'cash_price':double.parse(price.text),'down_payment':double.parse(dp.text),'monthly_flat_interest':double.parse(rate.text),'available_tenors':parsedTenors,'stock':int.parse(stock.text),'image_path':imagePath,'is_active':active};
         if(brand.text.trim().isEmpty||model.text.trim().isEmpty||price.text.trim().isEmpty) throw Exception('Lengkapi data produk');
         if(existing==null) {await supabase.from('products').insert(data);}
