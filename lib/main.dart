@@ -21,7 +21,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 const supabaseUrl = 'https://ghrutmazeuygkfmzjwtf.supabase.co';
 const supabaseAnonKey = 'sb_publishable_UDVIAsB2DsrYDwWuyvXXwg_W7pnm_sb';
-const passwordRecoveryRedirect = 'Freshin Gadget://auth-callback';
+const passwordRecoveryRedirect = 'kreditku://auth-callback';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -506,7 +506,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (mounted) await Freshin GadgetUpdateService.checkAndPrompt(context);
+      if (mounted) await KreditKuUpdateService.checkAndPrompt(context);
       if (mounted) await _requestFirstInstallPermissions();
     });
     _authSubscription = supabase.auth.onAuthStateChange.listen((state) async {
@@ -526,7 +526,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
-      Freshin GadgetUpdateService.checkAndPrompt(context);
+      KreditKuUpdateService.checkAndPrompt(context);
     }
   }
 
@@ -745,7 +745,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final children = <Widget>[
-      const Freshin GadgetLogo(size: 76),
+      const KreditKuLogo(size: 76),
       const SizedBox(height: 8),
       const Text(
         'Beli HP baru impianmu sekarang di Freshin Gadget.',
@@ -1463,7 +1463,7 @@ class _CustomerContractApprovalPageState extends State<CustomerContractApprovalP
     return Scaffold(appBar:AppBar(title:const Text('Kontrak Cicilan Digital')),
       body:loading?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.all(16),children:[
         Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Center(child:Freshin GadgetLogo(size:70)),const SizedBox(height:12),
+          const Center(child:KreditKuLogo(size:70)),const SizedBox(height:12),
           const Center(child:Text('KONTRAK PEMBIAYAAN CICILAN',style:TextStyle(fontWeight:FontWeight.w900,fontSize:17),textAlign:TextAlign.center)),
           const Divider(height:24),
           _line('Nomor pengajuan',(snapshot['order_number']??c['application_id']??'-').toString()),
@@ -1684,7 +1684,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
       title:const Row(children:[Icon(Icons.receipt_long,color:Color(0xFF145DA0)),SizedBox(width:8),Text('Kuitansi Digital')]),
       content:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
-        const Center(child:Freshin GadgetLogo(size:54)),const SizedBox(height:12),
+        const Center(child:KreditKuLogo(size:54)),const SizedBox(height:12),
         Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),const Divider(),
         _receiptLine('No. kuitansi',receiptNo),_receiptLine('Nominal',amount),
         _receiptLine('Metode',method),_receiptLine('Tanggal',date),_receiptLine('Status',status),
@@ -2955,7 +2955,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   Widget field(TextEditingController c,String label)=>Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:c,keyboardType: (label=='Merek' || label=='Model') ? TextInputType.text : const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
   Widget _adminDashboard()=>ListView(padding:const EdgeInsets.all(16),children:[
     Card(clipBehavior:Clip.antiAlias,child:Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:16,vertical:14),decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF8FF),Color(0xFFFFFFFF)],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Row(children:[
-      const Freshin GadgetLogo(size:66),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const KreditKuLogo(size:66),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text('Kreditku Indo Digital',maxLines:2,overflow:TextOverflow.visible,style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,color:Color(0xFF073D79),height:1.15)),
         SizedBox(height:5),Text('Dashboard Admin',style:TextStyle(fontSize:13,fontWeight:FontWeight.w700,color:Color(0xFF1685B9))),
         Text('Ringkasan pembayaran dan pengelolaan',style:TextStyle(fontSize:11,color:Colors.black54)),
@@ -3223,7 +3223,7 @@ class CompanyProfilePage extends StatelessWidget {
           colors: [Color(0xFF073D79), Color(0xFF1679C8), Color(0xFF52A9E8)])),
         child: Column(children: [
           const SizedBox(height: 22),
-          const Freshin GadgetLogo(size: 70),
+          const KreditKuLogo(size: 70),
           const SizedBox(height: 12),
           const Text('PT KREDITKU INDO DIGITAL', textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: .5)),
@@ -3269,22 +3269,22 @@ class CompanyProfilePage extends StatelessWidget {
   );
 }
 
-class Freshin GadgetLogo extends StatelessWidget {
+class KreditKuLogo extends StatelessWidget {
   final double size;
   final bool showText;
-  const Freshin GadgetLogo({super.key,this.size=64,this.showText=true});
+  const KreditKuLogo({super.key,this.size=64,this.showText=true});
   @override
   Widget build(BuildContext context)=>Column(mainAxisSize:MainAxisSize.min,children:[
     Container(width:size,height:size,decoration:BoxDecoration(
       gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF0876D1),Color(0xFF073D79)]),
       borderRadius:BorderRadius.circular(size*0.25),
       boxShadow:[BoxShadow(color:const Color(0xFF145DA0).withOpacity(0.18),blurRadius:size*0.16,offset:Offset(0,size*0.05))]
-    ),padding:EdgeInsets.all(size*0.12),child:CustomPaint(painter:Freshin GadgetMarkPainter())),
+    ),padding:EdgeInsets.all(size*0.12),child:CustomPaint(painter:KreditKuMarkPainter())),
     if(showText) Padding(padding:const EdgeInsets.only(top:6),child:Text('Freshin Gadget',style:TextStyle(fontSize:size*0.22,fontWeight:FontWeight.w900,color:const Color(0xFF073D79),letterSpacing:-0.3))),
   ]);
 }
 
-class Freshin GadgetMarkPainter extends CustomPainter {
+class KreditKuMarkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas,Size size) {
     final sx=size.width/100, sy=size.height/100;
@@ -3307,12 +3307,12 @@ class Freshin GadgetMarkPainter extends CustomPainter {
     canvas.drawPath(leaf,green);
     canvas.restore();
   }
-  @override bool shouldRepaint(covariant Freshin GadgetMarkPainter oldDelegate)=>false;
+  @override bool shouldRepaint(covariant KreditKuMarkPainter oldDelegate)=>false;
 }
 
-class _Freshin GadgetAdPhoto extends StatelessWidget {
+class _KreditKuAdPhoto extends StatelessWidget {
   final int index;
-  const _Freshin GadgetAdPhoto({required this.index});
+  const _KreditKuAdPhoto({required this.index});
   static final Future<ui.Image> _image=() async {
     final data=await rootBundle.load('assets/kreditku_ads.webp');
     final codec=await ui.instantiateImageCodec(data.buffer.asUint8List());
@@ -3325,25 +3325,25 @@ class _Freshin GadgetAdPhoto extends StatelessWidget {
       future:_image,
       builder:(context,snapshot){
         if(!snapshot.hasData)return Container(color:Colors.white.withOpacity(.12),child:const Center(child:Icon(Icons.phone_android,color:Colors.white,size:42)));
-        return CustomPaint(painter:_Freshin GadgetAdPhotoPainter(snapshot.data!,index),size:Size.infinite);
+        return CustomPaint(painter:_KreditKuAdPhotoPainter(snapshot.data!,index),size:Size.infinite);
       },
     ),
   );
 }
-class _Freshin GadgetAdPhotoPainter extends CustomPainter {
+class _KreditKuAdPhotoPainter extends CustomPainter {
   final ui.Image image; final int index;
-  _Freshin GadgetAdPhotoPainter(this.image,this.index);
+  _KreditKuAdPhotoPainter(this.image,this.index);
   @override void paint(Canvas canvas,Size size){
     final col=index%4,row=index~/4;
     final cellW=image.width/4,cellH=image.height/2;
     final src=Rect.fromLTWH(col*cellW+cellW*.13,row*cellH,cellW*.74,cellH);
     canvas.drawImageRect(image,src,Offset.zero&size,Paint()..filterQuality=FilterQuality.high);
   }
-  @override bool shouldRepaint(covariant _Freshin GadgetAdPhotoPainter old)=>old.image!=image||old.index!=index;
+  @override bool shouldRepaint(covariant _KreditKuAdPhotoPainter old)=>old.image!=image||old.index!=index;
 }
-class _Freshin GadgetAdSlide extends StatelessWidget {
+class _KreditKuAdSlide extends StatelessWidget {
   final String eyebrow,title,detail; final int imageIndex; final Color accent; final List<String> marks;
-  const _Freshin GadgetAdSlide({required this.eyebrow,required this.title,required this.detail,required this.imageIndex,required this.accent,required this.marks});
+  const _KreditKuAdSlide({required this.eyebrow,required this.title,required this.detail,required this.imageIndex,required this.accent,required this.marks});
   Widget _pill(String label)=>Container(
     padding:const EdgeInsets.symmetric(horizontal:9,vertical:6),
     decoration:BoxDecoration(color:Colors.white.withOpacity(.96),borderRadius:BorderRadius.circular(9)),
@@ -3369,7 +3369,7 @@ class _Freshin GadgetAdSlide extends StatelessWidget {
           Wrap(spacing:5,runSpacing:5,children:marks.map(_pill).toList()),
         ])),
         const SizedBox(width:9),
-        Expanded(flex:4,child:SizedBox(height:190,child:_Freshin GadgetAdPhoto(index:imageIndex))),
+        Expanded(flex:4,child:SizedBox(height:190,child:_KreditKuAdPhoto(index:imageIndex))),
       ])),
     ])),
   );
@@ -3384,11 +3384,11 @@ class _PromoBannerState extends State<PromoBanner> {
   @override void dispose(){timer?.cancel();controller.dispose();super.dispose();}
   @override Widget build(BuildContext context)=>Column(children:[
     SizedBox(height:238,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
-      const _Freshin GadgetAdSlide(eyebrow:'Belanja tunai',title:'HP baru, mood baru!',detail:'Saatnya miliki HP impianmu. Beli sekarang di Freshin Gadget dengan proses praktis.',imageIndex:0,accent:Color(0xFFFF8A00),marks:['Beli sekarang','Checkout praktis']),
-      const _Freshin GadgetAdSlide(eyebrow:'Promo gadget',title:'Upgrade gadget favoritmu!',detail:'Temukan smartphone pilihan dan lakukan pembelian langsung di Freshin Gadget.',imageIndex:1,accent:Color(0xFFFFA000),marks:['Pilihan produk','Belanja praktis']),
-      const _Freshin GadgetAdSlide(eyebrow:'Belanja gampang',title:'Pilih. Checkout. Beres!',detail:'Isi alamat pengiriman, pilih kurir, lalu lanjutkan pembayaran pesanan tunai.',imageIndex:2,accent:Color(0xFFFF7A00),marks:['Alamat pengiriman','Pembayaran mudah']),
-      const _Freshin GadgetAdSlide(eyebrow:'Cicilan gadget',title:'Ajukan HP impianmu!',detail:'Ajukan cicilan HP di Freshin Gadget. Lengkapi data dan pantau proses persetujuan.',imageIndex:3,accent:Color(0xFF087E9B),marks:['Ajukan cicilan','Pantau status']),
-      const _Freshin GadgetAdSlide(eyebrow:'Pilihan cicilan',title:'Mulai ajukan sekarang',detail:'Pilih produk dan ajukan cicilan sesuai syarat dan ketentuan Freshin Gadget.',imageIndex:4,accent:Color(0xFF145DA0),marks:['Pilih HP','Ajukan sekarang']),
+      const _KreditKuAdSlide(eyebrow:'Belanja tunai',title:'HP baru, mood baru!',detail:'Saatnya miliki HP impianmu. Beli sekarang di Freshin Gadget dengan proses praktis.',imageIndex:0,accent:Color(0xFFFF8A00),marks:['Beli sekarang','Checkout praktis']),
+      const _KreditKuAdSlide(eyebrow:'Promo gadget',title:'Upgrade gadget favoritmu!',detail:'Temukan smartphone pilihan dan lakukan pembelian langsung di Freshin Gadget.',imageIndex:1,accent:Color(0xFFFFA000),marks:['Pilihan produk','Belanja praktis']),
+      const _KreditKuAdSlide(eyebrow:'Belanja gampang',title:'Pilih. Checkout. Beres!',detail:'Isi alamat pengiriman, pilih kurir, lalu lanjutkan pembayaran pesanan tunai.',imageIndex:2,accent:Color(0xFFFF7A00),marks:['Alamat pengiriman','Pembayaran mudah']),
+      const _KreditKuAdSlide(eyebrow:'Cicilan gadget',title:'Ajukan HP impianmu!',detail:'Ajukan cicilan HP di Freshin Gadget. Lengkapi data dan pantau proses persetujuan.',imageIndex:3,accent:Color(0xFF087E9B),marks:['Ajukan cicilan','Pantau status']),
+      const _KreditKuAdSlide(eyebrow:'Pilihan cicilan',title:'Mulai ajukan sekarang',detail:'Pilih produk dan ajukan cicilan sesuai syarat dan ketentuan Freshin Gadget.',imageIndex:4,accent:Color(0xFF145DA0),marks:['Pilih HP','Ajukan sekarang']),
     ])),
     const SizedBox(height:7),
     Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(5,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8))))),
@@ -3404,9 +3404,9 @@ class _ApplicationPromoBannerState extends State<ApplicationPromoBanner> {
   @override void dispose(){timer?.cancel();controller.dispose();super.dispose();}
   @override Widget build(BuildContext context)=>Column(children:[
     SizedBox(height:188,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
-      const _Freshin GadgetAdSlide(eyebrow:'Ajukan cicilan',title:'HP impianmu makin dekat',detail:'Ajukan HP impianmu sekarang di Freshin Gadget. Proses mengikuti hasil verifikasi.',imageIndex:5,accent:Color(0xFF06AFCB),marks:['Isi data','Tunggu verifikasi']),
-      const _Freshin GadgetAdSlide(eyebrow:'Pengajuan transparan',title:'Pantau prosesnya',detail:'Lihat perkembangan pengajuan dan informasi persetujuan langsung dari aplikasi.',imageIndex:6,accent:Color(0xFF087E9B),marks:['Status terkini','Info jelas']),
-      const _Freshin GadgetAdSlide(eyebrow:'Saatnya punya HP baru',title:'Ajukan cicilan di Freshin Gadget',detail:'Pilih HP favoritmu dan ajukan cicilan sesuai ketentuan yang berlaku.',imageIndex:7,accent:Color(0xFF1765A8),marks:['Pilih produk','Ajukan cicilan']),
+      const _KreditKuAdSlide(eyebrow:'Ajukan cicilan',title:'HP impianmu makin dekat',detail:'Ajukan HP impianmu sekarang di Freshin Gadget. Proses mengikuti hasil verifikasi.',imageIndex:5,accent:Color(0xFF06AFCB),marks:['Isi data','Tunggu verifikasi']),
+      const _KreditKuAdSlide(eyebrow:'Pengajuan transparan',title:'Pantau prosesnya',detail:'Lihat perkembangan pengajuan dan informasi persetujuan langsung dari aplikasi.',imageIndex:6,accent:Color(0xFF087E9B),marks:['Status terkini','Info jelas']),
+      const _KreditKuAdSlide(eyebrow:'Saatnya punya HP baru',title:'Ajukan cicilan di Freshin Gadget',detail:'Pilih HP favoritmu dan ajukan cicilan sesuai ketentuan yang berlaku.',imageIndex:7,accent:Color(0xFF1765A8),marks:['Pilih produk','Ajukan cicilan']),
     ])),
     const SizedBox(height:7),
     Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(3,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8))))),
@@ -3414,7 +3414,7 @@ class _ApplicationPromoBannerState extends State<ApplicationPromoBanner> {
 }
 
 Widget brandedBackground(Widget child)=>Stack(children:[
-  Positioned.fill(child:Center(child:IgnorePointer(child:Opacity(opacity:0.07,child:const Freshin GadgetLogo(size:205))))),
+  Positioned.fill(child:Center(child:IgnorePointer(child:Opacity(opacity:0.07,child:const KreditKuLogo(size:205))))),
   Positioned.fill(child:child),
 ]);
 
