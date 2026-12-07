@@ -536,7 +536,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool('first_install_permissions_asked') == true || !mounted) return;
     await showDialog<void>(context: context, barrierDismissible: false, builder: (ctx) => AlertDialog(
-      title: const Text('Izin untuk menggunakan KreditKu'),
+      title: const Text('Izin untuk menggunakan Freshin Gadget'),
       content: const Text('Lokasi membantu alamat/pengiriman, foto digunakan untuk dokumen pengajuan, dan kontak membantu memilih kontak darurat. Anda dapat menyetujui atau menolak setiap izin.'),
       actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Lanjutkan'))],
     ));
@@ -607,7 +607,7 @@ Future<void> showPaymentImageDialog(BuildContext context, String path, String ti
       FilledButton.icon(onPressed: () async {
         try {
           final bytes = await supabase.storage.from('product-images').download(path);
-          await Gal.putImageBytes(bytes, name: 'KreditKu_image');
+          await Gal.putImageBytes(bytes, name: 'FreshinGadget_image');
           if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gambar berhasil disimpan ke galeri.')));
         } catch (_) {
           if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gambar belum dapat diunduh. Periksa koneksi dan izin galeri.')));
@@ -696,7 +696,7 @@ class _LoginPageState extends State<LoginPage> {
           : e.message);
       }
     } on SocketException {
-      if (mounted) setState(() => error = 'HP tidak dapat menemukan server KreditKu. Periksa jaringan internet, coba ganti Wi-Fi/data seluler, lalu coba lagi. Jika masih gagal, periksa pengaturan DNS Pribadi atau VPN.');
+      if (mounted) setState(() => error = 'HP tidak dapat menemukan server Freshin Gadget. Periksa jaringan internet, coba ganti Wi-Fi/data seluler, lalu coba lagi. Jika masih gagal, periksa pengaturan DNS Pribadi atau VPN.');
     } catch (e) {
       if (mounted) setState(() => error = 'Pendaftaran belum berhasil. Periksa koneksi internet lalu coba lagi. Detail: ${e.runtimeType}');
     }
@@ -969,7 +969,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     if(mounted)setState(()=>busy=false);
   }
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Buat kata sandi baru')),body:ListView(padding:const EdgeInsets.all(24),children:[
-    const Text('Masukkan kata sandi baru untuk akun KreditKu.'),const SizedBox(height:14),
+    const Text('Masukkan kata sandi baru untuk akun Freshin Gadget.'),const SizedBox(height:14),
     TextField(controller:password,obscureText:true,decoration:const InputDecoration(labelText:'Kata sandi baru',border:OutlineInputBorder())),const SizedBox(height:12),
     TextField(controller:confirm,obscureText:true,decoration:const InputDecoration(labelText:'Ulangi kata sandi baru',border:OutlineInputBorder())),const SizedBox(height:14),
     if(message!=null)Text(message!,style:TextStyle(color:success?Colors.green:Colors.red)),
@@ -1003,7 +1003,7 @@ class _HomeRouterState extends State<HomeRouter> {
   @override
   Widget build(BuildContext context) {
     if (role == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    if(role=='suspended') return Scaffold(body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.lock_outline,size:54,color:Colors.red),const SizedBox(height:12),const Text('Akun dinonaktifkan oleh Admin KreditKu.',textAlign:TextAlign.center,style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),const SizedBox(height:8),const Text('Silakan hubungi Admin melalui layanan resmi KreditKu jika Anda merasa ini adalah kekeliruan.'),const SizedBox(height:16),FilledButton(onPressed:()=>supabase.auth.signOut(),child:const Text('Keluar'))]))));
+    if(role=='suspended') return Scaffold(body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.lock_outline,size:54,color:Colors.red),const SizedBox(height:12),const Text('Akun dinonaktifkan oleh Admin Freshin Gadget.',textAlign:TextAlign.center,style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),const SizedBox(height:8),const Text('Silakan hubungi Admin melalui layanan resmi Freshin Gadget jika Anda merasa ini adalah kekeliruan.'),const SizedBox(height:16),FilledButton(onPressed:()=>supabase.auth.signOut(),child:const Text('Keluar'))]))));
     return role == 'admin' ? AdminPage(warning: failure) : CustomerPage(warning: failure);
   }
 }
@@ -1063,7 +1063,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     notificationChannel=supabase.channel('customer-floating-notifications-$uid')
       .onPostgresChanges(event:PostgresChangeEvent.insert,schema:'public',table:'customer_notifications',
         filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'customer_id',value:uid),
-        callback:(payload){if(!mounted)return;final row=payload.newRecord;ScaffoldMessenger.of(context).showSnackBar(SnackBar(behavior:SnackBarBehavior.floating,duration:const Duration(seconds:5),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text((row['title']??'Notifikasi KreditKu').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),Text((row['message']??'Ada pembaruan untuk akun Anda.').toString())]),action:SnackBarAction(label:'Buka',onPressed:()=>_goTab(8))));}).subscribe();
+        callback:(payload){if(!mounted)return;final row=payload.newRecord;ScaffoldMessenger.of(context).showSnackBar(SnackBar(behavior:SnackBarBehavior.floating,duration:const Duration(seconds:5),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text((row['title']??'Notifikasi Freshin Gadget').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),Text((row['message']??'Ada pembaruan untuk akun Anda.').toString())]),action:SnackBarAction(label:'Buka',onPressed:()=>_goTab(8))));}).subscribe();
   }
   @override void didChangeAppLifecycleState(AppLifecycleState state){
     if(state==AppLifecycleState.resumed&&mounted){setState(()=>products=loadProducts());}
@@ -2774,7 +2774,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   Future<void> cancelApplicationBySystem(Map<String,dynamic> row) async {
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Batalkan pesanan pelanggan?'),content:Text('Pesanan ${row['order_number']??'-'} akan ditandai “Dibatalkan oleh system”. Pelanggan dapat mengajukan kembali. Pembatalan tidak dapat dilakukan jika uang muka sudah diverifikasi.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Kembali')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Batalkan pesanan'))]));
     if(yes!=true)return;
-    try{final sub=await supabase.from('down_payment_submissions').select('id,status').eq('application_id',row['id']).maybeSingle();if(sub?['status']=='verified'){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan tidak dapat dibatalkan karena uang muka sudah diverifikasi.')));return;}await supabase.from('credit_applications').update({'status':'cancelled','cancellation_source':'system','reviewed_by':supabase.auth.currentUser!.id,'reviewed_at':DateTime.now().toIso8601String()}).eq('id',row['id']).eq('status','approved');if(sub!=null)await supabase.from('down_payment_submissions').delete().eq('id',sub['id']);await supabase.from('customer_notifications').insert({'customer_id':row['customer_id'],'application_id':row['id'],'title':'Pesanan dibatalkan oleh Admin','message':'Pesanan Anda dibatalkan oleh Admin KreditKu. Anda dapat mengajukan kembali melalui aplikasi Freshin Gadget.','notification_type':'warning'});if(mounted){refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan dibatalkan oleh system. Pelanggan dapat mengajukan kembali.')));}}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan gagal dibatalkan. Periksa koneksi dan izin database.')));}
+    try{final sub=await supabase.from('down_payment_submissions').select('id,status').eq('application_id',row['id']).maybeSingle();if(sub?['status']=='verified'){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan tidak dapat dibatalkan karena uang muka sudah diverifikasi.')));return;}await supabase.from('credit_applications').update({'status':'cancelled','cancellation_source':'system','reviewed_by':supabase.auth.currentUser!.id,'reviewed_at':DateTime.now().toIso8601String()}).eq('id',row['id']).eq('status','approved');if(sub!=null)await supabase.from('down_payment_submissions').delete().eq('id',sub['id']);await supabase.from('customer_notifications').insert({'customer_id':row['customer_id'],'application_id':row['id'],'title':'Pesanan dibatalkan oleh Admin','message':'Pesanan Anda dibatalkan oleh Admin Freshin Gadget. Anda dapat mengajukan kembali melalui aplikasi Freshin Gadget.','notification_type':'warning'});if(mounted){refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan dibatalkan oleh system. Pelanggan dapat mengajukan kembali.')));}}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan gagal dibatalkan. Periksa koneksi dan izin database.')));}
   }
   Future<void> openApplication(Map<String,dynamic> row) async {
     final messageController=TextEditingController();
