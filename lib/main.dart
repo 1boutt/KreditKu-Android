@@ -1789,6 +1789,8 @@ class _CashPurchaseOrdersPageState extends State<CashPurchaseOrdersPage>{
     return RefreshIndicator(onRefresh:()async{setState(()=>orders=_load());await orders;},child:ListView(padding:const EdgeInsets.all(12),children:rows.map((r)=>Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text('${r['product_brand']} ${r['product_model']}',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
       Text('No. Pesanan: ${r['order_number']}'),Text(money(r['unit_price']),style:const TextStyle(fontWeight:FontWeight.bold)),
+      if(r['product_variant_snapshot'] is Map && (r['product_variant_snapshot'] as Map).isNotEmpty)Text('Variasi: ${((r['product_variant_snapshot'] as Map)['color']??'Warna tidak dicatat')} • ${((r['product_variant_snapshot'] as Map)['ram']??'-')} RAM / ${((r['product_variant_snapshot'] as Map)['storage']??'-')}'),
+      if(r['pickup_store_name']!=null)Text('Toko pengambilan: ${r['pickup_store_name']}\n${r['pickup_store_address']??''}'),
       Text('Pembayaran: ${r['payment_status']=='paid'?'Lunas':r['payment_status']=='pending'?'Menunggu pembayaran':'Belum dibayar'}'),
       Text('Pengiriman: ${r['shipping_status']} • ${r['shipping_method']}'),
       if(r['payment_status']!='paid')Align(alignment:Alignment.centerRight,child:FilledButton(onPressed:()=>widget.onPay(r['id'].toString()),child:const Text('Bayar Sekarang'))),
@@ -3420,6 +3422,8 @@ class _AdminCashOrdersPageState extends State<AdminCashOrdersPage>{
       Text('${r['product_brand']} ${r['product_model']}',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
       Text('No. Pesanan: ${r['order_number']}'),
       Text(money(r['unit_price']),style:const TextStyle(fontWeight:FontWeight.bold)),
+      if(r['product_variant_snapshot'] is Map && (r['product_variant_snapshot'] as Map).isNotEmpty)Text('Variasi: ${((r['product_variant_snapshot'] as Map)['color']??'Warna tidak dicatat')} • ${((r['product_variant_snapshot'] as Map)['ram']??'-')} RAM / ${((r['product_variant_snapshot'] as Map)['storage']??'-')}'),
+      if(r['pickup_store_name']!=null)Text('Toko pengambilan: ${r['pickup_store_name']}\n${r['pickup_store_address']??''}'),
       const Divider(),
       Text('Penerima: ${r['recipient_name']} • ${r['recipient_phone']}'),
       Text('Alamat: ${r['shipping_street']}, RT/RW ${r['shipping_rt_rw']}, Kel. ${r['shipping_kelurahan']}, Kec. ${r['shipping_kecamatan']}, ${r['shipping_city']} ${r['shipping_postal_code']}'),
