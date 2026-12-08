@@ -611,6 +611,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   bool _emailVerified = false;
   bool _recoveringPassword = false;
   bool _permissionPromptStarted = false;
+  Timer? _updateRetryTimer;
 
   @override
   void initState() {
@@ -618,6 +619,13 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted) await KreditKuUpdateService.checkAndPrompt(context);
+      if (!mounted) return;
+      // Retry once after startup in case the first GitHub request ran before
+      // the device network was ready. Existing resume checks remain enabled.
+      _updateRetryTimer?.cancel();
+      _updateRetryTimer = Timer(const Duration(seconds: 25), () {
+        if (mounted) KreditKuUpdateService.checkAndPrompt(context);
+      });
       if (mounted) await _requestFirstInstallPermissions();
     });
     _authSubscription = supabase.auth.onAuthStateChange.listen((state) async {
@@ -689,6 +697,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _updateRetryTimer?.cancel();
     _linkSubscription?.cancel();
     _authSubscription?.cancel();
     super.dispose();
