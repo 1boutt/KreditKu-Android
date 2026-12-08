@@ -2358,7 +2358,24 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   late Future<List<Map<String,dynamic>>> variants;
   Map<String,dynamic>? selected;String? selectedColor;
   @override void initState(){super.initState();variants=_loadVariants();}
-  String _baseModel(String model)=>model.replaceFirst(RegExp(r'\s*\d+\s*GB\s*/\s*\d+\s*GB.*
+  String _baseModel(String model)=>model.replaceAll(RegExp(r'\s*\d+GB/\d+GB',caseSensitive:false),'').trim().toLowerCase();
+  Future<List<Map<String,dynamic>>> _loadVariants() async {
+    final brand=(widget.product['brand']??'').toString();
+    final base=_baseModel((widget.product['model']??'').toString());
+    final products=List<Map<String,dynamic>>.from(await supabase.from('products').select('id,brand,model,cash_price,down_payment,stock,is_active').eq('brand',brand).eq('is_active',true));
+    final siblings=products.where((p)=>_baseModel((p['model']??'').toString())==base).toList();
+    final ids=siblings.map((p)=>p['id']).where((id)=>id!=null).toList();
+    if(ids.isEmpty)return [];
+    final variantRows=List<Map<String,dynamic>>.from(await supabase.from('product_variants').select('*').eq('is_active',true).inFilter('product_id',ids).order('ram').order('storage'));
+    final rows=variantRows.map((v){final product=siblings.firstWhere((p)=>p['id'].toString()==v['product_id'].toString());return {...v,'product_id':product['id'],'product_model':product['model'],'product_cash_price':product['cash_price'],'product_down_payment':product['down_payment'],'product_stock':product['stock']};}).toList();
+    if(rows.isNotEmpty){selected=rows.firstWhere((v)=>v['product_id'].toString()==widget.product['id'].toString(),orElse:()=>rows.first);final specs=widget.product['specifications'] is Map?Map<String,dynamic>.from(widget.product['specifications'] as Map):<String,dynamic>{};final colors=rows.map((v)=>(v['color']??'').toString().trim()).where((v)=>v.isNotEmpty).toList();final specColors=specs['colors'] is List?(specs['colors'] as List).map((v)=>v.toString()).where((v)=>v.trim().isNotEmpty).toList():<String>[];selectedColor=colors.isNotEmpty?colors.first:(specColors.isNotEmpty?specColors.first:null);}
+    return rows;
+  }
+  Map<String,dynamic> get effective {
+    final p=Map<String,dynamic>.from(widget.product);
+    if(selected!=null){p['id']=selected!['product_id'];p['model']=selected!['product_model'];p['cash_price']=selected!['product_cash_price']??selected!['cash_price'];p['down_payment']=selected!['product_down_payment']??selected!['down_payment'];p['selected_variant']={...selected!,'color':selectedColor??selected!['color']};p['selected_color']=selectedColor;}
+    return p;
+  }
   String _memoryLabel(Map<String,dynamic> v)=>'${v['ram']??'-'} RAM / ${v['storage']??'-'}';
   Widget _variantSelector()=>FutureBuilder<List<Map<String,dynamic>>>(future:variants,builder:(context,snap){
     if(snap.connectionState!=ConnectionState.done)return const Padding(padding:EdgeInsets.symmetric(vertical:12),child:LinearProgressIndicator());final rows=snap.data??[];if(rows.isEmpty)return const Text('Variasi belum tersedia. Hubungi Admin untuk memastikan pilihan stok.');
