@@ -2344,7 +2344,7 @@ Future<List<Map<String,dynamic>>> findNearbyPickupStores() async {
   if(permission==LocationPermission.denied||permission==LocationPermission.deniedForever) throw Exception('Izin lokasi diperlukan untuk mencari toko.');
   if(!await Geolocator.isLocationServiceEnabled()) throw Exception('Aktifkan GPS terlebih dahulu.');
   final pos=await Geolocator.getCurrentPosition(locationSettings:const LocationSettings(accuracy:LocationAccuracy.high,timeLimit:Duration(seconds:25)));
-  final query='[out:json][timeout:25];(node(around:50000,${pos.latitude},${pos.longitude})[shop~"^(mobile_phone|electronics|computer)$"];way(around:50000,${pos.latitude},${pos.longitude})[shop~"^(mobile_phone|electronics|computer)$"];relation(around:50000,${pos.latitude},${pos.longitude})[shop~"^(mobile_phone|electronics|computer)$"];);out center tags;';
+  final query='[out:json][timeout:25];(node(around:50000,${pos.latitude},${pos.longitude})[shop~"^(mobile_phone|electronics|computer)\\$"];way(around:50000,${pos.latitude},${pos.longitude})[shop~"^(mobile_phone|electronics|computer)\\$"];relation(around:50000,${pos.latitude},${pos.longitude})[shop~"^(mobile_phone|electronics|computer)\\$"];);out center tags;';
   const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
   Object? lastError;
   for(final endpoint in endpoints){
