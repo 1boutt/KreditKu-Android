@@ -1349,7 +1349,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
                 SizedBox(width:double.infinity,child:FilledButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ProductDetailPage(product:p,verified:verified))).then((_)=>refresh()),child:const Text('Lihat Detail'))),
                 const SizedBox(height:5),
                 SizedBox(width:double.infinity,child:OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ProductDetailPage(product:p,verified:verified))).then((_)=>refresh()),child:const Text('Spesifikasi & Variasi'))),
-               ])))
+               ]))
              ])));
           })
         else ...filtered.map((p)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ProductDetailPage(product:p,verified:verified))).then((_)=>refresh()),child:Padding(padding:const EdgeInsets.all(12),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -2395,7 +2395,7 @@ class _ApplyPageState extends State<ApplyPage>{
       if(permission==LocationPermission.denied||permission==LocationPermission.deniedForever) throw Exception('Izin lokasi diperlukan untuk mencari toko.');
       if(!await Geolocator.isLocationServiceEnabled()) throw Exception('Aktifkan GPS terlebih dahulu.');
       final pos=await Geolocator.getCurrentPosition(locationSettings:const LocationSettings(accuracy:LocationAccuracy.high,timeLimit:Duration(seconds:20)));
-      final query='[out:json][timeout:25];(node(around:50000,${pos.latitude},${pos.longitude})[shop~"^(mobile_phone|electronics)\$"];way(around:50000,${pos.latitude},${pos.longitude})[shop~"^(mobile_phone|electronics)\$"];relation(around:50000,${pos.latitude},${pos.longitude})[shop~"^(mobile_phone|electronics)\\$"];);out center tags;';
+      final query='[out:json][timeout:25];(node(around:50000,${pos.latitude},${pos.longitude})[shop~"^(mobile_phone|electronics)\$"];way(around:50000,${pos.latitude},${pos.longitude})[shop~"^(mobile_phone|electronics)\$"];relation(around:50000,${pos.latitude},${pos.longitude})[shop~"^(mobile_phone|electronics)\$"];);out center tags;';
       final response=await http.post(Uri.parse('https://overpass-api.de/api/interpreter'),headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':'FreshinGadget/1.0 (Android store locator)'},body:{'data':query}).timeout(const Duration(seconds:35));
       if(response.statusCode!=200)throw Exception('Layanan peta sedang tidak tersedia.');
       final elements=List<Map<String,dynamic>>.from((jsonDecode(response.body)['elements'] as List).map((e)=>Map<String,dynamic>.from(e)));
