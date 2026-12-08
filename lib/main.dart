@@ -1736,7 +1736,7 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
     setState(()=>busy=true);try{
       final productId=widget.product['id'].toString();
       final response=await supabase.functions.invoke('create-cash-purchase-order',body:{
-        'product_id':productId,'recipient_name':name.text.trim(),'recipient_phone':phone.text.trim(),
+        'product_id':productId,'product_variant_id':widget.product['selected_variant'] is Map?widget.product['selected_variant']['id']:null,'product_variant_snapshot':widget.product['selected_variant'] is Map?{'id':widget.product['selected_variant']['id'],'sku':widget.product['selected_variant']['sku'],'color':widget.product['selected_variant']['color'],'ram':widget.product['selected_variant']['ram'],'storage':widget.product['selected_variant']['storage']}:<String,dynamic>{},'recipient_name':name.text.trim(),'recipient_phone':phone.text.trim(),
         'shipping_street':street.text.trim(),'shipping_rt_rw':rtRw.text.trim(),
         'shipping_kelurahan':kelurahan.text.trim(),'shipping_kecamatan':kecamatan.text.trim(),
         'shipping_city':city.text.trim(),'shipping_postal_code':postal.text.trim(),
