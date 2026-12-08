@@ -2375,7 +2375,7 @@ class _ApplyPageState extends State<ApplyPage>{
   late final TextEditingController dp;
   final note=TextEditingController();
   final shipStreet=TextEditingController(),shipHouse=TextEditingController(),shipRtRw=TextEditingController(),shipKelurahan=TextEditingController(),shipKecamatan=TextEditingController(),shipCity=TextEditingController(),shipPostal=TextEditingController();
-  int tenor=12;String? shippingMethod,selectedPaymentMethod;bool loadingPaymentMethods=true;bool busy=false,agreedTerms=false,shippingInsurance=false;String? error;
+  int tenor=12;String? shippingMethod,selectedPaymentMethod;bool loadingPaymentMethods=true;bool busy=false,agreedTerms=false,shippingInsurance=false, findingPickupStores=false;String? error; Map<String,dynamic>? selectedPickupStore; List<Map<String,dynamic>> pickupStores=[];
   static const shippingMethods=['JNE (Reguler)','JNT (Reguler)','Lion parcel','Ambil Di Toko'];
   List<int> get tenors=>const [3,6,9,12,18,24];
   double get cash=>((widget.product['selected_variant'] is Map?widget.product['selected_variant']['cash_price']:widget.product['cash_price']) as num).toDouble();
@@ -2386,9 +2386,43 @@ class _ApplyPageState extends State<ApplyPage>{
   double get monthly=>(principal+interest)/tenor;
   @override void initState(){super.initState();final initial=cash<=0?20:((widget.product['down_payment'] as num).toDouble()/cash*100).clamp(1,100);dp=TextEditingController(text:initial.toStringAsFixed(0));tenor=tenors.contains(12)?12:tenors.first;dp.addListener(() { if (mounted) setState(() {}); });_loadPaymentMethods();}
   Future<void> _loadPaymentMethods()async{try{final rows=List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select('id').eq('is_active',true).order('created_at'));if(mounted)setState(()=>selectedPaymentMethod=rows.isEmpty?null:rows.first['id'].toString());}catch(_){}if(mounted)setState(()=>loadingPaymentMethods=false);}
+
+  Future<void> _findPickupStores() async {
+    setState(()=>findingPickupStores=true);
+    try {
+      var permission=await Geolocator.checkPermission();
+      if(permission==LocationPermission.denied) permission=await Geolocator.requestPermission();
+      if(permission==LocationPermission.denied||permission==LocationPermission.deniedForever) throw Exception('Izin lokasi diperlukan untuk mencari toko.');
+      if(!await Geolocator.isLocationServiceEnabled()) throw Exception('Aktifkan GPS terlebih dahulu.');
+      final pos=await Geolocator.getCurrentPosition(locationSettings:const LocationSettings(accuracy:LocationAccuracy.high,timeLimit:Duration(seconds:20)));
+      final query='[out:json][timeout:25];(node(around:50000,${pos.latitude},${pos.longitude})[shop~"^(mobile_phone|electronics)$"];way(around:50000,${pos.latitude},${pos.longitude})[shop~"^(mobile_phone|electronics)$"];relation(around:50000,${pos.latitude},${pos.longitude})[shop~"^(mobile_phone|electronics)$"];);out center tags;';
+      final response=await http.post(Uri.parse('https://overpass-api.de/api/interpreter'),headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':'FreshinGadget/1.0 (Android store locator)'},body:{'data':query}).timeout(const Duration(seconds:35));
+      if(response.statusCode!=200)throw Exception('Layanan peta sedang tidak tersedia.');
+      final elements=List<Map<String,dynamic>>.from((jsonDecode(response.body)['elements'] as List).map((e)=>Map<String,dynamic>.from(e)));
+      final found=<Map<String,dynamic>>[];
+      for(final e in elements){
+        final tags=Map<String,dynamic>.from(e['tags']??{});
+        final lat=(e['lat']??e['center']?['lat']) as num?;
+        final lon=(e['lon']??e['center']?['lon']) as num?;
+        final storeName=(tags['name']??tags['brand']??'').toString().trim();
+        if(lat==null||lon==null||storeName.isEmpty)continue;
+        final km=Geolocator.distanceBetween(pos.latitude,pos.longitude,lat.toDouble(),lon.toDouble())/1000;
+        if(km<20||km>50)continue;
+        final address=[tags['addr:street'],tags['addr:suburb'],tags['addr:city'],tags['addr:postcode']].where((x)=>x!=null&&x.toString().trim().isNotEmpty).join(', ');
+        if(address.isEmpty)continue;
+        found.add({'name':storeName,'address':address,'latitude':lat.toDouble(),'longitude':lon.toDouble(),'distance_km':double.parse(km.toStringAsFixed(2)),'source':'OpenStreetMap'});
+      }
+      found.sort((a,b)=>(a['distance_km'] as num).compareTo(b['distance_km'] as num));
+      if(!mounted)return;
+      setState(()=>pickupStores=found.take(12).toList());
+      if(found.isEmpty)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Tidak ditemukan toko beralamat pada radius 20–50 km dari lokasi Anda.')));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pencarian toko gagal: $e')));}
+    if(mounted)setState(()=>findingPickupStores=false);
+  }
   Future<void> send()async{
     if(!agreedTerms){setState(()=>error='Setujui syarat dan ketentuan terlebih dahulu.');return;}
     if(shippingMethod==null){setState(()=>error='Pilih ekspedisi pengiriman terlebih dahulu.');return;}
+     if(shippingMethod=='Ambil Di Toko'&&selectedPickupStore==null){setState(()=>error='Cari dan pilih toko pengambilan terlebih dahulu.');return;}
     if(loadingPaymentMethods||selectedPaymentMethod==null){setState(()=>error='Metode pembayaran otomatis belum tersedia. Silakan hubungi Admin.');return;}
     if(shippingMethod!='Ambil Di Toko'&&!shippingInsurance){setState(()=>error='Asuransi pengiriman wajib dicentang.');return;}
     if(dpPercent<1||dpPercent>100){setState(()=>error='Uang muka harus antara 1 sampai 100 persen.');return;}
@@ -2404,7 +2438,13 @@ class _ApplyPageState extends State<ApplyPage>{
         'customer_note':note.text.trim(),'shipping_street':shipStreet.text.trim(),'shipping_house_number':shipHouse.text.trim(),
         'shipping_rt_rw':shipRtRw.text.trim(),'shipping_kelurahan':shipKelurahan.text.trim(),'shipping_kecamatan':shipKecamatan.text.trim(),
         'shipping_city':shipCity.text.trim(),'shipping_postal_code':shipPostal.text.trim(),'shipping_method':shippingMethod,
-        'shipping_insurance':shippingInsurance,'payment_method_id':selectedPaymentMethod,'shipping_status':'Di proses','terms_accepted':true,'status':'submitted'
+        'shipping_insurance':shippingInsurance,'payment_method_id':selectedPaymentMethod,
+         'pickup_store_name':selectedPickupStore?['name'],
+         'pickup_store_address':selectedPickupStore?['address'],
+         'pickup_store_latitude':selectedPickupStore?['latitude'],
+         'pickup_store_longitude':selectedPickupStore?['longitude'],
+         'pickup_store_distance_km':selectedPickupStore?['distance_km'],
+         'pickup_store_source':selectedPickupStore?['source'],'shipping_status':'Di proses','terms_accepted':true,'status':'submitted'
       }).select('order_number').single();
       if(!mounted)return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pengajuan pembelian berhasil dikirim. Nomor pesanan: ${app['order_number']}')));
@@ -2424,7 +2464,13 @@ class _ApplyPageState extends State<ApplyPage>{
     _field(shipStreet,'Nama jalan'),const Padding(padding:EdgeInsets.only(top:0,bottom:9),child:Text('Alamat lengkap akan menjadi refrensi Toko terdekat Di sistem, Pastikan isi alamat dengan benar.',style:TextStyle(fontSize:12,color:Colors.black54))),_field(shipHouse,'Nomor rumah'),_field(shipRtRw,'RT/RW'),_field(shipKelurahan,'Kelurahan'),_field(shipKecamatan,'Kecamatan'),_field(shipCity,'Kota/Kabupaten'),_field(shipPostal,'Kode Pos',type:TextInputType.number),
     DropdownButtonFormField<String>(value:shippingMethod,decoration:const InputDecoration(labelText:'Metode pengiriman',border:OutlineInputBorder()),items:shippingMethods.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:busy?null:(v)=>setState(() { shippingMethod=v; if(v=='Ambil Di Toko')shippingInsurance=false; })),
     if(shippingMethod!=null&&shippingMethod!='Ambil Di Toko')const Padding(padding:EdgeInsets.only(top:6),child:Text('Pengiriman ini Gratis Ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
-    if(shippingMethod=='Ambil Di Toko')const Padding(padding:EdgeInsets.only(top:8),child:Text('silahkan kunjungi Alamat dan nama toko yang tertera pada invoice setelah pembayaran, Tunjukan invoice saat berada di Toko.',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
+    if(shippingMethod=='Ambil Di Toko')...[
+       const Padding(padding:EdgeInsets.only(top:8),child:Text('Pilih toko rekanan yang tersedia pada jarak 20–50 km dari lokasi GPS Anda. Maksimal 12 toko.',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
+       OutlinedButton.icon(onPressed:findingPickupStores?null:_findPickupStores,icon:findingPickupStores?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.my_location),label:Text(findingPickupStores?'Mencari toko...':'Cari toko di sekitar saya')),
+       const Padding(padding:EdgeInsets.only(top:4,bottom:6),child:Text('Data lokasi menggunakan OpenStreetMap. Ketersediaan toko bergantung pada data peta.',style:TextStyle(fontSize:11,color:Colors.black54))),
+       ...pickupStores.map((store)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,value:'${store['latitude']},${store['longitude']}',groupValue:selectedPickupStore==null?null:'${selectedPickupStore!['latitude']},${selectedPickupStore!['longitude']}',onChanged:(v)=>setState(()=>selectedPickupStore=store),title:Text(store['name'].toString()),subtitle:Text('${store['address']} • ${store['distance_km']} km'))),
+       if(selectedPickupStore!=null)Text('Toko dipilih: ${selectedPickupStore!['name']}',style:const TextStyle(color:Colors.green,fontWeight:FontWeight.bold)),
+     ],
     const SizedBox(height:12),
     if(loadingPaymentMethods)const Padding(padding:EdgeInsets.symmetric(vertical:4),child:LinearProgressIndicator()),
     if(shippingMethod!='Ambil Di Toko')CheckboxListTile(contentPadding:EdgeInsets.zero,value:shippingInsurance,onChanged:busy?null:(v)=>setState(()=>shippingInsurance=v??false),controlAffinity:ListTileControlAffinity.leading,title:const Text('Asuransi pengiriman (Wajib)')), 
