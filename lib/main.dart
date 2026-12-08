@@ -2377,44 +2377,140 @@ Future<void> showGuardValidationNotice(BuildContext context,VoidCallback continu
 
 
 class ProductCatalogVariantPicker extends StatefulWidget {
-  final Map<String,dynamic> product; final bool verified;
+  final Map<String,dynamic> product;
+  final bool verified;
   final Future<void> Function(Map<String,dynamic>) onBuy;
   final Future<void> Function(Map<String,dynamic>) onApply;
   const ProductCatalogVariantPicker({super.key,required this.product,required this.verified,required this.onBuy,required this.onApply});
   @override State<ProductCatalogVariantPicker> createState()=>_ProductCatalogVariantPickerState();
 }
 class _ProductCatalogVariantPickerState extends State<ProductCatalogVariantPicker>{
-  late Future<List<Map<String,dynamic>>> future; String? color,memory; Map<String,dynamic>? selected;
+  late Future<List<Map<String,dynamic>>> future;
   @override void initState(){super.initState();future=_load();}
   String _base(String v)=>v.replaceAll(RegExp(r'\\s*\\d+GB/\\d+GB',caseSensitive:false),'').trim().toLowerCase();
-  String _memory(Map<String,dynamic> v)=>'${(v['ram']??'-')} RAM / ${(v['storage']??'-')}';
+  String _memory(Map<String,dynamic> v){
+    final ram=(v['ram']??'').toString().trim();
+    final storage=(v['storage']??'').toString().trim();
+    if(ram.isEmpty&&storage.isEmpty)return 'RAM/Memori sesuai produk';
+    return '${ram.isEmpty?'-':ram} RAM / ${storage.isEmpty?'-':storage}';
+  }
   Future<List<Map<String,dynamic>>> _load()async{
-    final brand=(widget.product['brand']??'').toString(),base=_base((widget.product['model']??'').toString());
-    final products=List<Map<String,dynamic>>.from(await supabase.from('products').select('id,brand,model,cash_price,down_payment,is_active').eq('brand',brand).eq('is_active',true));
+    final brand=(widget.product['brand']??'').toString();
+    final base=_base((widget.product['model']??'').toString());
+    final products=List<Map<String,dynamic>>.from(await supabase.from('products').select('id,brand,model,cash_price,down_payment,stock,is_active,specifications').eq('brand',brand).eq('is_active',true));
     final siblings=products.where((p)=>_base((p['model']??'').toString())==base).toList();
-    final ids=siblings.map((p)=>p['id']).where((x)=>x!=null).toList();if(ids.isEmpty)return [];
+    final ids=siblings.map((p)=>p['id']).where((x)=>x!=null).toList();
+    if(ids.isEmpty)return [];
     final variants=List<Map<String,dynamic>>.from(await supabase.from('product_variants').select('*').eq('is_active',true).inFilter('product_id',ids).order('ram').order('storage'));
     final out=<Map<String,dynamic>>[];
-    for(final p in siblings){for(final v in variants.where((v)=>v['product_id'].toString()==p['id'].toString())){out.add({...v,'product_id':p['id'],'product_model':p['model'],'product_cash_price':p['cash_price'],'product_down_payment':p['down_payment']});}}
+    for(final p in siblings){
+      final matches=variants.where((v)=>v['product_id'].toString()==p['id'].toString()).toList();
+      if(matches.isNotEmpty){
+        for(final v in matches){
+          out.add({...v,'color':(v['color']??'').toString().trim().isEmpty?'Standar':v['color'],'product_id':p['id'],'product_model':p['model'],'product_cash_price':p['cash_price'],'product_down_payment':p['down_payment'],'product_stock':p['stock']});
+        }
+      }else{
+        final model=(p['model']??'').toString();
+        final parsed=RegExp(r'(\\d+\\s*GB)\\s*/\\s*(\\d+\\s*GB)',caseSensitive:false).firstMatch(model);
+        final specs=p['specifications'] is Map?Map<String,dynamic>.from(p['specifications'] as Map):<String,dynamic>{};
+        final colors=specs['colors'] is List?(specs['colors'] as List).map((v)=>v.toString().trim()).where((v)=>v.isNotEmpty).toList():<String>[];
+        final memoryOptions=specs['memory_options'] is List?(specs['memory_options'] as List).map((v)=>v.toString().trim()).where((v)=>v.isNotEmpty).toList():<String>[];
+        final chosenColors=colors.isEmpty?['Standar']:colors;
+        final chosenMemories=memoryOptions.isEmpty?['${parsed?.group(1)??'Standar'} RAM / ${parsed?.group(2)??'Standar'}']:memoryOptions;
+        for(final c in chosenColors){
+          for(final m in chosenMemories){
+            final match=RegExp(r'(\\d+\\s*GB)\\s*/\\s*(\\d+\\s*GB)',caseSensitive:false).firstMatch(m);
+            out.add({'id':null,'product_id':p['id'],'product_model':p['model'],'product_cash_price':p['cash_price'],'product_down_payment':p['down_payment'],'product_stock':p['stock'],'color':c,'ram':match?.group(1)??m,'storage':match?.group(2)??'','cash_price':p['cash_price'],'down_payment':p['down_payment'],'stock':p['stock'],'is_active':true});
+          }
+        }
+      }
+    }
     return out;
   }
-  Map<String,dynamic>? get chosen=>selected==null?null:{...widget.product,'id':selected!['product_id'],'model':selected!['product_model'],'cash_price':selected!['product_cash_price']??selected!['cash_price'],'down_payment':selected!['product_down_payment']??selected!['down_payment'],'selected_variant':selected,'selected_color':color};
-  @override Widget build(BuildContext context)=>FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(context,snap){
-    if(snap.connectionState!=ConnectionState.done)return const Padding(padding:EdgeInsets.symmetric(vertical:8),child:LinearProgressIndicator());
-    final rows=snap.data??[];if(rows.isEmpty)return const Text('Varian warna dan RAM belum diatur Admin. Pengajuan dinonaktifkan sampai varian tersedia.',style:TextStyle(color:Colors.red,fontSize:12));
-    final colors=rows.map((v)=>(v['color']??'').toString().trim()).where((v)=>v.isNotEmpty).toSet().toList();
-    final memories=rows.map(_memory).toSet().toList();
-    return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      const SizedBox(height:8),
-      DropdownButtonFormField<String>(value:color,decoration:const InputDecoration(labelText:'Pilih warna',isDense:true,border:OutlineInputBorder()),items:colors.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setState((){color=v;memory=null;selected=null;})),
-      const SizedBox(height:6),
-      DropdownButtonFormField<String>(value:memory,decoration:const InputDecoration(labelText:'Pilih RAM / Memori',isDense:true,border:OutlineInputBorder()),items:memories.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:color==null?null:(v)=>setState((){memory=v;selected=rows.firstWhere((r)=>_memory(r)==v&&(r['color']??'').toString().trim()==color,orElse:()=>rows.firstWhere((r)=>_memory(r)==v));})),
-      const SizedBox(height:8),
-      SizedBox(width:double.infinity,child:FilledButton(onPressed:chosen==null?null:()=>widget.onBuy(chosen!),child:const Text('Beli Sekarang'))),
-      const SizedBox(height:4),
-      SizedBox(width:double.infinity,child:OutlinedButton(onPressed:chosen==null||!widget.verified?null:()=>widget.onApply(chosen!),child:Text(widget.verified?'Pilih produk dan ajukan':'Verifikasi dahulu'))),
-    ]);
-  });
+  Map<String,dynamic> _chosen(Map<String,dynamic> row,String color,String memory)=>{
+    ...widget.product,
+    'id':row['product_id'],
+    'model':row['product_model'],
+    'cash_price':row['product_cash_price']??row['cash_price'],
+    'down_payment':row['product_down_payment']??row['down_payment'],
+    'selected_variant':{...row,'color':color,'memory_label':memory},
+    'selected_color':color,
+    'selected_memory':memory,
+  };
+  Future<void> _startAction({required bool buy})async{
+    List<Map<String,dynamic>> rows;
+    try{rows=await future;}catch(_){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pilihan varian belum dapat dimuat. Periksa koneksi lalu coba lagi.')));
+      return;
+    }
+    if(!mounted)return;
+    if(rows.isEmpty){
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Varian produk belum tersedia. Silakan hubungi Admin.')));
+      return;
+    }
+    final colors=rows.map((v)=>(v['color']??'Standar').toString().trim()).where((v)=>v.isNotEmpty).toSet().toList();
+    String? selectedColor;
+    String? selectedMemory;
+    Map<String,dynamic>? selectedRow;
+    final result=await showModalBottomSheet<Map<String,dynamic>>(
+      context:context,
+      isScrollControlled:true,
+      useSafeArea:true,
+      shape:const RoundedRectangleBorder(borderRadius:BorderRadius.vertical(top:Radius.circular(22))),
+      builder:(sheetContext)=>StatefulBuilder(builder:(context,setSheetState){
+        final memories=selectedColor==null?<String>[]:rows.where((v)=>(v['color']??'Standar').toString().trim()==selectedColor).map(_memory).toSet().toList();
+        return Padding(
+          padding:EdgeInsets.fromLTRB(18,12,18,18+MediaQuery.of(context).viewInsets.bottom),
+          child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Center(child:Container(width:42,height:4,decoration:BoxDecoration(color:Colors.black26,borderRadius:BorderRadius.circular(8)))),
+            const SizedBox(height:16),
+            Text(buy?'Pilih varian sebelum membeli':'Pilih varian untuk pengajuan cicilan',style:const TextStyle(fontSize:19,fontWeight:FontWeight.w800)),
+            const SizedBox(height:6),
+            const Text('Pilih satu warna dan satu RAM/memori. Pilihan wajib dilakukan meskipun hanya tersedia satu opsi.',style:TextStyle(color:Colors.black54)),
+            const SizedBox(height:16),
+            DropdownButtonFormField<String>(
+              value:selectedColor,
+              isExpanded:true,
+              decoration:const InputDecoration(labelText:'Warna',prefixIcon:Icon(Icons.palette_outlined),border:OutlineInputBorder()),
+              hint:const Text('Ketuk untuk memilih warna'),
+              items:colors.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),
+              onChanged:(v)=>setSheetState((){selectedColor=v;selectedMemory=null;selectedRow=null;}),
+            ),
+            const SizedBox(height:14),
+            DropdownButtonFormField<String>(
+              value:selectedMemory,
+              isExpanded:true,
+              decoration:const InputDecoration(labelText:'RAM / Memori',prefixIcon:Icon(Icons.memory),border:OutlineInputBorder()),
+              hint:const Text('Ketuk untuk memilih RAM/memori'),
+              items:memories.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),
+              onChanged:selectedColor==null?null:(v)=>setSheetState((){
+                selectedMemory=v;
+                selectedRow=rows.firstWhere((r)=>(r['color']??'Standar').toString().trim()==selectedColor&&_memory(r)==v);
+              }),
+            ),
+            const SizedBox(height:18),
+            SizedBox(width:double.infinity,child:FilledButton(
+              onPressed:selectedColor==null||selectedMemory==null||selectedRow==null?null:()=>Navigator.pop(sheetContext,_chosen(selectedRow!,selectedColor!,selectedMemory!)),
+              child:Text(buy?'Lanjutkan ke pembelian':'Lanjutkan pengajuan'),
+            )),
+            const SizedBox(height:4),
+          ])),
+        );
+      }),
+    );
+    if(result==null||!mounted)return;
+    if(!buy&&!widget.verified){
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Selesaikan verifikasi akun terlebih dahulu untuk mengajukan cicilan.')));
+      return;
+    }
+    if(buy){await widget.onBuy(result);}else{await widget.onApply(result);}
+  }
+  @override Widget build(BuildContext context)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    const SizedBox(height:8),
+    SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:()=>_startAction(buy:true),icon:const Icon(Icons.shopping_bag_outlined),label:const Text('Beli Sekarang'))),
+    const SizedBox(height:6),
+    SizedBox(width:double.infinity,child:OutlinedButton.icon(onPressed:()=>_startAction(buy:false),icon:const Icon(Icons.receipt_long_outlined),label:const Text('Ajukan Cicilan'))),
+  ]);
 }
 
 class ProductDetailPage extends StatefulWidget {
