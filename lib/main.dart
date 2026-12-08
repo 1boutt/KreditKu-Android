@@ -2388,7 +2388,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     final desc=(p['description']??'Spesifikasi produk belum tersedia.').toString();
     return Scaffold(appBar:AppBar(title:const Text('Detail Produk')),body:ListView(padding:const EdgeInsets.all(16),children:[
       if((p['image_path']??'').toString().isNotEmpty)SizedBox(height:230,child:Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.phone_android,size:90))),
-      const SizedBox(height:10),const Text('Variasi Produk',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),_variantSelector(),const SizedBox(height:8),Text('${p['brand']} ${p['model']}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
+      const SizedBox(height:10),const Text('Variasi Produk',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),_variantSelector(),const SizedBox(height:8),Text('${p['brand']} ${effective['model']}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
       const SizedBox(height:8),Text(desc,style:const TextStyle(height:1.45)),
       const SizedBox(height:14),const Text('Spesifikasi',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
       ...specs.entries.where((e)=>!['source_url','source_type','verified_at','memory_options','colors','storage_options'].contains(e.key)).map((e)=>ListTile(dense:true,title:Text(e.key.replaceAll('_',' ').toUpperCase()),subtitle:Text(e.value.toString()))),
