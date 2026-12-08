@@ -2442,7 +2442,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       if(matches.isNotEmpty){for(final v in matches){rows.add({...v,'product_id':product['id'],'product_model':product['model'],'product_cash_price':product['cash_price'],'product_down_payment':product['down_payment'],'product_stock':product['stock']});}}
       else{final model=(product['model']??'').toString();final memory=RegExp(r'(\d+GB)\s*/\s*(\d+GB)',caseSensitive:false).firstMatch(model);rows.add({'id':null,'product_id':product['id'],'product_model':product['model'],'product_cash_price':product['cash_price'],'product_down_payment':product['down_payment'],'product_stock':product['stock'],'sku':null,'color':'','ram':memory?.group(1)??'','storage':memory?.group(2)??'','cash_price':product['cash_price'],'down_payment':product['down_payment'],'stock':product['stock'],'is_active':true});}
     }
-    if(rows.isNotEmpty){selected=null;selectedColor=null;selectedMemory=null;final specs=widget.product['specifications'] is Map?Map<String,dynamic>.from(widget.product['specifications'] as Map):<String,dynamic>{};final colors=rows.map((v)=>(v['color']??'').toString().trim()).where((v)=>v.isNotEmpty).toList();final specColors=specs['colors'] is List?(specs['colors'] as List).map((v)=>v.toString()).where((v)=>v.trim().isNotEmpty).toList():<String>[];selectedColor=null;}
+    if(rows.isNotEmpty){selected=null;selectedColor=null;selectedMemory=null;}
     return rows;
   }
   Map<String,dynamic> get effective {
