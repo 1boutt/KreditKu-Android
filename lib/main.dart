@@ -1362,7 +1362,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
             const SizedBox(height:4),
             SizedBox(width:double.infinity,child:OutlinedButton(onPressed:!verified?null:()=>showGuardValidationNotice(context,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:p))).then((_)=>refresh())),child:Text(!verified?'Verifikasi dahulu':'Pilih produk dan ajukan'))),
           ]))
-        ])))),
+        ]))))),
       ]));
     });
   });
