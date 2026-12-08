@@ -1736,7 +1736,7 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
     setState(()=>busy=true);try{
       final productId=widget.product['id'].toString();
       final response=await supabase.functions.invoke('create-cash-purchase-order',body:{
-        'product_id':productId,'product_variant_id':widget.product['selected_variant'] is Map?widget.product['selected_variant']['id']:null,'product_variant_snapshot':widget.product['selected_variant'] is Map?{'id':widget.product['selected_variant']['id'],'sku':widget.product['selected_variant']['sku'],'color':widget.product['selected_variant']['color'],'ram':widget.product['selected_variant']['ram'],'storage':widget.product['selected_variant']['storage']}:<String,dynamic>{},'recipient_name':name.text.trim(),'recipient_phone':phone.text.trim(),
+        'product_id':productId,'product_variant_id':widget.product['selected_variant'] is Map?widget.product['selected_variant']['id']:null,'product_variant_snapshot':widget.product['selected_variant'] is Map?{'id':widget.product['selected_variant']['id'],'sku':widget.product['selected_variant']['sku'],'color':widget.product['selected_color']??widget.product['selected_variant']['color'],'ram':widget.product['selected_variant']['ram'],'storage':widget.product['selected_variant']['storage']}:<String,dynamic>{},'recipient_name':name.text.trim(),'recipient_phone':phone.text.trim(),
         'shipping_street':street.text.trim(),'shipping_rt_rw':rtRw.text.trim(),
         'shipping_kelurahan':kelurahan.text.trim(),'shipping_kecamatan':kecamatan.text.trim(),
         'shipping_city':city.text.trim(),'shipping_postal_code':postal.text.trim(),
@@ -2356,23 +2356,23 @@ class ProductDetailPage extends StatefulWidget {
 }
 class _ProductDetailPageState extends State<ProductDetailPage> {
   late Future<List<Map<String,dynamic>>> variants;
-  Map<String,dynamic>? selected;
+  Map<String,dynamic>? selected;String? selectedColor;
   @override void initState(){super.initState();variants=_loadVariants();}
   Future<List<Map<String,dynamic>>> _loadVariants() async {
     final rows=List<Map<String,dynamic>>.from(await supabase.from('product_variants').select('*').eq('product_id',widget.product['id']).eq('is_active',true).order('ram').order('storage'));
-    if(rows.isNotEmpty) selected=rows.first;
+    if(rows.isNotEmpty){selected=rows.first;final specs=widget.product['specifications'] is Map?Map<String,dynamic>.from(widget.product['specifications'] as Map):<String,dynamic>{};final colors=rows.map((v)=>(v['color']??'').toString().trim()).where((v)=>v.isNotEmpty).toList();final specColors=specs['colors'] is List?(specs['colors'] as List).map((v)=>v.toString()).where((v)=>v.trim().isNotEmpty).toList():<String>[];selectedColor=colors.isNotEmpty?colors.first:(specColors.isNotEmpty?specColors.first:null);}
     return rows;
   }
   Map<String,dynamic> get effective {
     final p=Map<String,dynamic>.from(widget.product);
-    if(selected!=null){p['cash_price']=selected!['cash_price'];p['down_payment']=selected!['down_payment'];p['selected_variant']=selected;}
+    if(selected!=null){p['cash_price']=selected!['cash_price'];p['down_payment']=selected!['down_payment'];p['selected_variant']={...selected!,'color':selectedColor??selected!['color']};p['selected_color']=selectedColor;}
     return p;
   }
   String _memoryLabel(Map<String,dynamic> v)=>'${v['ram']??'-'} RAM / ${v['storage']??'-'}';
   Widget _variantSelector()=>FutureBuilder<List<Map<String,dynamic>>>(future:variants,builder:(context,snap){
     if(snap.connectionState!=ConnectionState.done)return const Padding(padding:EdgeInsets.symmetric(vertical:12),child:LinearProgressIndicator());final rows=snap.data??[];if(rows.isEmpty)return const Text('Variasi belum tersedia. Hubungi Admin untuk memastikan pilihan stok.');
-    final colors=rows.map((v)=>(v['color']??'').toString().trim()).where((v)=>v.isNotEmpty).toSet().toList();final memories=rows.map(_memoryLabel).toSet().toList();
-    return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Pilih Warna',style:TextStyle(fontSize:16,fontWeight:FontWeight.bold)),...colors.map((color)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,dense:true,title:Text(color),value:color,groupValue:selected?['color']?.toString(),onChanged:(value){if(value==null)return;final currentMemory=selected==null?null:_memoryLabel(selected!);setState(()=>selected=rows.firstWhere((v)=>(v['color']??'').toString().trim()==value&&_memoryLabel(v)==currentMemory,orElse:()=>rows.firstWhere((v)=>(v['color']??'').toString().trim()==value)));})),const Divider(),const Text('Pilih RAM / Memori',style:TextStyle(fontSize:16,fontWeight:FontWeight.bold)),...memories.map((memory)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,dense:true,title:Text(memory),value:memory,groupValue:selected==null?null:_memoryLabel(selected!),onChanged:(value){if(value==null)return;final currentColor=selected?['color']?.toString();setState(()=>selected=rows.firstWhere((v)=>_memoryLabel(v)==value&&(v['color']??'').toString()==currentColor,orElse:()=>rows.firstWhere((v)=>_memoryLabel(v)==value)));}))])));
+    final variantColors=rows.map((v)=>(v['color']??'').toString().trim()).where((v)=>v.isNotEmpty).toSet().toList();final specs=widget.product['specifications'] is Map?Map<String,dynamic>.from(widget.product['specifications'] as Map):<String,dynamic>{};final specColors=specs['colors'] is List?(specs['colors'] as List).map((v)=>v.toString()).where((v)=>v.trim().isNotEmpty).toSet().toList():<String>[];final colors=variantColors.isNotEmpty?variantColors:specColors;final memories=rows.map(_memoryLabel).toSet().toList();
+    return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Pilih Warna',style:TextStyle(fontSize:16,fontWeight:FontWeight.bold)),...colors.map((color)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,dense:true,title:Text(color),value:color,groupValue:selectedColor,onChanged:(value){if(value==null)return;final currentMemory=selected==null?null:_memoryLabel(selected!);setState(()=>{selectedColor=value;final matches=rows.where((v)=>(v['color']??'').toString().trim()==value).toList();if(matches.isNotEmpty)selected=matches.firstWhere((v)=>_memoryLabel(v)==currentMemory,orElse:()=>matches.first);});})),const Divider(),const Text('Pilih RAM / Memori',style:TextStyle(fontSize:16,fontWeight:FontWeight.bold)),...memories.map((memory)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,dense:true,title:Text(memory),value:memory,groupValue:selected==null?null:_memoryLabel(selected!),onChanged:(value){if(value==null)return;final currentColor=selectedColor;setState(()=>selected=rows.firstWhere((v)=>_memoryLabel(v)==value&&((v['color']??'').toString().trim().isEmpty||(v['color']??'').toString()==currentColor),orElse:()=>rows.firstWhere((v)=>_memoryLabel(v)==value)));}))])));
   });
   @override Widget build(BuildContext context){
     final p=widget.product;
@@ -2459,7 +2459,7 @@ class _ApplyPageState extends State<ApplyPage>{
       final app=await supabase.from('credit_applications').insert({
         'customer_id':uid,'product_id':widget.product['id'],'tenor_months':tenor,'proposed_down_payment':down,
          'product_variant_id':(widget.product['selected_variant'] is Map?widget.product['selected_variant']['id']:null),
-         'product_variant_snapshot':widget.product['selected_variant'] is Map?{'id':widget.product['selected_variant']['id'],'sku':widget.product['selected_variant']['sku'],'color':widget.product['selected_variant']['color'],'ram':widget.product['selected_variant']['ram'],'storage':widget.product['selected_variant']['storage'],'cash_price':cash}:<String,dynamic>{},
+         'product_variant_snapshot':widget.product['selected_variant'] is Map?{'id':widget.product['selected_variant']['id'],'sku':widget.product['selected_variant']['sku'],'color':widget.product['selected_color']??widget.product['selected_variant']['color'],'ram':widget.product['selected_variant']['ram'],'storage':widget.product['selected_variant']['storage'],'cash_price':cash}:<String,dynamic>{},
          'product_price_snapshot':cash,
         'customer_note':note.text.trim(),'shipping_street':shipStreet.text.trim(),'shipping_house_number':shipHouse.text.trim(),
         'shipping_rt_rw':shipRtRw.text.trim(),'shipping_kelurahan':shipKelurahan.text.trim(),'shipping_kecamatan':shipKecamatan.text.trim(),
