@@ -1346,9 +1346,9 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
                 Text(money(p['cash_price']),style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.bold)),
                 Text('Uang muka mulai ${money(p['down_payment'])}',style:const TextStyle(fontSize:11)),
                 const SizedBox(height:5),
-                SizedBox(width:double.infinity,child:FilledButton(onPressed:()=>_buyCash(p),child:const Text('Beli Sekarang'))),
+                SizedBox(width:double.infinity,child:FilledButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ProductDetailPage(product:p,verified:verified))).then((_)=>refresh()),child:const Text('Lihat Detail'))),
                 const SizedBox(height:5),
-                SizedBox(width:double.infinity,child:OutlinedButton(onPressed:!verified?null:()=>showGuardValidationNotice(context,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:p))).then((_)=>refresh())),child:Text(!verified?'Verifikasi dahulu':'Pilih produk dan ajukan'))),
+                SizedBox(width:double.infinity,child:OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ProductDetailPage(product:p,verified:verified))).then((_)=>refresh()),child:const Text('Spesifikasi & Variasi'))),
               ]))
             ]));
           })
