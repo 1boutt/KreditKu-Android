@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:flutter/services.dart';
 import 'package:gal/gal.dart';
 import 'package:image_picker/image_picker.dart';
@@ -1338,7 +1339,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         if(customerProductsGridView)
           GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),itemCount:filtered.length,gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:.66),itemBuilder:(context,index){
             final p=filtered[index];
-            return Card(clipBehavior:Clip.antiAlias,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            return Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ProductDetailPage(product:p,verified:verified))).then((_)=>refresh()),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
               Expanded(child:(p['image_path']??'').toString().isEmpty?const Icon(Icons.phone_android,size:54):Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image,size:40))),
               Padding(padding:const EdgeInsets.all(9),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                 Text('${p['brand']} ${p['model']}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold)),
@@ -1351,7 +1352,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
               ]))
             ]));
           })
-        else ...filtered.map((p)=>Card(clipBehavior:Clip.antiAlias,child:Padding(padding:const EdgeInsets.all(12),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        else ...filtered.map((p)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ProductDetailPage(product:p,verified:verified))).then((_)=>refresh()),child:Padding(padding:const EdgeInsets.all(12),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
           SizedBox(width:105,height:120,child:(p['image_path']??'').toString().isEmpty?const Icon(Icons.phone_android,size:52):Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image))),
           const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text('${p['brand']} ${p['model']}',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
@@ -2319,6 +2320,52 @@ Future<XFile?> pickApplicationPhoto(BuildContext context) async {
 
 Future<void> showGuardValidationNotice(BuildContext context,VoidCallback continueToApplication) async {await showDialog<void>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(title:const Text('Pemberitahuan'),content:const SingleChildScrollView(child:Text('Transaksi ambil di toko Memakai Sistem protection Guard Validation, Anda tidak bisa memilih toko rekanan kami ,Toko rekanan akan di pilih oleh sistem secara otomatis berdasarkan data terdekat dengan alamat pengiriman yang kamu isi. Informasi toko, alamat dan kode pengambilan akan tertera di invoice. Pastikan anda membawa invoice dan Identitas saat menuju toko rekanan kami.\\n\\nProtection Guard validation adalah cara kami melindungi Data transaksimu agar tidak jatuh kepada pihak yang tidak bertanggung jawab')),actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Close'))]));if(context.mounted)continueToApplication();}
 
+
+class ProductDetailPage extends StatefulWidget {
+  final Map<String,dynamic> product;
+  final bool verified;
+  const ProductDetailPage({super.key,required this.product,required this.verified});
+  @override State<ProductDetailPage> createState()=>_ProductDetailPageState();
+}
+class _ProductDetailPageState extends State<ProductDetailPage> {
+  late Future<List<Map<String,dynamic>>> variants;
+  Map<String,dynamic>? selected;
+  @override void initState(){super.initState();variants=_loadVariants();}
+  Future<List<Map<String,dynamic>>> _loadVariants() async {
+    final rows=List<Map<String,dynamic>>.from(await supabase.from('product_variants').select('*').eq('product_id',widget.product['id']).eq('is_active',true).order('ram').order('storage'));
+    if(rows.isNotEmpty) selected=rows.first;
+    return rows;
+  }
+  Map<String,dynamic> get effective {
+    final p=Map<String,dynamic>.from(widget.product);
+    if(selected!=null){p['cash_price']=selected!['cash_price'];p['down_payment']=selected!['down_payment'];p['selected_variant']=selected;}
+    return p;
+  }
+  @override Widget build(BuildContext context){
+    final p=widget.product;
+    final specs=p['specifications'] is Map?Map<String,dynamic>.from(p['specifications'] as Map):<String,dynamic>{};
+    final desc=(p['description']??'Spesifikasi produk belum tersedia.').toString();
+    return Scaffold(appBar:AppBar(title:const Text('Detail Produk')),body:ListView(padding:const EdgeInsets.all(16),children:[
+      if((p['image_path']??'').toString().isNotEmpty)SizedBox(height:230,child:Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.phone_android,size:90))),
+      Text('${p['brand']} ${p['model']}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
+      const SizedBox(height:8),Text(desc,style:const TextStyle(height:1.45)),
+      const SizedBox(height:14),const Text('Spesifikasi',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+      ...specs.entries.where((e)=>!['source_url','source_type','verified_at','memory_options','colors','storage_options'].contains(e.key)).map((e)=>ListTile(dense:true,title:Text(e.key.replaceAll('_',' ').toUpperCase()),subtitle:Text(e.value.toString()))),
+      if(specs['colors'] is List && (specs['colors'] as List).isNotEmpty)ListTile(title:const Text('Pilihan warna'),subtitle:Text((specs['colors'] as List).join(', '))),
+      const SizedBox(height:12),const Text('Pilih Variasi',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+      FutureBuilder<List<Map<String,dynamic>>>(future:variants,builder:(context,snap){
+        if(snap.connectionState!=ConnectionState.done)return const LinearProgressIndicator();
+        final rows=snap.data??[];
+        if(rows.isEmpty)return const Text('Variasi belum tersedia. Hubungi Admin untuk memastikan pilihan stok.');
+        return Column(children:rows.map((v)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,value:v['id'].toString(),groupValue:selected?['id'].toString(),onChanged:(id)=>setState(()=>selected=rows.firstWhere((x)=>x['id'].toString()==id)),title:Text('${v['color']?.toString().isNotEmpty==true?v['color']:'Warna belum ditentukan'} • ${v['ram']} RAM / ${v['storage']}'),subtitle:Text('Harga ${money(v['cash_price'])} • Stok ${v['stock']}'),)).toList());
+      }),
+      const SizedBox(height:10),Card(child:ListTile(title:const Text('Harga pilihan'),subtitle:Text(money(effective['cash_price'])),trailing:Text('DP ${money(effective['down_payment'])}'))),
+      FilledButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CashPurchaseAddressPage(product:effective))),child:const Text('Beli Tunai')),
+      const SizedBox(height:8),OutlinedButton(onPressed:!widget.verified?null:()=>showGuardValidationNotice(context,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:effective)))),child:Text(widget.verified?'Ajukan Cicilan':'Verifikasi akun dahulu')),
+    ]));
+  }
+}
+
 class ApplyPage extends StatefulWidget {
   final Map<String,dynamic> product;
   const ApplyPage({super.key,required this.product});
@@ -2331,7 +2378,7 @@ class _ApplyPageState extends State<ApplyPage>{
   int tenor=12;String? shippingMethod,selectedPaymentMethod;bool loadingPaymentMethods=true;bool busy=false,agreedTerms=false,shippingInsurance=false;String? error;
   static const shippingMethods=['JNE (Reguler)','JNT (Reguler)','Lion parcel','Ambil Di Toko'];
   List<int> get tenors=>const [3,6,9,12,18,24];
-  double get cash=>(widget.product['cash_price'] as num).toDouble();
+  double get cash=>((widget.product['selected_variant'] is Map?widget.product['selected_variant']['cash_price']:widget.product['cash_price']) as num).toDouble();
   double get dpPercent=>double.tryParse(dp.text)??20;
   double get down=>cash*dpPercent/100;
   double get principal=>(cash-down).clamp(0,double.infinity);
@@ -2351,6 +2398,9 @@ class _ApplyPageState extends State<ApplyPage>{
       final uid=supabase.auth.currentUser!.id;
       final app=await supabase.from('credit_applications').insert({
         'customer_id':uid,'product_id':widget.product['id'],'tenor_months':tenor,'proposed_down_payment':down,
+         'product_variant_id':(widget.product['selected_variant'] is Map?widget.product['selected_variant']['id']:null),
+         'product_variant_snapshot':widget.product['selected_variant'] is Map?{'id':widget.product['selected_variant']['id'],'sku':widget.product['selected_variant']['sku'],'color':widget.product['selected_variant']['color'],'ram':widget.product['selected_variant']['ram'],'storage':widget.product['selected_variant']['storage'],'cash_price':cash}:<String,dynamic>{},
+         'product_price_snapshot':cash,
         'customer_note':note.text.trim(),'shipping_street':shipStreet.text.trim(),'shipping_house_number':shipHouse.text.trim(),
         'shipping_rt_rw':shipRtRw.text.trim(),'shipping_kelurahan':shipKelurahan.text.trim(),'shipping_kecamatan':shipKecamatan.text.trim(),
         'shipping_city':shipCity.text.trim(),'shipping_postal_code':shipPostal.text.trim(),'shipping_method':shippingMethod,
