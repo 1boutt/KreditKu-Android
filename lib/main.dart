@@ -2513,60 +2513,40 @@ class _ProductCatalogVariantPickerState extends State<ProductCatalogVariantPicke
   ]);
 }
 
-class ProductDetailPage extends StatefulWidget {
+class ProductDetailPage extends StatelessWidget {
   final Map<String,dynamic> product;
   final bool verified;
   const ProductDetailPage({super.key,required this.product,required this.verified});
-  @override State<ProductDetailPage> createState()=>_ProductDetailPageState();
-}
-class _ProductDetailPageState extends State<ProductDetailPage> {
-  late Future<List<Map<String,dynamic>>> variants;
-  Map<String,dynamic>? selected;String? selectedColor;String? selectedMemory;
-  @override void initState(){super.initState();variants=_loadVariants();}
-  String _baseModel(String model)=>model.replaceAll(RegExp(r'\s*\d+GB/\d+GB',caseSensitive:false),'').trim().toLowerCase();
-  Future<List<Map<String,dynamic>>> _loadVariants() async {
-    final brand=(widget.product['brand']??'').toString();
-    final base=_baseModel((widget.product['model']??'').toString());
-    final products=List<Map<String,dynamic>>.from(await supabase.from('products').select('id,brand,model,cash_price,down_payment,stock,is_active').eq('brand',brand).eq('is_active',true));
-    final siblings=products.where((p)=>_baseModel((p['model']??'').toString())==base).toList();
-    final ids=siblings.map((p)=>p['id']).where((id)=>id!=null).toList();
-    if(ids.isEmpty)return [];
-    final variantRows=List<Map<String,dynamic>>.from(await supabase.from('product_variants').select('*').eq('is_active',true).inFilter('product_id',ids).order('ram').order('storage'));
-    final rows=<Map<String,dynamic>>[];
-    for(final product in siblings){
-      final matches=variantRows.where((v)=>v['product_id'].toString()==product['id'].toString()).toList();
-      if(matches.isNotEmpty){for(final v in matches){rows.add({...v,'product_id':product['id'],'product_model':product['model'],'product_cash_price':product['cash_price'],'product_down_payment':product['down_payment'],'product_stock':product['stock']});}}
-      else{final model=(product['model']??'').toString();final memory=RegExp(r'(\d+GB)\s*/\s*(\d+GB)',caseSensitive:false).firstMatch(model);rows.add({'id':null,'product_id':product['id'],'product_model':product['model'],'product_cash_price':product['cash_price'],'product_down_payment':product['down_payment'],'product_stock':product['stock'],'sku':null,'color':'','ram':memory?.group(1)??'','storage':memory?.group(2)??'','cash_price':product['cash_price'],'down_payment':product['down_payment'],'stock':product['stock'],'is_active':true});}
-    }
-    if(rows.isNotEmpty){selected=null;selectedColor=null;selectedMemory=null;}
-    return rows;
-  }
-  Map<String,dynamic> get effective {
-    final p=Map<String,dynamic>.from(widget.product);
-    if(selected!=null){p['id']=selected!['product_id'];p['model']=selected!['product_model'];p['cash_price']=selected!['product_cash_price']??selected!['cash_price'];p['down_payment']=selected!['product_down_payment']??selected!['down_payment'];p['selected_variant']={...selected!,'color':selectedColor??selected!['color']};p['selected_color']=selectedColor;}
-    return p;
-  }
-  String _memoryLabel(Map<String,dynamic> v){final ram=(v['ram']??'').toString().trim();final storage=(v['storage']??'').toString().trim();if(ram.isEmpty&&storage.isEmpty)return 'RAM/Memori sesuai varian produk';return '${ram.isEmpty?'-':ram} RAM / ${storage.isEmpty?'-':storage}';}
-  Widget _variantSelector()=>FutureBuilder<List<Map<String,dynamic>>>(future:variants,builder:(context,snap){
-    if(snap.connectionState!=ConnectionState.done)return const Padding(padding:EdgeInsets.symmetric(vertical:12),child:LinearProgressIndicator());final rows=snap.data??[];if(rows.isEmpty)return const Text('Variasi belum tersedia. Hubungi Admin untuk memastikan pilihan stok.');
-    final variantColors=rows.map((v)=>(v['color']??'').toString().trim()).where((v)=>v.isNotEmpty).toSet().toList();final specs=widget.product['specifications'] is Map?Map<String,dynamic>.from(widget.product['specifications'] as Map):<String,dynamic>{};final specColors=specs['colors'] is List?(specs['colors'] as List).map((v)=>v.toString()).where((v)=>v.trim().isNotEmpty).toSet().toList():<String>[];final colors=variantColors.isNotEmpty?variantColors:specColors;final memories=rows.where((v)=>(v['color']??'').toString().trim()==(selectedColor??'')).map(_memoryLabel).toSet().toList();
-    return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Pilih Warna',style:TextStyle(fontSize:16,fontWeight:FontWeight.bold)),...colors.map((color)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,dense:true,title:Text(color),value:color,groupValue:selectedColor,onChanged:(value){if(value==null)return;setState(() { selectedColor=value; selectedMemory=null; selected=null; });})),const Divider(),const Text('Pilih RAM / Memori',style:TextStyle(fontSize:16,fontWeight:FontWeight.bold)),...memories.map((memory)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,dense:true,title:Text(memory),value:memory,groupValue:selectedMemory,onChanged:(value){if(value==null)return;setState(() { selectedMemory=value; selected=rows.firstWhere((v)=>_memoryLabel(v)==value&&(v['color']??'').toString().trim()==(selectedColor??'')); });}))])));
-  });
   @override Widget build(BuildContext context){
-    final p=widget.product;
-    final specs=p['specifications'] is Map?Map<String,dynamic>.from(p['specifications'] as Map):<String,dynamic>{};
-    final desc=(p['description']??'Spesifikasi produk belum tersedia.').toString();
-    return Scaffold(appBar:AppBar(title:const Text('Detail Produk')),body:ListView(padding:const EdgeInsets.all(16),children:[
-      if((p['image_path']??'').toString().isNotEmpty)SizedBox(height:230,child:Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.phone_android,size:90))),
-      const SizedBox(height:10),const Text('Variasi Produk',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),_variantSelector(),const SizedBox(height:8),Text('${p['brand']} ${effective['model']}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
-      const SizedBox(height:8),Text(desc,style:const TextStyle(height:1.45)),
-      const SizedBox(height:14),const Text('Spesifikasi',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-      ...specs.entries.where((e)=>!['source_url','source_type','verified_at','memory_options','colors','storage_options'].contains(e.key)).map((e)=>ListTile(dense:true,title:Text(e.key.replaceAll('_',' ').toUpperCase()),subtitle:Text(e.value.toString()))),
-      const SizedBox(height:12),
-      const SizedBox(height:10),Card(child:ListTile(title:const Text('Harga pilihan'),subtitle:Text(money(effective['cash_price'])),trailing:Text('DP ${money(effective['down_payment'])}'))),
-      FilledButton(onPressed:selected==null||selectedColor==null||selectedMemory==null?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CashPurchaseAddressPage(product:effective))),child:const Text('Beli Tunai')),
-      const SizedBox(height:8),OutlinedButton(onPressed:!widget.verified||selected==null||selectedColor==null||selectedMemory==null?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:effective))),child:Text(widget.verified?'Ajukan Cicilan':'Verifikasi akun dahulu')),
-    ]));
+    final specs=product['specifications'] is Map?Map<String,dynamic>.from(product['specifications'] as Map):<String,dynamic>{};
+    final description=(product['description']??'Spesifikasi produk belum tersedia.').toString();
+    return Scaffold(
+      appBar:AppBar(title:const Text('Detail Produk')),
+      body:ListView(padding:const EdgeInsets.all(16),children:[
+        if((product['image_path']??'').toString().isNotEmpty)
+          SizedBox(height:230,child:Image.network(
+            supabase.storage.from('product-images').getPublicUrl(product['image_path'].toString()),
+            fit:BoxFit.contain,
+            errorBuilder:(_,__,___)=>const Icon(Icons.phone_android,size:90),
+          )),
+        const SizedBox(height:12),
+        Text('${product['brand']??''} ${product['model']??''}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
+        const SizedBox(height:8),
+        Text(description,style:const TextStyle(height:1.45)),
+        const SizedBox(height:14),
+        const Text('Spesifikasi',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+        ...specs.entries.where((e)=>!['source_url','source_type','verified_at','memory_options','colors','storage_options'].contains(e.key)).map((e)=>ListTile(dense:true,title:Text(e.key.replaceAll('_',' ').toUpperCase()),subtitle:Text(e.value.toString()))),
+        const SizedBox(height:12),
+        Card(child:ListTile(title:const Text('Harga mulai dari'),subtitle:Text(money(product['cash_price'])),trailing:Text('DP ${money(product['down_payment'])}'))),
+        const SizedBox(height:8),
+        ProductCatalogVariantPicker(
+          product:product,
+          verified:verified,
+          onBuy:(chosen)async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>CashPurchaseAddressPage(product:chosen)));},
+          onApply:(chosen)async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:chosen)));},
+        ),
+      ]),
+    );
   }
 }
 
