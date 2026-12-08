@@ -1,5 +1,5 @@
 name: kreditku
-description: Freshin Gadget - katalog gadget, variasi produk, pembelian tunai, cicilan, dan pickup toko berbasis lokasi.
+description: Freshin Gadget - katalog gadget, variasi produk, pembelian tunai, cicilan, dan pickup toko berbasis GPS/OpenStreetMap.
 publish_to: 'none'
 version: 1.0.0+42
 environment:
