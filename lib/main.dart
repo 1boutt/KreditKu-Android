@@ -2338,6 +2338,41 @@ Future<XFile?> pickApplicationPhoto(BuildContext context) async {
   catch (_) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Foto tidak dapat dibuka. Periksa izin kamera atau galeri pada HP Anda.'))); return null; }
 }
 
+Future<List<Map<String,dynamic>>> findNearbyPickupStores() async {
+  var permission=await Geolocator.checkPermission();
+  if(permission==LocationPermission.denied) permission=await Geolocator.requestPermission();
+  if(permission==LocationPermission.denied||permission==LocationPermission.deniedForever) throw Exception('Izin lokasi diperlukan untuk mencari toko.');
+  if(!await Geolocator.isLocationServiceEnabled()) throw Exception('Aktifkan GPS terlebih dahulu.');
+  final pos=await Geolocator.getCurrentPosition(locationSettings:const LocationSettings(accuracy:LocationAccuracy.high,timeLimit:Duration(seconds:25)));
+  final query='[out:json][timeout:25];(node(around:50000,${pos.latitude},${pos.longitude})[shop~"^(mobile_phone|electronics|computer)$"];way(around:50000,${pos.latitude},${pos.longitude})[shop~"^(mobile_phone|electronics|computer)$"];relation(around:50000,${pos.latitude},${pos.longitude})[shop~"^(mobile_phone|electronics|computer)$"];);out center tags;';
+  const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+  Object? lastError;
+  for(final endpoint in endpoints){
+    try{
+      final response=await http.post(Uri.parse(endpoint),headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':'FreshinGadget/1.0'},body:{'data':query}).timeout(const Duration(seconds:22));
+      if(response.statusCode!=200)throw Exception('HTTP ${response.statusCode}');
+      final decoded=jsonDecode(response.body);
+      final elements=List<Map<String,dynamic>>.from((decoded['elements'] as List).map((e)=>Map<String,dynamic>.from(e)));
+      final found=<Map<String,dynamic>>[];
+      for(final e in elements){
+        final tags=Map<String,dynamic>.from(e['tags']??{});
+        final lat=(e['lat']??e['center']?['lat']) as num?;
+        final lon=(e['lon']??e['center']?['lon']) as num?;
+        final name=(tags['name']??tags['brand']??'').toString().trim();
+        if(lat==null||lon==null||name.isEmpty)continue;
+        final km=Geolocator.distanceBetween(pos.latitude,pos.longitude,lat.toDouble(),lon.toDouble())/1000;
+        if(km<20||km>50)continue;
+        final address=[tags['addr:street'],tags['addr:suburb'],tags['addr:city'],tags['addr:postcode']].where((x)=>x!=null&&x.toString().trim().isNotEmpty).join(', ');
+        found.add({'name':name,'address':address.isEmpty?'Alamat belum tercatat di OpenStreetMap':address,'latitude':lat.toDouble(),'longitude':lon.toDouble(),'distance_km':double.parse(km.toStringAsFixed(2)),'source':'OpenStreetMap'});
+      }
+      found.sort((a,b)=>(a['distance_km'] as num).compareTo(b['distance_km'] as num));
+      if(found.isNotEmpty)return found.take(12).toList();
+      lastError=Exception('Tidak ada toko yang terdata pada radius 20–50 km.');
+    }catch(e){lastError=e;}
+  }
+  throw Exception('Semua layanan pencarian toko gagal atau tidak mengembalikan hasil: ${lastError??'tidak diketahui'}');
+}
+
 Future<void> showGuardValidationNotice(BuildContext context,VoidCallback continueToApplication) async {await showDialog<void>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(title:const Text('Pemberitahuan'),content:const SingleChildScrollView(child:Text('Transaksi ambil di toko Memakai Sistem protection Guard Validation, Anda tidak bisa memilih toko rekanan kami ,Toko rekanan akan di pilih oleh sistem secara otomatis berdasarkan data terdekat dengan alamat pengiriman yang kamu isi. Informasi toko, alamat dan kode pengambilan akan tertera di invoice. Pastikan anda membawa invoice dan Identitas saat menuju toko rekanan kami.\\n\\nProtection Guard validation adalah cara kami melindungi Data transaksimu agar tidak jatuh kepada pihak yang tidak bertanggung jawab')),actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Close'))]));if(context.mounted)continueToApplication();}
 
 
