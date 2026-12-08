@@ -3123,6 +3123,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     const Text('Menu pengelolaan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold,color:Color(0xFF12345A))),
     const SizedBox(height:8),
     GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:1.35,children:[
+      _adminMenu(Icons.assignment_outlined,'Pengajuan','Tinjau dan proses pengajuan pelanggan',0),
       _adminMenu(Icons.account_balance_outlined,'Metode Pembayaran','Atur rekening dan QRIS',7),
       _adminMenu(Icons.verified_user_outlined,'Verifikasi Pelanggan','Periksa data pelanggan',6),
       _adminMenu(Icons.support_agent_outlined,'Akun CS','Kelola akun Customer Service',5),
