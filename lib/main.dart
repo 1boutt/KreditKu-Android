@@ -1202,6 +1202,92 @@ class _HomeRouterState extends State<HomeRouter> {
   }
 }
 
+class PartnerMerchantBanner extends StatelessWidget {
+  const PartnerMerchantBanner({super.key});
+
+  static const List<Map<String, dynamic>> _partners = [
+    {'name':'Topsell Indonesia','mark':'TOP','color':Color(0xFFE53935)},
+    {'name':'Sentral Ponsel','mark':'SP','color':Color(0xFF1565C0)},
+    {'name':'Dunia Ponsel','mark':'DP','color':Color(0xFF00897B)},
+    {'name':'Erafone','mark':'ERA','color':Color(0xFFD32F2F)},
+    {'name':'King Ponsel','mark':'KP','color':Color(0xFF6A1B9A)},
+    {'name':'BS Store','mark':'BS','color':Color(0xFF263238)},
+    {'name':'Erablue','mark':'EB','color':Color(0xFF1976D2)},
+    {'name':'iBox','mark':'i','color':Color(0xFF212121)},
+    {'name':'King Cell','mark':'KC','color':Color(0xFFEF6C00)},
+    {'name':'Xiaomi Store','mark':'mi','color':Color(0xFFFF6900)},
+    {'name':'Vivo Store','mark':'vivo','color':Color(0xFF1565C0)},
+    {'name':'OPPO Store','mark':'OPPO','color':Color(0xFF2E7D32)},
+    {'name':'Samsung Authorized Store','mark':'SAMSUNG','color':Color(0xFF1428A0)},
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    const navy=Color(0xFF082B55);
+    return Container(
+      width:double.infinity,
+      padding:const EdgeInsets.fromLTRB(17,18,17,17),
+      decoration:BoxDecoration(
+        gradient:const LinearGradient(
+          begin:Alignment.topLeft,end:Alignment.bottomRight,
+          colors:[Color(0xFF073B70),Color(0xFF087E9B),Color(0xFF08AED4)],
+        ),
+        borderRadius:BorderRadius.circular(23),
+        boxShadow:[BoxShadow(color:navy.withOpacity(.20),blurRadius:16,offset:const Offset(0,7))],
+      ),
+      child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[
+          Container(
+            padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),
+            decoration:BoxDecoration(color:Colors.white.withOpacity(.17),borderRadius:BorderRadius.circular(20),border:Border.all(color:Colors.white30)),
+            child:const Text('FRESHIN GADGET • MITRA RESMI',style:TextStyle(color:Colors.white,fontSize:9.5,fontWeight:FontWeight.w800,letterSpacing:.8)),
+          ),
+          const Spacer(),
+          const Icon(Icons.verified_rounded,color:Colors.white,size:20),
+        ]),
+        const SizedBox(height:13),
+        const Text('Upgrade HP-mu sekarang juga!',style:TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.w900,height:1.12)),
+        const SizedBox(height:7),
+        const Text('Nikmati pilihan gadget melalui lebih dari 1.000 mitra merchant kami.',style:TextStyle(color:Colors.white,fontSize:13.5,height:1.4)),
+        const SizedBox(height:15),
+        Container(
+          width:double.infinity,
+          padding:const EdgeInsets.fromLTRB(12,11,12,12),
+          decoration:BoxDecoration(color:Colors.white.withOpacity(.96),borderRadius:BorderRadius.circular(17)),
+          child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('MITRA KAMI !!',style:TextStyle(color:Color(0xFF073B70),fontSize:15,fontWeight:FontWeight.w900,letterSpacing:.7)),
+            const SizedBox(height:10),
+            LayoutBuilder(builder:(context,constraints){
+              final itemWidth=(constraints.maxWidth-10)/2;
+              return Wrap(
+                spacing:10,runSpacing:10,
+                children:_partners.map((partner){
+                  final color=partner['color'] as Color;
+                  return SizedBox(
+                    width:itemWidth,
+                    child:Row(children:[
+                      Container(
+                        width:35,height:35,
+                        alignment:Alignment.center,
+                        decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(10),boxShadow:[BoxShadow(color:color.withOpacity(.18),blurRadius:5,offset:const Offset(0,2))]),
+                        child:Text(partner['mark'] as String,textAlign:TextAlign.center,style:const TextStyle(color:Colors.white,fontSize:partner['mark']=='SAMSUNG'?5.8:10,fontWeight:FontWeight.w900,letterSpacing:-.3)),
+                      ),
+                      const SizedBox(width:7),
+                      Expanded(child:Text(partner['name'] as String,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFF263746),fontSize:10.8,fontWeight:FontWeight.w700,height:1.15))),
+                    ]),
+                  );
+                }).toList(),
+              );
+            }),
+            const SizedBox(height:10),
+            const Text('Dan masih banyak mitra lainnya di berbagai wilayah Indonesia.',style:TextStyle(color:Color(0xFF647381),fontSize:10.5,fontStyle:FontStyle.italic)),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
 class CustomerPage extends StatefulWidget {
   final String? warning;
   const CustomerPage({super.key, this.warning});
@@ -1287,9 +1373,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   Widget _home(){
     const cyan=Color(0xFF08AED4);
     return ListView(padding:const EdgeInsets.fromLTRB(14,10,14,28),children:[
-      const PromoBanner(),
-      const SizedBox(height:10),
-      const ApplicationPromoBanner(),
+      const PartnerMerchantBanner(),
       const SizedBox(height:16),
       Container(
         decoration:BoxDecoration(gradient:const LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0xFFFFFFFF),Color(0xFFE0FAFF)]),borderRadius:BorderRadius.circular(22)),
