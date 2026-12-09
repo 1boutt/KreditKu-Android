@@ -1,4 +1,4 @@
-// Freshin Gadget release 1.0.0+62
+// Freshin Gadget release 1.0.0+63
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -2310,7 +2310,20 @@ class BelanjakuPage extends StatelessWidget {
   const BelanjakuPage({super.key,required this.onPay});
   @override Widget build(BuildContext context)=>DefaultTabController(length:2,child:Column(children:[
     const Padding(padding:EdgeInsets.fromLTRB(14,12,14,4),child:Align(alignment:Alignment.centerLeft,child:Text('Belanjaku',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)))),
-    const TabBar(tabs:[Tab(icon:Icon(Icons.shopping_bag_outlined),text:'Pembelian Tunai'),Tab(icon:Icon(Icons.credit_score_outlined),text:'Pembelian Kredit')]),
+    TabBar(
+      isScrollable:false,
+      labelPadding:const EdgeInsets.symmetric(horizontal:4),
+      indicatorSize:TabBarIndicatorSize.tab,
+      indicatorPadding:const EdgeInsets.symmetric(horizontal:10),
+      indicatorWeight:3,
+      dividerColor:Colors.transparent,
+      labelStyle:const TextStyle(fontSize:12,fontWeight:FontWeight.w800),
+      unselectedLabelStyle:const TextStyle(fontSize:12,fontWeight:FontWeight.w600),
+      tabs:const [
+        Tab(icon:Icon(Icons.shopping_bag_outlined,size:19),text:'Pembelian Tunai'),
+        Tab(icon:Icon(Icons.credit_score_outlined,size:19),text:'Pembelian Kredit'),
+      ],
+    ),
     Expanded(child:TabBarView(children:[CashPurchaseOrdersPage(onPay:onPay),const CustomerOrdersPage()])),
   ]));
 }
@@ -4370,36 +4383,39 @@ class KreditKuLogo extends StatelessWidget {
   const KreditKuLogo({super.key,this.size=64,this.showText=true});
   @override
   Widget build(BuildContext context)=>Column(mainAxisSize:MainAxisSize.min,children:[
-    Container(width:size,height:size,decoration:BoxDecoration(
-      gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF0876D1),Color(0xFF073D79)]),
-      borderRadius:BorderRadius.circular(size*0.25),
-      boxShadow:[BoxShadow(color:const Color(0xFF145DA0).withOpacity(0.18),blurRadius:size*0.16,offset:Offset(0,size*0.05))]
-    ),padding:EdgeInsets.all(size*0.12),child:CustomPaint(painter:KreditKuMarkPainter())),
-    if(showText) Padding(padding:const EdgeInsets.only(top:6),child:Text('Freshin Gadget',style:TextStyle(fontSize:size*0.22,fontWeight:FontWeight.w900,color:const Color(0xFF073D79),letterSpacing:-0.3))),
+    Container(
+      width:size,height:size,
+      decoration:BoxDecoration(
+        color:const Color(0xFF102A4C),
+        borderRadius:BorderRadius.circular(size*0.22),
+      ),
+      padding:EdgeInsets.all(size*0.10),
+      child:CustomPaint(painter:KreditKuMarkPainter()),
+    ),
+    if(showText) Padding(
+      padding:const EdgeInsets.only(top:6),
+      child:Text('Freshin Gadget',style:TextStyle(
+        fontSize:size*0.22,fontWeight:FontWeight.w900,
+        color:const Color(0xFF102A4C),letterSpacing:-0.3,
+      )),
+    ),
   ]);
 }
 
 class KreditKuMarkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas,Size size) {
-    final sx=size.width/100, sy=size.height/100;
-    canvas.save();canvas.scale(sx,sy);
-    final white=Paint()..color=Colors.white;
-    final orange=Paint()..color=const Color(0xFFFF8A00);
-    final green=Paint()..color=const Color(0xFF7BD34A);
-    final phone=RRect.fromRectAndRadius(const Rect.fromLTWH(12,10,48,78),const Radius.circular(9));
-    canvas.drawRRect(phone,white);
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(17,18,38,56),const Radius.circular(4)),Paint()..color=const Color(0xFF0B73C8));
-    canvas.drawCircle(const Offset(36,81),2.4,Paint()..color=const Color(0xFF0B73C8));
-    final bag=Path()..moveTo(58,39)..lineTo(91,39)..lineTo(96,85)..quadraticBezierTo(96,91,90,91)..lineTo(59,91)..quadraticBezierTo(53,91,54,85)..close();
-    canvas.drawShadow(bag,Colors.black.withOpacity(.25),3,true);canvas.drawPath(bag,orange);
-    final handle=Path()..moveTo(66,41)..quadraticBezierTo(66,20,75,20)..quadraticBezierTo(84,20,84,41);
-    canvas.drawPath(handle,Paint()..color=Colors.white..style=PaintingStyle.stroke..strokeWidth=5..strokeCap=StrokeCap.round);
-    final cart=Path()..moveTo(23,35)..lineTo(29,35)..lineTo(34,57)..lineTo(50,57)..lineTo(55,43)..lineTo(31,43);
-    canvas.drawPath(cart,Paint()..color=Colors.white..style=PaintingStyle.stroke..strokeWidth=3..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round);
-    canvas.drawCircle(const Offset(37,64),2.6,white);canvas.drawCircle(const Offset(49,64),2.6,white);
-    final leaf=Path()..moveTo(76,16)..quadraticBezierTo(78,5,92,7)..quadraticBezierTo(91,19,76,16)..close();
-    canvas.drawPath(leaf,green);
+    final textPainter=TextPainter(
+      text:const TextSpan(text:'FG',style:TextStyle(
+        color:Colors.white,fontSize:66,fontWeight:FontWeight.w900,
+        letterSpacing:-7,fontFamily:'sans-serif',
+      )),
+      textDirection:TextDirection.ltr,
+      textAlign:TextAlign.center,
+    )..layout(maxWidth:100);
+    canvas.save();
+    canvas.scale(size.width/100,size.height/100);
+    textPainter.paint(canvas,Offset((100-textPainter.width)/2,(100-textPainter.height)/2-2));
     canvas.restore();
   }
   @override bool shouldRepaint(covariant KreditKuMarkPainter oldDelegate)=>false;
