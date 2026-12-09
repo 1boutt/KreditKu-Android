@@ -1,4 +1,4 @@
-// Freshin Gadget release 1.0.0+57
+// Freshin Gadget release 1.0.0+59
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -771,6 +771,9 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   bool _emailVerified = false;
   bool _recoveringPassword = false;
   bool _permissionPromptStarted = false;
+  bool _notificationCheckRunning = false;
+  bool _notificationPromptVisible = false;
+  bool _notificationPromptedThisSession = false;
   Timer? _updateRetryTimer;
   Timer? _updateSecondRetryTimer;
   Timer? _updatePeriodicTimer;
@@ -796,9 +799,11 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
         if (mounted) KreditKuUpdateService.checkAndPrompt(context);
       });
       if (mounted) await _requestFirstInstallPermissions();
+      if (mounted) await _checkNotificationPermission();
     });
     _authSubscription = supabase.auth.onAuthStateChange.listen((state) async {
       if (state.event == AuthChangeEvent.signedIn) {
+        await _checkNotificationPermission();
         await FirebasePushService.syncCurrentUser();
       }
       if (state.event == AuthChangeEvent.passwordRecovery) {
@@ -818,6 +823,80 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
       KreditKuUpdateService.checkAndPrompt(context);
+      _checkNotificationPermission(requestIfUndetermined: false);
+    }
+  }
+
+  Future<void> _checkNotificationPermission({bool requestIfUndetermined = true}) async {
+    if (!mounted || supabase.auth.currentUser == null || _notificationCheckRunning) return;
+    _notificationCheckRunning = true;
+    try {
+      var settings = await FirebaseMessaging.instance.getNotificationSettings();
+      if (settings.authorizationStatus == AuthorizationStatus.notDetermined && requestIfUndetermined) {
+        settings = await FirebaseMessaging.instance.requestPermission(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+      }
+
+      final enabled = settings.authorizationStatus == AuthorizationStatus.authorized ||
+          settings.authorizationStatus == AuthorizationStatus.provisional;
+      if (enabled) {
+        _notificationPromptedThisSession = false;
+        await FirebasePushService.syncCurrentUser();
+        return;
+      }
+
+      if (settings.authorizationStatus == AuthorizationStatus.denied &&
+          !_notificationPromptedThisSession &&
+          !_notificationPromptVisible &&
+          mounted) {
+        _notificationPromptedThisSession = true;
+        _notificationPromptVisible = true;
+        final shouldEnable = await showDialog<bool>(
+          context: context,
+          barrierDismissible: true,
+          builder: (dialogContext) => AlertDialog(
+            icon: const Icon(Icons.notifications_off_rounded, color: Color(0xFF145DA0), size: 38),
+            title: const Text('Aktifkan Notifikasi Freshin Gadget'),
+            content: const Text(
+              'Notifikasi sedang dimatikan. Aktifkan notifikasi agar Anda tidak ketinggalan informasi status pengajuan, pembayaran, dan pembaruan akun.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Nanti'),
+              ),
+              FilledButton.icon(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                icon: const Icon(Icons.notifications_active_outlined),
+                label: const Text('Aktifkan Notifikasi'),
+              ),
+            ],
+          ),
+        );
+        _notificationPromptVisible = false;
+
+        if (shouldEnable == true && mounted) {
+          var requested = await FirebaseMessaging.instance.requestPermission(
+            alert: true,
+            badge: true,
+            sound: true,
+          );
+          if (requested.authorizationStatus == AuthorizationStatus.authorized ||
+              requested.authorizationStatus == AuthorizationStatus.provisional) {
+            await FirebasePushService.syncCurrentUser();
+            _notificationPromptedThisSession = false;
+          } else {
+            await openAppSettings();
+          }
+        }
+      }
+    } catch (error) {
+      debugPrint('Freshin Gadget notification permission check failed: $error');
+    } finally {
+      _notificationCheckRunning = false;
     }
   }
 
