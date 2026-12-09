@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "275067572016",
+    "project_id": "freshin-gadget-a51a4",
+    "storage_bucket": "freshin-gadget-a51a4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:275067572016:android:30cf3e77b5ca83e60742f5",
+        "android_client_info": {
+          "package_name": "id.freshingadget.kreditku"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAs3SRW5deXD5fEuP88AaUL_FCh_269lNw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
