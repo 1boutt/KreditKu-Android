@@ -37,6 +37,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 class FirebasePushService {
   static bool _initialized = false;
+  static bool _syncInProgress = false;
 
   static Future<void> initialize() async {
     if (_initialized) return;
@@ -64,40 +65,78 @@ class FirebasePushService {
     FirebaseMessaging.onMessageOpenedApp.listen((message) {
       debugPrint('Freshin Gadget notification opened: ${message.data}');
     });
-    FirebaseMessaging.instance.onTokenRefresh.listen(_saveToken);
+    FirebaseMessaging.instance.onTokenRefresh.listen((token) async {
+      // A token refresh can happen before login. Re-read the active session
+      // instead of dropping the refreshed token when no user is signed in.
+      await syncCurrentUser(refreshedToken: token);
+    });
     await syncCurrentUser();
   }
 
-  static Future<void> syncCurrentUser() async {
+  static Future<void> syncCurrentUser({String? refreshedToken}) async {
+    if (_syncInProgress) return;
     final user = supabase.auth.currentUser;
-    if (user == null) return;
+    if (user == null) {
+      debugPrint('Freshin Gadget FCM: waiting for authenticated user.');
+      return;
+    }
+    _syncInProgress = true;
     try {
-      var settings = await FirebaseMessaging.instance.getNotificationSettings();
-      if (settings.authorizationStatus == AuthorizationStatus.notDetermined) {
-        settings = await FirebaseMessaging.instance.requestPermission(
-          alert: true, badge: true, sound: true,
-        );
+      final settings = await FirebaseMessaging.instance.getNotificationSettings();
+      final allowed = settings.authorizationStatus == AuthorizationStatus.authorized ||
+          settings.authorizationStatus == AuthorizationStatus.provisional;
+      if (!allowed) {
+        debugPrint('Freshin Gadget FCM: notification permission is not enabled (${settings.authorizationStatus}).');
+        return;
       }
-      if (settings.authorizationStatus == AuthorizationStatus.denied) return;
-      final token = await FirebaseMessaging.instance.getToken();
-      if (token != null && token.isNotEmpty) await _saveToken(token);
+
+      // Retry transient Firebase/Supabase startup races. The token is
+      // confirmed in Supabase before registration is considered complete.
+      Object? lastError;
+      for (var attempt = 1; attempt <= 4; attempt++) {
+        try {
+          final token = refreshedToken ?? await FirebaseMessaging.instance.getToken();
+          if (token == null || token.isEmpty) {
+            throw StateError('Firebase returned an empty device token.');
+          }
+          final saved = await _saveToken(token, expectedUserId: user.id);
+          if (saved) {
+            debugPrint('Freshin Gadget FCM: device token registered for user ${user.id}.');
+            return;
+          }
+          throw StateError('Supabase did not confirm the saved device token.');
+        } catch (error) {
+          lastError = error;
+          debugPrint('Freshin Gadget FCM registration attempt $attempt failed: $error');
+          if (attempt < 4) {
+            await Future.delayed(Duration(seconds: attempt * 2));
+          }
+        }
+      }
+      debugPrint('Freshin Gadget FCM registration exhausted retries: $lastError');
     } catch (error) {
       debugPrint('Freshin Gadget FCM registration failed: $error');
+    } finally {
+      _syncInProgress = false;
     }
   }
 
-  static Future<void> _saveToken(String token) async {
+  static Future<bool> _saveToken(String token, {String? expectedUserId}) async {
     final user = supabase.auth.currentUser;
-    if (user == null || token.isEmpty) return;
+    if (user == null || token.isEmpty || (expectedUserId != null && user.id != expectedUserId)) {
+      return false;
+    }
     try {
-      await supabase.from('device_push_tokens').upsert({
+      final result = await supabase.from('device_push_tokens').upsert({
         'token': token,
         'user_id': user.id,
-        'platform': 'android',
+        'platform': Platform.isAndroid ? 'android' : Platform.operatingSystem,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }, onConflict: 'token');
+      }, onConflict: 'token').select('token,user_id').maybeSingle();
+      return result != null && result['token'] == token && result['user_id'] == user.id;
     } catch (error) {
       debugPrint('Freshin Gadget FCM token save failed: $error');
+      return false;
     }
   }
 
@@ -115,7 +154,6 @@ class FirebasePushService {
     await supabase.auth.signOut();
   }
 }
-
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
