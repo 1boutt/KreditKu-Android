@@ -27,17 +27,17 @@ section{padding:clamp(38px,6vw,64px) 0}.section-head{display:flex;justify-conten
 .card{background:#fff;border:1px solid #e2edf4;border-radius:18px;overflow:hidden;box-shadow:0 8px 24px #0a3a5710}
 .product-image{height:190px;background:linear-gradient(145deg,#e9f8ff,#d9f3fa);display:grid;place-items:center;padding:14px}.product-image img{width:100%;height:100%;object-fit:contain}.placeholder{font-size:3.2rem}
 .card-body{padding:15px}.tag{font-size:.7rem;font-weight:800;color:#087ea4;letter-spacing:.08em}.card h3{font-size:1rem;margin:5px 0 10px}.price{font-size:1.05rem;font-weight:850;color:#075985}.meta{font-size:.8rem;color:var(--muted);margin-top:5px}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.step{background:#fff;padding:22px;border:1px solid #e2edf4;border-radius:18px}.num{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#cffafe;color:#075985;font-weight:900}.step h3{margin:12px 0 5px}.step p{margin:0;color:var(--muted);font-size:.92rem}
+.partner-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.partner-tile{background:#fff;border:1px solid #e2edf4;border-radius:16px;padding:17px 14px;display:flex;align-items:center;gap:11px;min-width:0;box-shadow:0 8px 24px #0a3a5710}.partner-mark{width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:linear-gradient(145deg,#073b63,#08aed4);color:#fff;display:grid;place-items:center;font-weight:900;font-size:.76rem}.partner-tile strong{font-size:.91rem;line-height:1.25;overflow-wrap:anywhere}.partner-note{margin-top:16px;padding:14px 16px;border-radius:14px;background:#e8f6fb;color:#456477;font-size:.88rem}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.step{background:#fff;padding:22px;border:1px solid #e2edf4;border-radius:18px}.num{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#cffafe;color:#075985;font-weight:900}.step h3{margin:12px 0 5px}.step p{margin:0;color:var(--muted);font-size:.92rem}
 .cta{background:linear-gradient(110deg,#073b63,#087ea4);color:#fff;border-radius:26px;padding:clamp(22px,4vw,36px);display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}.cta>div{min-width:0;flex:1 1 260px}.cta .btn{flex:0 0 auto}.cta h2{margin:0 0 7px}.cta p{margin:0;color:#d8f3fc}
 footer{background:#062b45;color:#d3e8f2;padding:28px 0;font-size:.86rem}footer .foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr;padding-top:36px}.hero-art{justify-self:center;max-width:100%;min-height:220px}.steps{grid-template-columns:1fr}}
+@media(max-width:850px){.partner-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr;padding-top:36px}.hero-art{justify-self:center;max-width:100%;min-height:220px}.steps{grid-template-columns:1fr}}
 @media(max-width:560px){.wrap{width:min(100% - 28px,1120px)}nav{align-items:flex-start;flex-direction:column}.navlinks{width:100%;justify-content:flex-start;gap:8px 14px}.navlinks a{font-size:.82rem}.hero{padding-top:30px}.hero h1{font-size:clamp(2rem,10vw,2.8rem)}.hero p{font-size:.98rem}.promo-grid{grid-template-columns:1fr;gap:10px}.hero-art{min-height:205px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.product-image{height:145px}.card-body{padding:12px}.price{font-size:.95rem}.meta{overflow-wrap:anywhere;font-size:.76rem}.cta{display:flex;align-items:flex-start}.cta .btn{margin-top:0;width:100%}footer .foot{display:grid;gap:10px}}
 </style>
 </head>
 <body>
 <header>
  <div class="wrap">
-  <nav><div class="brand">Freshin Gadget<small>Solusi cicilan gadget</small></div><div class="navlinks"><a href="#produk">Produk</a><a href="#cara">Cara Pengajuan</a><a href="#unduh">Unduh APK</a></div></nav>
+  <nav><div class="brand">Freshin Gadget<small>Solusi cicilan gadget</small></div><div class="navlinks"><a href="#produk">Produk</a><a href="#mitra">Toko Mitra</a><a href="#cara">Cara Pengajuan</a><a href="#unduh">Unduh APK</a></div></nav>
   <div class="hero">
    <div class="hero-copy"><div class="eyebrow">Saatnya upgrade, bestie!</div><h1>Gadget baru? Gaskeun bareng Freshin Gadget! ✨</h1><p>HP incaran makin dekat. Cek pilihan gadget, intip info harga dan uang muka, lalu pilih cara belanja yang paling pas buat kamu.</p><div class="promo-grid"><article class="promo-card"><h2>🛍️ Beli sekarang, gadget-mu di Freshin Gadget!</h2><p>Yuk, pilih HP favoritmu. Saatnya tampil makin <strong>fresh</strong> dengan gadget baru yang bikin aktivitas makin sat-set!</p></article><article class="promo-card"><h2>📱 Mau HP baru? Ajukan lewat mitra kami!</h2><p>Punya incaran? Kenalan dengan mitra kami dan ikuti info pengajuan melalui aplikasi. <strong>Gas upgrade, jangan cuma wishlist!</strong></p></article></div><div class="actions"><a class="btn" href="#produk">Cek Gadget Pilihan</a><a class="btn secondary" href="#unduh">Download Aplikasi</a></div></div>
    <div class="hero-art" aria-label="Ilustrasi smartphone"><div class="orb"></div><div class="phone"></div></div>
@@ -48,6 +48,25 @@ footer{background:#062b45;color:#d3e8f2;padding:28px 0;font-size:.86rem}footer .
 <section id="produk"><div class="wrap">
  <div class="section-head"><div><h2>Produk pilihan</h2><p>Katalog gadget pilihan Freshin Gadget.</p></div><div class="status" id="product-status">Memuat katalog…</div></div>
  <div class="grid" id="products"></div>
+</div></section>
+<section id="mitra"><div class="wrap">
+ <div class="section-head"><div><h2>Toko & jaringan mitra</h2><p>Kenali nama merchant dan jaringan toko yang juga ditampilkan pada aplikasi Freshin Gadget.</p></div></div>
+ <div class="partner-grid">
+  <article class="partner-tile"><span class="partner-mark">TOP</span><strong>Topsell Indonesia</strong></article>
+  <article class="partner-tile"><span class="partner-mark">SP</span><strong>Sentral Ponsel</strong></article>
+  <article class="partner-tile"><span class="partner-mark">DP</span><strong>Dunia Ponsel</strong></article>
+  <article class="partner-tile"><span class="partner-mark">ERA</span><strong>Erafone</strong></article>
+  <article class="partner-tile"><span class="partner-mark">KP</span><strong>King Ponsel</strong></article>
+  <article class="partner-tile"><span class="partner-mark">BS</span><strong>BS Store</strong></article>
+  <article class="partner-tile"><span class="partner-mark">EB</span><strong>Erablue</strong></article>
+  <article class="partner-tile"><span class="partner-mark">i</span><strong>iBox</strong></article>
+  <article class="partner-tile"><span class="partner-mark">KC</span><strong>King Cell</strong></article>
+  <article class="partner-tile"><span class="partner-mark">mi</span><strong>Xiaomi Store</strong></article>
+  <article class="partner-tile"><span class="partner-mark">V</span><strong>Vivo Store</strong></article>
+  <article class="partner-tile"><span class="partner-mark">OP</span><strong>OPPO Store</strong></article>
+  <article class="partner-tile"><span class="partner-mark">SAM</span><strong>Samsung Authorized Store</strong></article>
+ </div>
+ <div class="partner-note">Nama-nama di atas mengikuti daftar merchant yang saat ini tercantum di aplikasi. Ketersediaan toko, produk, dan layanan dapat berbeda menurut wilayah. Konfirmasikan status kerja sama dan ketersediaan sebelum melakukan transaksi.</div>
 </div></section>
 <section id="cara"><div class="wrap"><div class="section-head"><div><h2>Bagaimana cara mengajukan?</h2><p>Informasi produk dan pengajuan tersedia melalui aplikasi Freshin Gadget.</p></div></div>
  <div class="steps"><article class="step"><div class="num">1</div><h3>Daftar dan lengkapi data</h3><p>Buat akun, lengkapi informasi yang diminta, lalu kirim pengajuan Anda.</p></article><article class="step"><div class="num">2</div><h3>Tunggu verifikasi</h3><p>Admin akan meninjau data dan memberikan informasi status pengajuan.</p></article><article class="step"><div class="num">3</div><h3>Checkout gadget</h3><p>Jika disetujui, lanjutkan proses pembayaran uang muka melalui aplikasi.</p></article></div>
