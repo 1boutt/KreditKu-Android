@@ -1,4 +1,4 @@
-// Freshin Gadget release 1.0.0+59
+// Freshin Gadget release 1.0.0+60
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -178,6 +178,7 @@ class TipzyCheckoutPage extends StatefulWidget {
   final String? fallbackCheckoutUrl;
   final String? instrumentType;
   final String? expiresAt;
+  final Future<void> Function() onChangePaymentMethod;
 
   const TipzyCheckoutPage({
     super.key,
@@ -191,6 +192,7 @@ class TipzyCheckoutPage extends StatefulWidget {
     this.fallbackCheckoutUrl,
     this.instrumentType,
     this.expiresAt,
+    required this.onChangePaymentMethod,
   });
 
   @override
@@ -237,6 +239,14 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
     } finally {
       _checkingStatus = false;
     }
+  }
+
+  Future<void> _changePaymentMethod() async {
+    if (_paymentStatus == 'paid') return;
+    _statusTimer?.cancel();
+    final changeMethod = widget.onChangePaymentMethod;
+    Navigator.of(context).pop();
+    await changeMethod();
   }
 
   Future<void> _manualPaymentCheck() async {
@@ -442,6 +452,20 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                       const SizedBox(height: 8),
                       const Text('Sistem memeriksa pembayaran otomatis. Anda juga dapat menekan tombol kapan saja. Konfirmasi yang lebih dahulu diterima sistem akan langsung ditampilkan.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
                       const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFFB45309),
+                            side: const BorderSide(color: Color(0xFFF59E0B)),
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                          ),
+                          onPressed: _changePaymentMethod,
+                          icon: const Icon(Icons.swap_horiz_rounded),
+                          label: const Text('Ganti Metode Pembayaran'),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton.icon(
@@ -1779,6 +1803,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         redirectUrl:redirect!=null&&redirect.scheme=='https'&&redirect.host.isNotEmpty?redirect.toString():null,
         fallbackCheckoutUrl:fallback!=null&&fallback.scheme=='https'&&fallback.host.isNotEmpty?fallback.toString():null,
         instrumentType:(instructions['instrument_type']??'').toString(),expiresAt:tx['expires_at']?.toString(),
+        onChangePaymentMethod:()=>_showCashPurchasePaymentChooser(orderId),
       )));
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui setelah konfirmasi Tipzy diterima.')));
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
@@ -2407,6 +2432,9 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         fallbackCheckoutUrl:fallbackUri!=null&&fallbackUri.scheme=='https'&&fallbackUri.host.isNotEmpty?fallbackUri.toString():null,
         instrumentType:(instructions['instrument_type']??'').toString(),
         expiresAt:tx['expires_at']?.toString(),
+        onChangePaymentMethod:()=>_showPaymentMethodChooser(
+          transactionType:transactionType,applicationId:applicationId,installmentId:installmentId,
+        ),
       )));
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui otomatis setelah Tipzy mengirim konfirmasi.')));
     }catch(e){
