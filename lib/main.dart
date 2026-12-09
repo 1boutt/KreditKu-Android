@@ -391,10 +391,17 @@ class KreditKuUpdateService {
   // Fallback when GitHub's unauthenticated API is temporarily unavailable.
   static Future<Map<String, dynamic>?> _fetchLatestReleaseFallback() async {
     try {
+      final latestUri = Uri.parse(_latestReleasePage).replace(
+        queryParameters: {'fresh_check': DateTime.now().millisecondsSinceEpoch.toString()},
+      );
       final response = await http.get(
-        Uri.parse(_latestReleasePage),
-        headers: const {'Cache-Control': 'no-cache'},
-      ).timeout(const Duration(seconds: 15));
+        latestUri,
+        headers: const {
+          'Cache-Control': 'no-cache, no-store, max-age=0',
+          'Pragma': 'no-cache',
+          'User-Agent': 'Freshin-Gadget-Android-Updater',
+        },
+      ).timeout(const Duration(seconds: 8));
       if (response.statusCode != 200) return null;
       final finalUri = response.request?.url;
       if (finalUri == null) return null;
@@ -435,7 +442,7 @@ class KreditKuUpdateService {
 
     final now = DateTime.now();
     if (_lastSuccessfulCheckAt != null &&
-        now.difference(_lastSuccessfulCheckAt!) < const Duration(minutes: 1)) {
+        now.difference(_lastSuccessfulCheckAt!) < const Duration(seconds: 20)) {
       return;
     }
 
@@ -443,14 +450,22 @@ class KreditKuUpdateService {
     try {
       List<dynamic> decoded;
       try {
+        final apiUri = Uri.parse(_releaseApi).replace(
+          queryParameters: {
+            'per_page': '100',
+            'fresh_check': DateTime.now().millisecondsSinceEpoch.toString(),
+          },
+        );
         final response = await http.get(
-          Uri.parse(_releaseApi),
+          apiUri,
           headers: const {
             'Accept': 'application/vnd.github+json',
             'X-GitHub-Api-Version': '2022-11-28',
-            'Cache-Control': 'no-cache',
+            'Cache-Control': 'no-cache, no-store, max-age=0',
+            'Pragma': 'no-cache',
+            'User-Agent': 'Freshin-Gadget-Android-Updater',
           },
-        ).timeout(const Duration(seconds: 15));
+        ).timeout(const Duration(seconds: 8));
         final body = response.statusCode == 200
             ? jsonDecode(response.body)
             : null;
@@ -660,6 +675,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   bool _recoveringPassword = false;
   bool _permissionPromptStarted = false;
   Timer? _updateRetryTimer;
+  Timer? _updateSecondRetryTimer;
   Timer? _updatePeriodicTimer;
 
   @override
@@ -669,13 +685,17 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted) await KreditKuUpdateService.checkAndPrompt(context);
       if (!mounted) return;
-      // Retry after startup and periodically while the app remains open.
+      // Retry quickly after startup, then keep checking while foregrounded.
       _updateRetryTimer?.cancel();
-      _updateRetryTimer = Timer(const Duration(seconds: 25), () {
+      _updateRetryTimer = Timer(const Duration(seconds: 12), () {
+        if (mounted) KreditKuUpdateService.checkAndPrompt(context);
+      });
+      _updateSecondRetryTimer?.cancel();
+      _updateSecondRetryTimer = Timer(const Duration(seconds: 40), () {
         if (mounted) KreditKuUpdateService.checkAndPrompt(context);
       });
       _updatePeriodicTimer?.cancel();
-      _updatePeriodicTimer = Timer.periodic(const Duration(minutes: 2), (_) {
+      _updatePeriodicTimer = Timer.periodic(const Duration(minutes: 1), (_) {
         if (mounted) KreditKuUpdateService.checkAndPrompt(context);
       });
       if (mounted) await _requestFirstInstallPermissions();
@@ -750,6 +770,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _updateRetryTimer?.cancel();
+    _updateSecondRetryTimer?.cancel();
     _updatePeriodicTimer?.cancel();
     _linkSubscription?.cancel();
     _authSubscription?.cancel();
