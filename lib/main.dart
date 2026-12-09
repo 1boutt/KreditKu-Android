@@ -1771,7 +1771,7 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
     if(findingPickupStores)return;
     setState(()=>findingPickupStores=true);
     try{final found=await findNearbyPickupStores();if(!mounted)return;setState(()=>pickupStores=found);}
-    catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pencarian toko belum berhasil: ${e.toString().replaceFirst('Exception: ','')}')));}
+    catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Toko Mitra Freshin Gadget terdekat belum ditemukan. Silakan coba metode pengiriman lain.')));}
     if(mounted)setState(()=>findingPickupStores=false);
   }
   Future<void> _loadProfile()async{try{final p=await supabase.from('profiles').select('full_name,phone,shipping_address').eq('id',supabase.auth.currentUser!.id).single();name.text=(p['full_name']??'').toString();phone.text=(p['phone']??'').toString();street.text=(p['shipping_address']??'').toString();}catch(_){}}
@@ -2667,7 +2667,7 @@ class _ApplyPageState extends State<ApplyPage>{
     if(findingPickupStores)return;
     setState(()=>findingPickupStores=true);
     try{final found=await findNearbyPickupStores();if(!mounted)return;setState(()=>pickupStores=found);}
-    catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pencarian toko belum berhasil: ${e.toString().replaceFirst('Exception: ','')}')));}
+    catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Toko Mitra Freshin Gadget terdekat belum ditemukan. Silakan coba metode pengiriman lain.')));}
     if(mounted)setState(()=>findingPickupStores=false);
   }
   Future<void> send()async{
