@@ -1203,6 +1203,19 @@ class _LoginPageState extends State<LoginPage> {
         if (mounted) setState(() { busy = false; error = 'Kode marketing tidak valid atau sudah tidak aktif. Periksa kembali kode dari marketing Anda.'; });
         return;
       }
+      // Check phone availability before creating the Auth user so the database
+      // trigger's duplicate-phone rejection can be shown as a clear message.
+      final phoneRegistered = await supabase.rpc(
+        'is_customer_phone_registered',
+        params: {'p_phone': phone.text.trim()},
+      );
+      if (phoneRegistered == true) {
+        if (mounted) setState(() {
+          busy = false;
+          error = 'Nomor HP ini sudah terdaftar. Gunakan nomor HP lain atau login ke akun yang sudah ada.';
+        });
+        return;
+      }
       final response = await supabase.auth.signUp(
         email: email.text.trim(),
         password: password.text,
@@ -1225,11 +1238,24 @@ class _LoginPageState extends State<LoginPage> {
         });
       }
     } on AuthException catch (e) {
+      // A race or Auth API wrapper can hide the Postgres trigger message.
+      // Recheck the submitted phone and translate that case for the customer.
+      var duplicatePhone = false;
+      try {
+        duplicatePhone = await supabase.rpc(
+          'is_customer_phone_registered',
+          params: {'p_phone': phone.text.trim()},
+        ) == true;
+      } catch (_) {
+        // Keep the original Auth error if the lookup itself is unavailable.
+      }
       if (mounted) {
         final message = e.message.toLowerCase();
-        setState(() => error = message.contains('already registered') || message.contains('user already')
-          ? 'Email ini sudah terdaftar. Silakan masuk, atau gunakan email lain untuk akun pelanggan.'
-          : e.message);
+        setState(() => error = duplicatePhone
+          ? 'Nomor HP ini sudah terdaftar. Gunakan nomor HP lain atau login ke akun yang sudah ada.'
+          : (message.contains('already registered') || message.contains('user already')
+            ? 'Email ini sudah terdaftar. Silakan masuk, atau gunakan email lain untuk akun pelanggan.'
+            : 'Pendaftaran belum berhasil. Silakan periksa data dan koneksi internet, lalu coba lagi.'));
       }
     } on SocketException {
       if (mounted) setState(() => error = 'HP tidak dapat menemukan server Freshin Gadget. Periksa jaringan internet, coba ganti Wi-Fi/data seluler, lalu coba lagi. Jika masih gagal, periksa pengaturan DNS Pribadi atau VPN.');
