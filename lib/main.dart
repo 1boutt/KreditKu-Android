@@ -9,6 +9,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter/services.dart';
 import 'package:gal/gal.dart';
@@ -25,9 +27,102 @@ const supabaseUrl = 'https://ghrutmazeuygkfmzjwtf.supabase.co';
 const supabaseAnonKey = 'sb_publishable_UDVIAsB2DsrYDwWuyvXXwg_W7pnm_sb';
 const passwordRecoveryRedirect = 'kreditku://auth-callback';
 
+final GlobalKey<ScaffoldMessengerState> rootScaffoldMessengerKey =
+    GlobalKey<ScaffoldMessengerState>();
+
+@pragma('vm:entry-point')
+Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  await Firebase.initializeApp();
+}
+
+class FirebasePushService {
+  static bool _initialized = false;
+
+  static Future<void> initialize() async {
+    if (_initialized) return;
+    _initialized = true;
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+    FirebaseMessaging.onMessage.listen((message) {
+      final title = message.notification?.title ??
+          (message.data['title'] ?? 'Freshin Gadget').toString();
+      final body = message.notification?.body ??
+          (message.data['message'] ?? 'Ada pembaruan untuk akun Anda.').toString();
+      rootScaffoldMessengerKey.currentState?.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text(body),
+            ],
+          ),
+        ),
+      );
+    });
+    FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      debugPrint('Freshin Gadget notification opened: ${message.data}');
+    });
+    FirebaseMessaging.instance.onTokenRefresh.listen(_saveToken);
+    await syncCurrentUser();
+  }
+
+  static Future<void> syncCurrentUser() async {
+    final user = supabase.auth.currentUser;
+    if (user == null) return;
+    try {
+      var settings = await FirebaseMessaging.instance.getNotificationSettings();
+      if (settings.authorizationStatus == AuthorizationStatus.notDetermined) {
+        settings = await FirebaseMessaging.instance.requestPermission(
+          alert: true, badge: true, sound: true,
+        );
+      }
+      if (settings.authorizationStatus == AuthorizationStatus.denied) return;
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token != null && token.isNotEmpty) await _saveToken(token);
+    } catch (error) {
+      debugPrint('Freshin Gadget FCM registration failed: $error');
+    }
+  }
+
+  static Future<void> _saveToken(String token) async {
+    final user = supabase.auth.currentUser;
+    if (user == null || token.isEmpty) return;
+    try {
+      await supabase.from('device_push_tokens').upsert({
+        'token': token,
+        'user_id': user.id,
+        'platform': 'android',
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }, onConflict: 'token');
+    } catch (error) {
+      debugPrint('Freshin Gadget FCM token save failed: $error');
+    }
+  }
+
+  static Future<void> signOut() async {
+    final user = supabase.auth.currentUser;
+    try {
+      final token = await FirebaseMessaging.instance.getToken();
+      if (user != null && token != null) {
+        await supabase.from('device_push_tokens').delete()
+            .eq('token', token).eq('user_id', user.id);
+      }
+    } catch (error) {
+      debugPrint('Freshin Gadget FCM token cleanup failed: $error');
+    }
+    await supabase.auth.signOut();
+  }
+}
+
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseAnonKey);
+  await FirebasePushService.initialize();
   runApp(const KreditKuApp());
 }
 
@@ -372,6 +467,7 @@ class KreditKuApp extends StatelessWidget {
   const KreditKuApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
+    scaffoldMessengerKey: rootScaffoldMessengerKey,
     title: 'Freshin Gadget',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF145DA0)), useMaterial3: true),
@@ -702,11 +798,14 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
       if (mounted) await _requestFirstInstallPermissions();
     });
     _authSubscription = supabase.auth.onAuthStateChange.listen((state) async {
+      if (state.event == AuthChangeEvent.signedIn) {
+        await FirebasePushService.syncCurrentUser();
+      }
       if (state.event == AuthChangeEvent.passwordRecovery) {
         if(mounted) setState(()=>_recoveringPassword=true);
       }
       if (_verificationPending && state.event == AuthChangeEvent.signedIn) {
-        try { await supabase.auth.signOut(); } catch (_) {}
+        try { await FirebasePushService.signOut(); } catch (_) {}
         if (mounted) setState(() => _emailVerified = true);
       }
     });
@@ -755,14 +854,14 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     if (uri.queryParameters['verified'] == '1') {
       _verificationPending = false;
       if (supabase.auth.currentSession != null) {
-        try { await supabase.auth.signOut(); } catch (_) {}
+        try { await FirebasePushService.signOut(); } catch (_) {}
       }
       if (mounted) setState(() => _emailVerified = true);
       return;
     }
     _verificationPending = true;
     if (supabase.auth.currentSession != null) {
-      try { await supabase.auth.signOut(); } catch (_) {}
+      try { await FirebasePushService.signOut(); } catch (_) {}
       if (mounted) setState(() => _emailVerified = true);
     }
   }
@@ -870,7 +969,7 @@ class _LoginPageState extends State<LoginPage> {
       if (response.user != null && response.session != null) {
         // Confirm Email is disabled: signUp creates an active session.
         // Sign out so the new customer must explicitly log in after registration.
-        await supabase.auth.signOut();
+        await FirebasePushService.signOut();
         if (mounted) {
           setState(() {
             registering = false;
@@ -1169,7 +1268,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     TextField(controller:confirm,obscureText:true,decoration:const InputDecoration(labelText:'Ulangi kata sandi baru',border:OutlineInputBorder())),const SizedBox(height:14),
     if(message!=null)Text(message!,style:TextStyle(color:success?Colors.green:Colors.red)),
     const SizedBox(height:12),FilledButton(onPressed:busy||success?null:save,child:Text(busy?'Menyimpan...':success?'Berhasil':'Simpan kata sandi')),
-    if(success)TextButton(onPressed:()async{await supabase.auth.signOut();},child:const Text('Kembali ke halaman masuk')),
+    if(success)TextButton(onPressed:()async{await FirebasePushService.signOut();},child:const Text('Kembali ke halaman masuk')),
   ]));
   @override void dispose(){password.dispose();confirm.dispose();super.dispose();}
 }
@@ -1198,7 +1297,7 @@ class _HomeRouterState extends State<HomeRouter> {
   @override
   Widget build(BuildContext context) {
     if (role == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    if(role=='suspended') return Scaffold(body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.lock_outline,size:54,color:Colors.red),const SizedBox(height:12),const Text('Akun dinonaktifkan oleh Admin Freshin Gadget.',textAlign:TextAlign.center,style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),const SizedBox(height:8),const Text('Silakan hubungi Admin melalui layanan resmi Freshin Gadget jika Anda merasa ini adalah kekeliruan.'),const SizedBox(height:16),FilledButton(onPressed:()=>supabase.auth.signOut(),child:const Text('Keluar'))]))));
+    if(role=='suspended') return Scaffold(body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.lock_outline,size:54,color:Colors.red),const SizedBox(height:12),const Text('Akun dinonaktifkan oleh Admin Freshin Gadget.',textAlign:TextAlign.center,style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),const SizedBox(height:8),const Text('Silakan hubungi Admin melalui layanan resmi Freshin Gadget jika Anda merasa ini adalah kekeliruan.'),const SizedBox(height:16),FilledButton(onPressed:()=>FirebasePushService.signOut(),child:const Text('Keluar'))]))));
     return role == 'admin' ? AdminPage(warning: failure) : CustomerPage(warning: failure);
   }
 }
@@ -1618,7 +1717,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
 
   @override Widget build(BuildContext context)=>WillPopScope(onWillPop:_handleBack,child:Scaffold(
-    appBar:AppBar(title:const Text('Freshin Gadget',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
+    appBar:AppBar(title:const Text('Freshin Gadget',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
     body:brandedBackground(tab==0?_home():tab==1?_applicationHub():tab==2?_productsPage():tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage()),
     floatingActionButton:tab==0?FloatingActionButton.extended(
       onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),
@@ -3597,7 +3696,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   Widget _adminMenu(IconData icon,String title,String detail,int target)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>setState(()=>tab=target),child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF4FF),Colors.white])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:30,color:const Color(0xFF145DA0)),const SizedBox(height:8),Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),Text(detail,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(tab==8?'Freshin Gadget':tab==4?'Live Chat - Freshin Gadget':tab==10?'Company Profile - Freshin Gadget':tab==11?'Settlement - Freshin Gadget':tab==12?'Pembelian Tunai - Freshin Gadget':tab==2?'Freshin Gadget - Metode Pembayaran':tab==3?'Freshin Gadget - Konfirmasi Uang Muka':tab==9?'Freshin Gadget - Kode Marketing':showArchivedApplications?'Freshin Gadget - Arsip':'Freshin Gadget - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Live Chat Admin',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.chat_bubble_outline)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>supabase.auth.signOut(),icon:const Icon(Icons.logout))]),
+    appBar:AppBar(title:Text(tab==8?'Freshin Gadget':tab==4?'Live Chat - Freshin Gadget':tab==10?'Company Profile - Freshin Gadget':tab==11?'Settlement - Freshin Gadget':tab==12?'Pembelian Tunai - Freshin Gadget':tab==2?'Freshin Gadget - Metode Pembayaran':tab==3?'Freshin Gadget - Konfirmasi Uang Muka':tab==9?'Freshin Gadget - Kode Marketing':showArchivedApplications?'Freshin Gadget - Arsip':'Freshin Gadget - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Live Chat Admin',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.chat_bubble_outline)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
     body:brandedBackground(tab==8 ? _adminDashboard() : tab==10 ? const CompanyProfilePage() : tab==11 ? const AdminRevenueHistoryPage() : tab==12 ? const AdminCashOrdersPage() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off,size:42),const Text('Data pengajuan belum dapat dimuat.'),Text(snap.error.toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:11,color:Colors.red)),TextButton.icon(onPressed:refresh,icon:const Icon(Icons.refresh),label:const Text('Muat ulang'))])));
