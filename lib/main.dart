@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:intl/intl.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
@@ -4410,7 +4411,7 @@ class KreditKuMarkPainter extends CustomPainter {
         color:Colors.white,fontSize:66,fontWeight:FontWeight.w900,
         letterSpacing:-7,fontFamily:'sans-serif',
       )),
-      textDirection:TextDirection.ltr,
+      textDirection:ui.TextDirection.ltr,
       textAlign:TextAlign.center,
     )..layout(maxWidth:100);
     canvas.save();
