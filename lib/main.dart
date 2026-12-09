@@ -1270,7 +1270,7 @@ class PartnerMerchantBanner extends StatelessWidget {
                         width:35,height:35,
                         alignment:Alignment.center,
                         decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(10),boxShadow:[BoxShadow(color:color.withOpacity(.18),blurRadius:5,offset:const Offset(0,2))]),
-                        child:Text(partner['mark'] as String,textAlign:TextAlign.center,style:const TextStyle(color:Colors.white,fontSize:partner['mark']=='SAMSUNG'?5.8:10,fontWeight:FontWeight.w900,letterSpacing:-.3)),
+                        child:Text(partner['mark'] as String,textAlign:TextAlign.center,style:TextStyle(color:Colors.white,fontSize:(partner['mark'] as String)=='SAMSUNG'?5.8:10,fontWeight:FontWeight.w900,letterSpacing:-.3)),
                       ),
                       const SizedBox(width:7),
                       Expanded(child:Text(partner['name'] as String,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFF263746),fontSize:10.8,fontWeight:FontWeight.w700,height:1.15))),
