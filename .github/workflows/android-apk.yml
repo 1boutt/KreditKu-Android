@@ -63,6 +63,47 @@ jobs:
           print("Freshin Gadget label, launcher icon and new auth link configured.")
           PY
 
+
+      - name: Configure Firebase Cloud Messaging
+        run: |
+          set -euo pipefail
+          test -s firebase/google-services.json
+          cp firebase/google-services.json android/app/google-services.json
+          python3 - <<'PY'
+          from pathlib import Path
+
+          settings = Path("android/settings.gradle.kts")
+          s = settings.read_text()
+          if 'id("com.google.gms.google-services")' not in s:
+              marker = "plugins {"
+              pos = s.find(marker)
+              if pos < 0:
+                  raise SystemExit("Gradle settings plugins block not found")
+              pos += len(marker)
+              s = s[:pos] + '\n    id("com.google.gms.google-services") version "4.4.4" apply false' + s[pos:]
+              settings.write_text(s)
+
+          app = Path("android/app/build.gradle.kts")
+          s = app.read_text()
+          if 'id("com.google.gms.google-services")' not in s:
+              marker = "plugins {"
+              pos = s.find(marker)
+              if pos < 0:
+                  raise SystemExit("Android app plugins block not found")
+              pos += len(marker)
+              s = s[:pos] + '\n    id("com.google.gms.google-services")' + s[pos:]
+              app.write_text(s)
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          s = manifest.read_text()
+          permission = 'android.permission.POST_NOTIFICATIONS'
+          if permission not in s:
+              root_end = s.find(">", s.find("<manifest"))
+              s = s[:root_end + 1] + f'\n    <uses-permission android:name="{permission}"/>' + s[root_end + 1:]
+              manifest.write_text(s)
+          print("Firebase configuration, Gradle plugin and notification permission configured.")
+          PY
+
       - name: Configure permanent Android release signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
