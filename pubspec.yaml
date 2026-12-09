@@ -1,7 +1,7 @@
 name: kreditku
 description: Freshin Gadget - katalog gadget, variasi produk, pembelian tunai, cicilan, dan pickup toko berbasis GPS/OpenStreetMap.
 publish_to: 'none'
-version: 1.0.0+53
+version: 1.0.0+54
 environment:
   sdk: '>=3.3.0 <4.0.0'
 dependencies:
@@ -22,6 +22,7 @@ dependencies:
   path_provider: ^2.1.5
   open_filex: ^4.6.0
   geolocator: ^13.0.2
+  xml: ^6.5.0
 
 dev_dependencies:
   flutter_test:
