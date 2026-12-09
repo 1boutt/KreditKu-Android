@@ -1375,6 +1375,10 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     return ListView(padding:const EdgeInsets.fromLTRB(14,10,14,28),children:[
       const PartnerMerchantBanner(),
       const SizedBox(height:16),
+      const PromoBanner(),
+      const SizedBox(height:12),
+      const ApplicationPromoBanner(),
+      const SizedBox(height:16),
       Container(
         decoration:BoxDecoration(gradient:const LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0xFFFFFFFF),Color(0xFFE0FAFF)]),borderRadius:BorderRadius.circular(22)),
         padding:const EdgeInsets.fromLTRB(16,16,16,18),
@@ -2753,19 +2757,18 @@ class ApplyPage extends StatefulWidget {
   @override State<ApplyPage> createState()=>_ApplyPageState();
 }
 class _ApplyPageState extends State<ApplyPage>{
-  late final TextEditingController dp;
+  int dpPercent=25;
   final note=TextEditingController();
   final shipStreet=TextEditingController(),shipHouse=TextEditingController(),shipRtRw=TextEditingController(),shipKelurahan=TextEditingController(),shipKecamatan=TextEditingController(),shipCity=TextEditingController(),shipPostal=TextEditingController();
   int tenor=12;String? shippingMethod,selectedPaymentMethod;bool loadingPaymentMethods=true;bool busy=false,agreedTerms=false,shippingInsurance=false, findingPickupStores=false;String? error; Map<String,dynamic>? selectedPickupStore; List<Map<String,dynamic>> pickupStores=[];
   static const shippingMethods=['JNE (Reguler)','JNT (Reguler)','Lion parcel','Ambil Di Toko'];
   List<int> get tenors=>const [3,6,9,12,18,24];
   double get cash=>((widget.product['selected_variant'] is Map?widget.product['selected_variant']['cash_price']:widget.product['cash_price']) as num).toDouble();
-  double get dpPercent=>double.tryParse(dp.text)??20;
   double get down=>cash*dpPercent/100;
   double get principal=>(cash-down).clamp(0,double.infinity);
   double get interest=>principal*((widget.product['monthly_flat_interest'] as num).toDouble()/100)*tenor;
   double get monthly=>(principal+interest)/tenor;
-  @override void initState(){super.initState();final initial=cash<=0?20:((widget.product['down_payment'] as num).toDouble()/cash*100).clamp(1,100);dp=TextEditingController(text:initial.toStringAsFixed(0));tenor=tenors.contains(12)?12:tenors.first;dp.addListener(() { if (mounted) setState(() {}); });_loadPaymentMethods();}
+  @override void initState(){super.initState();dpPercent=25;tenor=tenors.contains(12)?12:tenors.first;_loadPaymentMethods();}
   Future<void> _loadPaymentMethods()async{try{final rows=List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select('id').eq('is_active',true).order('created_at'));if(mounted)setState(()=>selectedPaymentMethod=rows.isEmpty?null:rows.first['id'].toString());}catch(_){}if(mounted)setState(()=>loadingPaymentMethods=false);}
 
   Future<void> _findPickupStores() async {
@@ -2814,8 +2817,13 @@ class _ApplyPageState extends State<ApplyPage>{
     Text('${widget.product['brand']} ${widget.product['model']}',style:const TextStyle(fontSize:21,fontWeight:FontWeight.bold)),
     Text('Harga HP: '+money(cash)), 
     const SizedBox(height:12),
-    TextField(controller:dp,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Uang muka (%)',helperText:'Masukkan persentase uang muka dari harga HP',border:OutlineInputBorder())),
-    const SizedBox(height:8),Text('Nominal uang muka: '+money(down)),Text('Sisa pokok: '+money(principal)),
+    DropdownButtonFormField<int>(
+      value:dpPercent,
+      decoration:const InputDecoration(labelText:'Uang muka (%)',helperText:'Pilih salah satu besaran uang muka',border:OutlineInputBorder()),
+      items:const [25,35,50].map((v)=>DropdownMenuItem<int>(value:v,child:Text('$v%'))).toList(),
+      onChanged:busy?null:(v){if(v!=null)setState(()=>dpPercent=v);},
+    ),
+    const SizedBox(height:8),Text('Nominal uang muka ($dpPercent%): '+money(down)),Text('Sisa pokok: '+money(principal)),
     const SizedBox(height:16),const Text('Alamat lengkap pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     _field(shipStreet,'Nama jalan'),const Padding(padding:EdgeInsets.only(top:0,bottom:9),child:Text('Alamat lengkap akan menjadi refrensi Toko terdekat Di sistem, Pastikan isi alamat dengan benar.',style:TextStyle(fontSize:12,color:Colors.black54))),_field(shipHouse,'Nomor rumah'),_field(shipRtRw,'RT/RW'),_field(shipKelurahan,'Kelurahan'),_field(shipKecamatan,'Kecamatan'),_field(shipCity,'Kota/Kabupaten'),_field(shipPostal,'Kode Pos',type:TextInputType.number),
     DropdownButtonFormField<String>(value:shippingMethod,decoration:const InputDecoration(labelText:'Metode pengiriman',border:OutlineInputBorder()),items:shippingMethods.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:busy?null:(v){setState((){shippingMethod=v;if(v=='Ambil Di Toko'){shippingInsurance=false;selectedPickupStore=null;pickupStores=[];}else{selectedPickupStore=null;pickupStores=[];}});if(v=='Ambil Di Toko')_findPickupStores();}),
@@ -2839,7 +2847,7 @@ class _ApplyPageState extends State<ApplyPage>{
     if(error!=null)Text(error!,style:const TextStyle(color:Colors.red)),
     FilledButton(onPressed:busy?null:send,child:Text(busy?'Mengirim...':'Kirim pengajuan pembelian')),
   ]));
-  @override void dispose(){dp.dispose();note.dispose();for(final x in [shipStreet,shipHouse,shipRtRw,shipKelurahan,shipKecamatan,shipCity,shipPostal]){x.dispose();}super.dispose();}
+  @override void dispose(){note.dispose();for(final x in [shipStreet,shipHouse,shipRtRw,shipKelurahan,shipKecamatan,shipCity,shipPostal]){x.dispose();}super.dispose();}
 }
 
 class CustomerPaymentMethods extends StatefulWidget {
