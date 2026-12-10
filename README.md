@@ -1,19 +1,28 @@
 # MyPay
 
-Proyek kloning terpisah dari KreditKu untuk pengembangan aplikasi marketplace multi-merchant MyPay.
+Proyek pengembangan terpisah untuk aplikasi **MyPay**. Branch sumber `main` tidak diubah.
 
 ## Identitas
 - Nama aplikasi: MyPay
-- Monogram logo: MpY
+- Monogram: MpY
 - Tagline: Belanja Sekarang, Bayar Nanti
-- Branch pengembangan: `mypay-clone`
-- Branch sumber asli: `main` (tidak diubah)
+- Application ID Android yang direncanakan: `id.mypay.mypay`
+- Deep link autentikasi: `mypay://auth-callback`
+- Branch: `mypay-clone`
 
-## Konsep aplikasi
-Satu aplikasi untuk pelanggan, merchant, dan admin. Setiap merchant mengelola katalog produk sendiri; pelanggan menjelajahi toko mitra di dalam aplikasi, memilih produk, lalu mengajukan checkout sesuai skema pembiayaan yang akan ditetapkan.
+## Build Android
+Workflow `.github/workflows/mypay-apk.yml` membuat platform Android secara otomatis dan menghasilkan APK debug sebagai artifact GitHub Actions.
 
-## Status persiapan
-Branch ini dibuat terpisah dan metadata Flutter sudah diganti menjadi `mypay`. Repository sumber saat ini belum menyertakan folder platform Android (`android/`), sehingga belum dapat dibangun menjadi APK Android. Konfigurasi Android, application ID unik, Firebase Android config, ikon launcher, dan pemisahan branding di UI harus disiapkan sebelum build APK.
+Sebelum build dapat berjalan, tambahkan konfigurasi Firebase Android khusus MyPay:
+`firebase/mypay-google-services.json`
 
-## Catatan penting
-Jangan mengubah atau menggabungkan branch `main` selama pengembangan MyPay.
+Daftarkan aplikasi Android dengan package name persis `id.mypay.mypay` di proyek Firebase BARU. Jangan memakai `firebase/google-services.json` milik KreditKu.
+
+## Pekerjaan integrasi yang masih diperlukan
+1. Siapkan proyek Supabase BARU untuk MyPay. Jangan memakai database KreditKu.
+2. Setelah proyek tersedia, konfigurasi URL, publishable/anon key, dan redirect URL `mypay://auth-callback` di aplikasi.
+3. Migrasikan autentikasi, katalog merchant, produk, pesanan, limit pembiayaan, cicilan, notifikasi, dan hak akses Admin/Merchant/Pelanggan ke skema MyPay.
+4. Terapkan ikon launcher final MpY dan lakukan uji fungsi sebelum APK dinyatakan siap.
+
+## Catatan sumber
+Isi aplikasi Flutter yang diwarisi dari repository sumber masih memiliki implementasi dan merek Freshin Gadget/KreditKu serta koneksi backend lama. Branch ini baru menyiapkan identitas proyek dan jalur build terpisah; belum boleh dipakai untuk transaksi MyPay sampai backend baru dan alur marketplace selesai.
