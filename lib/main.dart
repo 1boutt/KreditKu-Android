@@ -2938,7 +2938,7 @@ Widget _simpleChoiceField(BuildContext context,String label,String? selected,Lis
   return _choiceField(label,selected??'Pilih $label',disabled,() async {
     final value=await showModalBottomSheet<String>(context:context,isScrollControlled:true,builder:(ctx)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[
       Padding(padding:const EdgeInsets.all(16),child:Text(label,style:Theme.of(ctx).textTheme.titleMedium)),
-      Flexible(child:ListView(shrinkWrap:true,children:options.map((option)=>ListTile(
+      ConstrainedBox(constraints:BoxConstraints(maxHeight:MediaQuery.of(ctx).size.height*0.7),child:ListView(shrinkWrap:true,children:options.map((option)=>ListTile(
         title:Text(option),
         trailing:option==selected?const Icon(Icons.check,color:Colors.green):null,
         onTap:()=>Navigator.pop(ctx,option),
@@ -2955,7 +2955,7 @@ Widget _branchChoiceField(BuildContext context,List<Map<String,dynamic>> branche
     _choiceField(label,value,disabled,() async {
       final result=await showModalBottomSheet<Map<String,dynamic>>(context:context,isScrollControlled:true,builder:(ctx)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[
         Padding(padding:const EdgeInsets.all(16),child:Text('Pilih cabang merchant',style:Theme.of(ctx).textTheme.titleMedium)),
-        Flexible(child:ListView(shrinkWrap:true,children:branches.map((store){
+        ConstrainedBox(constraints:BoxConstraints(maxHeight:MediaQuery.of(ctx).size.height*0.7),child:ListView(shrinkWrap:true,children:branches.map((store){
           final available=store['stock_available']==true;
           return ListTile(
             title:Text(store['name'].toString()),
