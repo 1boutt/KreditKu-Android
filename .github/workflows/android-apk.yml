@@ -269,5 +269,6 @@ jobs:
             Pembaruan resmi aplikasi Freshin Gadget. Pelanggan aplikasi lama KreditKu perlu memasang Freshin Gadget satu kali; akun dan riwayat tetap menggunakan database yang sama.
             Unduh file APK terlampir untuk memperbarui aplikasi.
           files: build/app/outputs/flutter-apk/app-release.apk
-          make_latest: true
+          prerelease: true
+          make_latest: false
           fail_on_unmatched_files: true
