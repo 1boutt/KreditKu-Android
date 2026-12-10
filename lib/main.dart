@@ -2296,7 +2296,7 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
       DropdownButtonFormField<String>(value:shipping,decoration:const InputDecoration(border:OutlineInputBorder(),labelText:'Kurir'),items:methods.map((m)=>DropdownMenuItem(value:m,child:Text(m))).toList(),onChanged:(v){final next=v??methods.first;setState((){shipping=next;if(next=='Ambil Di Toko'){insurance=false;selectedPickupStore=null;pickupStores=[];}else{selectedPickupStore=null;pickupStores=[];}});if(next=='Ambil Di Toko')_findPickupStores();}),
       if(shipping=='Ambil Di Toko')...[
         const Padding(padding:EdgeInsets.only(top:8,bottom:6),child:Text('Cabang merchant di kota yang sama dengan alamat pelanggan otomatis tidak tersedia. Pilih cabang di luar kota tersebut.',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600))),if(findingPickupStores)const LinearProgressIndicator(),if(!findingPickupStores&&pickupStores.isEmpty)const Text('Tidak ada cabang merchant yang tersedia di luar kota pelanggan. Silakan hubungi Admin.',style:TextStyle(fontSize:12,color:Colors.black54)), 
-        ...pickupStores.map((store)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,value:'${store['latitude']},${store['longitude']}',groupValue:selectedPickupStore==null?null:'${selectedPickupStore!['latitude']},${selectedPickupStore!['longitude']}',onChanged:(v)=>setState(()=>selectedPickupStore=store),title:Text(store['name'].toString()),subtitle:Text('${store['address']} • ${store['distance_km']} km'))),if(selectedPickupStore!=null)Text('Toko dipilih: ${selectedPickupStore!['name']}',style:const TextStyle(color:Colors.green,fontWeight:FontWeight.bold)),
+        ...pickupStores.map((store)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,value:store['name'].toString(),groupValue:selectedPickupStore?['name']?.toString(),onChanged:(v)=>setState(()=>selectedPickupStore=store),title:Text(store['name'].toString()),subtitle:Text(store['address'].toString()))),if(selectedPickupStore!=null)Text('Toko dipilih: ${selectedPickupStore!['name']}',style:const TextStyle(color:Colors.green,fontWeight:FontWeight.bold)),
       ],
       if(shipping!='Ambil Di Toko')CheckboxListTile(contentPadding:EdgeInsets.zero,value:insurance,onChanged:(v)=>setState(()=>insurance=v??false),title:const Text('Tambahkan asuransi pengiriman')), 
       if(error!=null)Padding(padding:const EdgeInsets.only(bottom:10),child:Text(error!,style:const TextStyle(color:Colors.red))),
@@ -2915,7 +2915,7 @@ Future<XFile?> pickApplicationPhoto(BuildContext context) async {
 }
 
 Future<List<Map<String,dynamic>>> findAvailableMerchantStores(String customerCity) async {
-  final city=customerCity.trim().toLowerCase();
+  final city=customerCity.trim().toLowerCase().replaceFirst(RegExp(r'^(kota|kabupaten|kab\\.)\\s+'), '');
   if(city.isEmpty) throw Exception('Isi kota pelanggan terlebih dahulu.');
   final rows=List<Map<String,dynamic>>.from(await supabase
       .from('merchant_stores')
@@ -3213,7 +3213,7 @@ class _ApplyPageState extends State<ApplyPage>{
     if(shippingMethod=='Ambil Di Toko')...[
        const Padding(padding:EdgeInsets.only(top:8),child:Text('Cabang merchant di kota yang sama dengan alamat pelanggan otomatis tidak tersedia. Pilih cabang di luar kota tersebut.',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
        if(findingPickupStores)const LinearProgressIndicator(),if(!findingPickupStores&&pickupStores.isEmpty)const Padding(padding:EdgeInsets.only(top:5,bottom:6),child:Text('Tidak ada cabang merchant yang tersedia di luar kota pelanggan. Silakan hubungi Admin.',style:TextStyle(fontSize:11,color:Colors.black54))),
-       ...pickupStores.map((store)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,value:'${store['latitude']},${store['longitude']}',groupValue:selectedPickupStore==null?null:'${selectedPickupStore!['latitude']},${selectedPickupStore!['longitude']}',onChanged:(v)=>setState(()=>selectedPickupStore=store),title:Text(store['name'].toString()),subtitle:Text('${store['address']} • ${store['distance_km']} km'))),
+       ...pickupStores.map((store)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,value:store['name'].toString(),groupValue:selectedPickupStore?['name']?.toString(),onChanged:(v)=>setState(()=>selectedPickupStore=store),title:Text(store['name'].toString()),subtitle:Text(store['address'].toString()))),
        if(selectedPickupStore!=null)Text('Toko dipilih: ${selectedPickupStore!['name']}',style:const TextStyle(color:Colors.green,fontWeight:FontWeight.bold)),
      ],
     const SizedBox(height:12),
