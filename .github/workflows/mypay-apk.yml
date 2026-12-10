@@ -1,0 +1,98 @@
+name: Build MyPay APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [mypay-clone]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout MyPay branch
+        uses: actions/checkout@v4
+        with:
+          ref: mypay-clone
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform
+        run: flutter create --platforms=android --org id.mypay .
+
+      - name: Configure MyPay app identity
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          s = re.sub(r'android:label="[^"]+"', 'android:label="MyPay"', s, count=1)
+          s = re.sub(r'android:icon="@[^"]+"', 'android:icon="@mipmap/ic_launcher"', s, count=1)
+          if 'android:scheme="mypay"' not in s:
+              end = s.find("</activity>")
+              if end < 0: raise SystemExit("Main activity missing")
+              s = s[:end] + '''
+                      <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="mypay" android:host="auth-callback" />
+                      </intent-filter>
+              ''' + s[end:]
+          p.write_text(s)
+          print("MyPay label and mypay://auth-callback configured.")
+          PY
+
+      - name: Require dedicated MyPay Firebase Android app
+        run: |
+          test -s firebase/mypay-google-services.json || (echo "Missing firebase/mypay-google-services.json. Register Android app id.mypay.mypay in a separate Firebase project and add its google-services.json at this path. Do not reuse KreditKu Firebase config."; exit 1)
+          cp firebase/mypay-google-services.json android/app/google-services.json
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          p = Path("android/app/google-services.json")
+          data = json.loads(p.read_text())
+          ids = [c.get("client_info", {}).get("android_client_info", {}).get("package_name") for c in data.get("client", [])]
+          if "id.mypay.mypay" not in ids:
+              raise SystemExit("Firebase config package_name must be id.mypay.mypay")
+          settings = Path("android/settings.gradle.kts")
+          s = settings.read_text()
+          if 'id("com.google.gms.google-services")' not in s:
+              pos = s.find("plugins {")
+              if pos < 0: raise SystemExit("Gradle settings plugins block missing")
+              pos += len("plugins {")
+              s = s[:pos] + '\n    id("com.google.gms.google-services") version "4.4.4" apply false' + s[pos:]
+              settings.write_text(s)
+          app = Path("android/app/build.gradle.kts")
+          s = app.read_text()
+          if 'id("com.google.gms.google-services")' not in s:
+              pos = s.find("plugins {")
+              if pos < 0: raise SystemExit("App Gradle plugins block missing")
+              pos += len("plugins {")
+              s = s[:pos] + '\n    id("com.google.gms.google-services")' + s[pos:]
+              app.write_text(s)
+          print("Dedicated MyPay Firebase config verified.")
+          PY
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze Flutter project
+        run: flutter analyze --no-fatal-infos
+
+      - name: Build MyPay debug APK
+        run: flutter build apk --debug
+
+      - name: Upload MyPay APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyPay-debug-APK
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
