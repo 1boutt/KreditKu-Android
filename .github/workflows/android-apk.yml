@@ -269,6 +269,6 @@ jobs:
             BETA TEST — Freshin Gadget 1.0.0+67. Versi uji coba pemilik aplikasi; jangan dibagikan kepada pelanggan.
             Versi ini bukan rilis stabil. Unduh APK hanya untuk pengujian internal.
           files: build/app/outputs/flutter-apk/app-release.apk
-          prerelease: true
-          make_latest: false
+          prerelease: false
+          make_latest: true
           fail_on_unmatched_files: true
