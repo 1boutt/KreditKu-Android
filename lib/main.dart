@@ -2913,7 +2913,7 @@ Future<XFile?> pickApplicationPhoto(BuildContext context) async {
 }
 
 Future<List<Map<String,dynamic>>> findAvailableMerchantStores(String customerCity) async {
-  final city=customerCity.trim().toLowerCase().replaceFirst(RegExp(r'^(kota|kabupaten|kab\\.)\\s+'), '');
+  final city=customerCity.trim().toLowerCase().replaceFirst(RegExp(r'^(kota|kabupaten|kab\.)\s+'), '');
   if(city.isEmpty) throw Exception('Isi kota pelanggan terlebih dahulu.');
   final rows=List<Map<String,dynamic>>.from(await supabase
       .from('merchant_stores')
