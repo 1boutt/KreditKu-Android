@@ -2015,12 +2015,14 @@ class PreVerificationPage extends StatefulWidget {
 class _PreVerificationPageState extends State<PreVerificationPage>{
   final name=TextEditingController(),phone=TextEditingController(),address=TextEditingController(),job=TextEditingController(),salary=TextEditingController(),emergencyName=TextEditingController(),emergencyPhone=TextEditingController();
   final companyName=TextEditingController(),companyAddress=TextEditingController(),companyStreet=TextEditingController(),companyRtRw=TextEditingController(),companyKelurahan=TextEditingController(),companyKecamatan=TextEditingController(),companyCity=TextEditingController(),companyPostal=TextEditingController();
-  XFile? ktp,kk,slip,selfie;bool busy=false,locked=false;String? error;
+  XFile? ktp,kk,slip,selfie;bool busy=false,locked=false;String? error;Map<String,dynamic>? _existingVerification;
   @override void initState(){super.initState();_load();}
   Future<void> _load()async{try{
     final p=await supabase.from('profiles').select('full_name,phone').eq('id',supabase.auth.currentUser!.id).single();name.text=(p['full_name']??'').toString();phone.text=(p['phone']??'').toString();
     final old=await supabase.from('customer_verifications').select().eq('customer_id',supabase.auth.currentUser!.id).maybeSingle();
-    if(old!=null)locked=true;
+    _existingVerification=old;
+    final oldStatus=(old?['status']??'').toString();
+    locked=old!=null&&oldStatus!='rejected';
     if(old!=null){name.text=old['full_name']??name.text;phone.text=old['phone']??phone.text;address.text=old['residential_address']??'';job.text=old['occupation']??'';salary.text=(old['monthly_salary']??'').toString();emergencyName.text=old['emergency_contact_name']??'';emergencyPhone.text=old['emergency_contact_phone']??'';companyName.text=old['company_name']??'';companyAddress.text=old['company_address']??'';companyStreet.text=old['company_street']??'';companyRtRw.text=old['company_rt_rw']??'';companyKelurahan.text=old['company_kelurahan']??'';companyKecamatan.text=old['company_kecamatan']??'';companyCity.text=old['company_city']??'';companyPostal.text=old['company_postal_code']??'';}
   }catch(_){}if(mounted)setState((){});}
   Future<void> _pick(String type)async{final f=await pickApplicationPhoto(context);if(f==null)return;setState(()=>type=='ktp'?ktp=f:type=='kk'?kk=f:slip=f);}
@@ -2038,14 +2040,19 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
     final required=[name,phone,address,job,salary,emergencyName,emergencyPhone,companyName,companyAddress,companyStreet,companyRtRw,companyKelurahan,companyKecamatan,companyCity,companyPostal];
     if(required.any((x)=>x.text.trim().isEmpty)){setState(()=>error='Lengkapi seluruh data diri, pekerjaan, dan alamat perusahaan.');return;}
     final pay=double.tryParse(salary.text.replaceAll('.','').replaceAll(',',''));if(pay==null||pay<=0){setState(()=>error='Masukkan penghasilan bulanan yang valid.');return;}
-    if(ktp==null||kk==null||slip==null||selfie==null){setState(()=>error='Foto KTP, KK, slip gaji, dan selfie wajah wajib diunggah.');return;}
+    final old=_existingVerification;
+    final hasOld=(String key)=>(old?[key]??'').toString().trim().isNotEmpty;
+    if((ktp==null&&!hasOld('ktp_path'))||(kk==null&&!hasOld('family_card_path'))||(slip==null&&!hasOld('salary_slip_path'))||(selfie==null&&!hasOld('selfie_path'))){setState(()=>error='Lengkapi foto KTP, KK, slip gaji, dan selfie wajah. Dokumen lama dapat dipertahankan jika tidak perlu diganti.');return;}
     setState(()=>busy=true);try{
-      final uid=supabase.auth.currentUser!.id,stamp=DateTime.now().millisecondsSinceEpoch.toString();final files={'ktp':ktp!,'kk':kk!,'slip_gaji':slip!,'selfie':selfie!};final paths=<String,String>{};
-      for(final e in files.entries){final path='$uid/preverification_${e.key}_$stamp.jpg';await supabase.storage.from('private-documents').upload(path,File(e.value.path),fileOptions:const FileOptions(contentType:'image/jpeg'));paths[e.key]=path;}
-      await supabase.from('customer_verifications').upsert({'customer_id':uid,'full_name':name.text.trim(),'phone':phone.text.trim(),'residential_address':address.text.trim(),'occupation':job.text.trim(),'monthly_salary':pay,'emergency_contact_name':emergencyName.text.trim(),'emergency_contact_phone':emergencyPhone.text.trim(),'company_name':companyName.text.trim(),'company_address':companyAddress.text.trim(),'company_street':companyStreet.text.trim(),'company_rt_rw':companyRtRw.text.trim(),'company_kelurahan':companyKelurahan.text.trim(),'company_kecamatan':companyKecamatan.text.trim(),'company_city':companyCity.text.trim(),'company_postal_code':companyPostal.text.trim(),'ktp_path':paths['ktp'],'family_card_path':paths['kk'],'salary_slip_path':paths['slip_gaji'],'selfie_path':paths['selfie'],'status':'pending','admin_note':'','reviewed_by':null,'reviewed_at':null},onConflict:'customer_id');
+      final uid=supabase.auth.currentUser!.id,stamp=DateTime.now().millisecondsSinceEpoch.toString();
+      final paths=<String,String>{'ktp':(old?['ktp_path']??'').toString(),'kk':(old?['family_card_path']??'').toString(),'slip_gaji':(old?['salary_slip_path']??'').toString(),'selfie':(old?['selfie_path']??'').toString()};
+      final files=<String,XFile?>{'ktp':ktp,'kk':kk,'slip_gaji':slip,'selfie':selfie};
+      for(final e in files.entries){if(e.value==null)continue;final path='$uid/preverification_${e.key}_$stamp.jpg';await supabase.storage.from('private-documents').upload(path,File(e.value!.path),fileOptions:const FileOptions(contentType:'image/jpeg'));paths[e.key]=path;}
+      final payload={'customer_id':uid,'full_name':name.text.trim(),'phone':phone.text.trim(),'residential_address':address.text.trim(),'occupation':job.text.trim(),'monthly_salary':pay,'emergency_contact_name':emergencyName.text.trim(),'emergency_contact_phone':emergencyPhone.text.trim(),'company_name':companyName.text.trim(),'company_address':companyAddress.text.trim(),'company_street':companyStreet.text.trim(),'company_rt_rw':companyRtRw.text.trim(),'company_kelurahan':companyKelurahan.text.trim(),'company_kecamatan':companyKecamatan.text.trim(),'company_city':companyCity.text.trim(),'company_postal_code':companyPostal.text.trim(),'ktp_path':paths['ktp'],'family_card_path':paths['kk'],'salary_slip_path':paths['slip_gaji'],'selfie_path':paths['selfie'],'status':'pending','admin_note':'','reviewed_by':null,'reviewed_at':null};
+      if(old!=null){await supabase.from('customer_verifications').update(payload).eq('customer_id',uid).eq('status','rejected');}else{await supabase.from('customer_verifications').insert(payload);}
       await supabase.from('profiles').update({'full_name':name.text.trim(),'phone':phone.text.trim()}).eq('id',uid);
-      if(mounted){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan verifikasi berhasil dikirim. Silakan cek status secara berkala.')));Navigator.pop(context);}
-    }catch(_){if(mounted)setState(()=>error='Pengajuan belum berhasil dikirim. Periksa koneksi dan foto dokumen.');}if(mounted)setState(()=>busy=false);
+      if(mounted){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Perbaikan dokumen berhasil dikirim ulang. Status kembali Menunggu Pemeriksaan Admin.')));Navigator.pop(context);}
+    }catch(_){if(mounted)setState(()=>error='Pengajuan belum berhasil dikirim. Periksa koneksi, foto dokumen, dan data yang wajib diisi.');}if(mounted)setState(()=>busy=false);
   }
   @override void dispose(){for(final x in [name,phone,address,job,salary,emergencyName,emergencyPhone,companyName,companyAddress,companyStreet,companyRtRw,companyKelurahan,companyKecamatan,companyCity,companyPostal]){x.dispose();}super.dispose();}
   Widget _field(TextEditingController c,String label,{TextInputType type=TextInputType.text,int lines=1})=>Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:c,keyboardType:type,maxLines:lines,decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
@@ -2099,14 +2106,15 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
       OutlinedButton.icon(onPressed:()=>Navigator.pop(context),icon:const Icon(Icons.arrow_back),label:const Text('Kembali')),
     ]);
   });
-  Widget _upload(String label,String type,XFile? file)=>Padding(padding:const EdgeInsets.only(bottom:9),child:OutlinedButton.icon(onPressed:busy?null:()=>_pick(type),icon:const Icon(Icons.upload_file),label:Text(file==null?'Upload $label':'$label: ${file.name}')));
+  Widget _upload(String label,String type,XFile? file)=>Padding(padding:const EdgeInsets.only(bottom:9),child:OutlinedButton.icon(onPressed:busy?null:()=>_pick(type),icon:const Icon(Icons.upload_file),label:Text(file!=null?'$label: ${file.name}':((_existingVerification?[type=='ktp'?'ktp_path':type=='kk'?'family_card_path':'salary_slip_path']??'').toString().isNotEmpty?'Dokumen $label tersedia • Ganti jika perlu':'Upload $label'))));
   Widget _group(String title,List<Widget> children)=>Card(margin:const EdgeInsets.only(bottom:14),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16),side:const BorderSide(color:Color(0xFFE0E8F0))),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold,color:Color(0xFF145DA0))),const Divider(height:20),...children])));
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(locked?'Data Verifikasi Saya':'Isi Pengajuan Verifikasi')),body:locked?_submittedReadOnly():ListView(padding:const EdgeInsets.all(16),children:[
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(locked?'Data Verifikasi Saya':_existingVerification!=null?'Perbaiki Data Verifikasi':'Isi Pengajuan Verifikasi')),body:locked?_submittedReadOnly():ListView(padding:const EdgeInsets.all(16),children:[
+    if((_existingVerification?['status']??'')=='rejected')Card(color:Colors.orange.shade50,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Perlu Perbaikan dari Admin',style:TextStyle(fontWeight:FontWeight.bold,color:Colors.deepOrange)),const SizedBox(height:6),Text((_existingVerification?['admin_note']??'Silakan perbaiki dokumen yang diminta Admin.').toString()),const SizedBox(height:6),const Text('Perbarui foto yang diminta. Dokumen lain yang sudah benar dapat tetap digunakan.',style:TextStyle(fontSize:12,color:Colors.black54))]))),
     const Text('Lengkapi data berikut dengan benar. Data digunakan untuk pemeriksaan kelayakan pengajuan cicilan Freshin Gadget.',style:TextStyle(color:Colors.black54)),
     _group('Data pribadi',[_field(name,'Nama lengkap'),_field(phone,'Nomor HP',type:TextInputType.phone),_field(address,'Alamat domisili',lines:2)]),
     _group('Pekerjaan dan perusahaan',[_field(job,'Pekerjaan'),_field(companyName,'Nama perusahaan'),_field(companyAddress,'Alamat perusahaan',lines:2),_field(companyStreet,'Nama jalan'),_field(companyRtRw,'RT/RW'),_field(companyKelurahan,'Kelurahan'),_field(companyKecamatan,'Kecamatan'),_field(companyCity,'Kota'),_field(companyPostal,'Kode pos',type:TextInputType.number),_field(salary,'Penghasilan per bulan (Rp)',type:TextInputType.number)]),
     _group('Kontak darurat',[_field(emergencyName,'Nama kontak darurat'),_field(emergencyPhone,'Nomor kontak darurat',type:TextInputType.phone)]),
-     _group('Dokumen verifikasi',[_upload('Foto KTP','ktp',ktp),_upload('Foto Kartu Keluarga','kk',kk),_upload('Foto slip gaji','slip',slip),OutlinedButton.icon(onPressed:busy?null:_pickSelfie,icon:const Icon(Icons.face_retouching_natural),label:Text(selfie==null?'Ambil selfie / upload foto wajah':'Selfie dipilih: ${selfie!.name}')),if(selfie!=null)Padding(padding:const EdgeInsets.only(bottom:10),child:ClipRRect(borderRadius:BorderRadius.circular(12),child:Image.file(File(selfie!.path),height:190,width:double.infinity,fit:BoxFit.cover))),const Text('Pastikan wajah terlihat jelas, tidak tertutup, dan pencahayaan cukup.',style:TextStyle(fontSize:12,color:Colors.black54))]),
+     _group('Dokumen verifikasi',[_upload('Foto KTP','ktp',ktp),_upload('Foto Kartu Keluarga','kk',kk),_upload('Foto slip gaji','slip',slip),OutlinedButton.icon(onPressed:busy?null:_pickSelfie,icon:const Icon(Icons.face_retouching_natural),label:Text(selfie!=null?'Selfie dipilih: ${selfie!.name}':((_existingVerification?['selfie_path']??'').toString().isNotEmpty?'Selfie tersedia • Ganti jika perlu':'Ambil selfie / upload foto wajah'))),if(selfie!=null)Padding(padding:const EdgeInsets.only(bottom:10),child:ClipRRect(borderRadius:BorderRadius.circular(12),child:Image.file(File(selfie!.path),height:190,width:double.infinity,fit:BoxFit.cover))),const Text('Pastikan wajah terlihat jelas, tidak tertutup, dan pencahayaan cukup.',style:TextStyle(fontSize:12,color:Colors.black54))]),
     if(error!=null)Padding(padding:const EdgeInsets.only(bottom:8),child:Text(error!,style:const TextStyle(color:Colors.red))),
     const SizedBox(height:6),FilledButton(onPressed:busy?null:_submit,child:busy?const CircularProgressIndicator():const Text('Kirim untuk Verifikasi')),
   ]));
@@ -3963,6 +3971,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     Card(clipBehavior:Clip.antiAlias,child:Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:16,vertical:14),decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF8FF),Color(0xFFFFFFFF)],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Row(children:[
       const KreditKuLogo(size:66),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text('Freshin Gadget',maxLines:2,overflow:TextOverflow.visible,style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,color:Color(0xFF073D79),height:1.15)),
+        SizedBox(height:2),Text('By TipZy',style:TextStyle(fontSize:10,fontWeight:FontWeight.w700,color:Color(0xFF1685B9))),
         SizedBox(height:5),Text('Dashboard Admin',style:TextStyle(fontSize:13,fontWeight:FontWeight.w700,color:Color(0xFF1685B9))),
         Text('Ringkasan pembayaran dan pengelolaan',style:TextStyle(fontSize:11,color:Colors.black54)),
         SizedBox(height:5),
@@ -4362,6 +4371,8 @@ class CompanyProfilePage extends StatelessWidget {
           const SizedBox(height: 12),
           const Text('FRESHIN GADGET', textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: .5)),
+          const SizedBox(height: 2),
+          const Text('By TipZy',style:TextStyle(color:Colors.white70,fontSize:11,fontWeight:FontWeight.w600,letterSpacing:.3)),
           const SizedBox(height: 5),
           const Text('Company Profile', style: TextStyle(color: Colors.white70, fontSize: 13)),
           const SizedBox(height: 20),
@@ -4419,13 +4430,10 @@ class KreditKuLogo extends StatelessWidget {
       padding:EdgeInsets.all(size*0.10),
       child:CustomPaint(painter:KreditKuMarkPainter()),
     ),
-    if(showText) Padding(
-      padding:const EdgeInsets.only(top:6),
-      child:Text('Freshin Gadget',style:TextStyle(
-        fontSize:size*0.22,fontWeight:FontWeight.w900,
-        color:const Color(0xFF102A4C),letterSpacing:-0.3,
-      )),
-    ),
+    if(showText) Padding(padding:const EdgeInsets.only(top:6),child:Column(mainAxisSize:MainAxisSize.min,children:[
+      Text('Freshin Gadget',style:TextStyle(fontSize:size*0.22,fontWeight:FontWeight.w900,color:const Color(0xFF102A4C),letterSpacing:-0.3)),
+      const SizedBox(height:2),Text('By TipZy',style:TextStyle(fontSize:size*0.105,fontWeight:FontWeight.w600,color:const Color(0xFF1685B9),letterSpacing:.25)),
+    ])),
   ]);
 }
 
