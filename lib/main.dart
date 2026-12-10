@@ -2914,9 +2914,9 @@ Future<XFile?> pickApplicationPhoto(BuildContext context) async {
 
 String _normalizeMerchantCity(dynamic value) {
   return (value ?? '').toString().trim().toLowerCase()
-      .replaceFirst(RegExp(r'^(kota|kabupaten|kab\\.)\\s+'), '')
+      .replaceFirst(RegExp(r'^(kota|kabupaten|kab\.)\s+'), '')
       .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
-      .replaceAll(RegExp(r'\\s+'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 }
 
