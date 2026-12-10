@@ -2249,7 +2249,9 @@ class CashPurchaseAddressPage extends StatefulWidget {
 class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
   final name=TextEditingController(),phone=TextEditingController(),street=TextEditingController(),rtRw=TextEditingController(),kelurahan=TextEditingController(),kecamatan=TextEditingController(),city=TextEditingController(),postal=TextEditingController();
   static const methods=['JNE (Reguler)','JNT (Reguler)','Lion parcel','Ambil Di Toko'];
-  String shipping='JNE (Reguler)';bool insurance=false,busy=false,findingPickupStores=false;String? error;Map<String,dynamic>? selectedPickupStore;List<Map<String,dynamic>> pickupStores=[];
+  String shipping='JNE (Reguler)';bool insurance=false,busy=false,findingPickupStores=false;String? error,selectedMerchant;Map<String,dynamic>? selectedPickupStore;List<Map<String,dynamic>> pickupStores=[];
+  List<String> get merchantNames=>pickupStores.map((s)=>(s['merchant_name']??'').toString()).where((s)=>s.isNotEmpty).toSet().toList()..sort();
+  List<Map<String,dynamic>> get selectedMerchantStores=>pickupStores.where((s)=>s['merchant_name']==selectedMerchant).toList();
   @override void initState(){super.initState();_loadProfile();}
   Future<void> _findPickupStores() async {
     if(findingPickupStores)return;
@@ -2262,7 +2264,7 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
   Future<void> _submit()async{
     final fields=[name,phone,street,rtRw,kelurahan,kecamatan,city,postal];
     if(fields.any((c)=>c.text.trim().isEmpty)){setState(()=>error='Lengkapi seluruh data alamat pengiriman.');return;}
-    if(shipping=='Ambil Di Toko'&&(selectedPickupStore==null||selectedPickupStore!['stock_available']!=true)){setState(()=>error='Pilih cabang dengan status Stok Tersedia.');return;}
+    if(selectedPickupStore==null||selectedPickupStore!['stock_available']!=true){setState(()=>error='Pilih merek merchant dan cabang dengan status Stok Tersedia terlebih dahulu.');return;}
     setState(()=>busy=true);try{
       final productId=widget.product['id'].toString();
       final response=await supabase.functions.invoke('create-cash-purchase-order',body:{
@@ -2291,11 +2293,16 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
       const SizedBox(height:8),const Text('Alamat Lengkap',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
       _field(street,'Nama jalan / alamat lengkap'),const Padding(padding:EdgeInsets.only(top:0,bottom:9),child:Text('Kota pada alamat ini digunakan sistem untuk menyaring cabang merchant yang berada di kota yang sama.',style:TextStyle(fontSize:12,color:Colors.black54))),_field(rtRw,'RT/RW'),_field(kelurahan,'Kelurahan'),_field(kecamatan,'Kecamatan'),_field(city,'Kota'),_field(postal,'Kode pos',type:TextInputType.number),
       const SizedBox(height:8),const Text('Pilihan Pengiriman',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
-      DropdownButtonFormField<String>(value:shipping,decoration:const InputDecoration(border:OutlineInputBorder(),labelText:'Kurir'),items:methods.map((m)=>DropdownMenuItem(value:m,child:Text(m))).toList(),onChanged:(v){final next=v??methods.first;setState((){shipping=next;if(next=='Ambil Di Toko'){insurance=false;selectedPickupStore=null;pickupStores=[];}else{selectedPickupStore=null;pickupStores=[];}});if(next=='Ambil Di Toko')_findPickupStores();}),
-      if(shipping=='Ambil Di Toko')...[
-        const Padding(padding:EdgeInsets.only(top:8,bottom:6),child:Text('Semua cabang ditampilkan. Cabang di kota yang sama dengan alamat pelanggan berstatus Stok Tidak Tersedia dan tidak dapat dipilih.',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600))),if(findingPickupStores)const LinearProgressIndicator(),if(!findingPickupStores&&pickupStores.isEmpty)const Text('Daftar cabang merchant belum tersedia. Silakan hubungi Admin.',style:TextStyle(fontSize:12,color:Colors.black54)), 
-        ...pickupStores.map((store)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,value:store['name'].toString(),groupValue:selectedPickupStore?['name']?.toString(),onChanged:store['stock_available']==true?(v)=>setState(()=>selectedPickupStore=store):null,title:Text(store['name'].toString()),subtitle:Text('${store['address']}\\n${store['stock_status']}',style:TextStyle(color:store['stock_available']==true?Colors.green:Colors.red,fontWeight:FontWeight.w600)))),if(selectedPickupStore!=null)Text('Toko dipilih: ${selectedPickupStore!['name']}',style:const TextStyle(color:Colors.green,fontWeight:FontWeight.bold)),
+      OutlinedButton.icon(onPressed:findingPickupStores||city.text.trim().isEmpty?null:(){setState(()=>{selectedMerchant=null;selectedPickupStore=null;});_findPickupStores();},icon:const Icon(Icons.storefront_outlined),label:Text(findingPickupStores?'Memuat merchant...':'Tampilkan Daftar Merchant')),
+      if(pickupStores.isNotEmpty)DropdownButtonFormField<String>(value:merchantNames.contains(selectedMerchant)?selectedMerchant:null,decoration:const InputDecoration(labelText:'Pilih merek merchant',border:OutlineInputBorder()),items:merchantNames.map((m)=>DropdownMenuItem(value:m,child:Text(m))).toList(),onChanged:busy?null:(v)=>setState(()=>{selectedMerchant=v;selectedPickupStore=null;})),
+      if(selectedMerchant!=null)...[
+        const Padding(padding:EdgeInsets.only(top:8,bottom:6),child:Text('Pilih salah satu cabang. Cabang di kota yang sama berstatus Stok Tidak Tersedia dan tidak dapat dipilih.',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
+        ...selectedMerchantStores.map((store)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,value:store['name'].toString(),groupValue:selectedPickupStore?['name']?.toString(),onChanged:store['stock_available']==true?(v)=>setState(()=>selectedPickupStore=store):null,title:Text(store['name'].toString()),subtitle:Text('${store['address']}\\n${store['stock_status']}',style:TextStyle(color:store['stock_available']==true?Colors.green:Colors.red,fontWeight:FontWeight.w600)))),
+        if(selectedMerchantStores.isEmpty)const Text('Belum ada data cabang untuk merchant ini.'),
+        if(selectedPickupStore!=null)Text('Cabang dipilih: ${selectedPickupStore!['name']}',style:const TextStyle(color:Colors.green,fontWeight:FontWeight.bold)),
       ],
+      const SizedBox(height:8),const Text('Pilihan Pengiriman',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
+      DropdownButtonFormField<String>(value:shipping,decoration:const InputDecoration(border:OutlineInputBorder(),labelText:'Metode pengiriman'),items:methods.map((m)=>DropdownMenuItem(value:m,child:Text(m))).toList(),onChanged:busy?null:(v)=>setState(()=>{shipping=v??methods.first;if(shipping=='Ambil Di Toko')insurance=false;})),
       if(shipping!='Ambil Di Toko')CheckboxListTile(contentPadding:EdgeInsets.zero,value:insurance,onChanged:(v)=>setState(()=>insurance=v??false),title:const Text('Tambahkan asuransi pengiriman')), 
       if(error!=null)Padding(padding:const EdgeInsets.only(bottom:10),child:Text(error!,style:const TextStyle(color:Colors.red))),
       FilledButton.icon(onPressed:busy?null:_submit,icon:busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.payment),label:Text(busy?'Menyimpan pesanan...':'Bayar Sekarang')),
@@ -2940,6 +2947,7 @@ Future<List<Map<String,dynamic>>> findAvailableMerchantStores(String customerCit
     ].where((value)=>value!=null&&value.toString().trim().isNotEmpty)
      .map((value)=>value.toString().trim()).join(', ');
     return <String,dynamic>{
+      'merchant_name':store['merchant_name'],
       'name':'${store['merchant_name']} - ${store['branch_name']}',
       'address':address.isEmpty?'Alamat cabang belum lengkap':address,
       'latitude':store['latitude'],
@@ -3153,7 +3161,9 @@ class _ApplyPageState extends State<ApplyPage>{
   int dpPercent=25;
   final note=TextEditingController();
   final shipStreet=TextEditingController(),shipHouse=TextEditingController(),shipRtRw=TextEditingController(),shipKelurahan=TextEditingController(),shipKecamatan=TextEditingController(),shipCity=TextEditingController(),shipPostal=TextEditingController();
-  int tenor=12;String? shippingMethod,selectedPaymentMethod;bool loadingPaymentMethods=true;bool busy=false,agreedTerms=false,shippingInsurance=false, findingPickupStores=false;String? error; Map<String,dynamic>? selectedPickupStore; List<Map<String,dynamic>> pickupStores=[];
+  int tenor=12;String? shippingMethod,selectedPaymentMethod,selectedMerchant;bool loadingPaymentMethods=true;bool busy=false,agreedTerms=false,shippingInsurance=false, findingPickupStores=false;String? error; Map<String,dynamic>? selectedPickupStore; List<Map<String,dynamic>> pickupStores=[];
+  List<String> get merchantNames=>pickupStores.map((s)=>(s['merchant_name']??'').toString()).where((s)=>s.isNotEmpty).toSet().toList()..sort();
+  List<Map<String,dynamic>> get selectedMerchantStores=>pickupStores.where((s)=>s['merchant_name']==selectedMerchant).toList();
   static const shippingMethods=['JNE (Reguler)','JNT (Reguler)','Lion parcel','Ambil Di Toko'];
   List<int> get tenors=>const [3,6,9,12,18,24];
   double get cash=>((widget.product['selected_variant'] is Map?widget.product['selected_variant']['cash_price']:widget.product['cash_price']) as num).toDouble();
@@ -3174,7 +3184,7 @@ class _ApplyPageState extends State<ApplyPage>{
   Future<void> send()async{
     if(!agreedTerms){setState(()=>error='Setujui syarat dan ketentuan terlebih dahulu.');return;}
     if(shippingMethod==null){setState(()=>error='Pilih ekspedisi pengiriman terlebih dahulu.');return;}
-     if(shippingMethod=='Ambil Di Toko'&&(selectedPickupStore==null||selectedPickupStore!['stock_available']!=true)){setState(()=>error='Pilih cabang dengan status Stok Tersedia.');return;}
+     if(selectedPickupStore==null||selectedPickupStore!['stock_available']!=true){setState(()=>error='Pilih merek merchant dan cabang dengan status Stok Tersedia terlebih dahulu.');return;}
     if(loadingPaymentMethods||selectedPaymentMethod==null){setState(()=>error='Metode pembayaran otomatis belum tersedia. Silakan hubungi Admin.');return;}
     if(shippingMethod!='Ambil Di Toko'&&!shippingInsurance){setState(()=>error='Asuransi pengiriman wajib dicentang.');return;}
     if(dpPercent<1||dpPercent>100){setState(()=>error='Uang muka harus antara 1 sampai 100 persen.');return;}
@@ -3219,14 +3229,16 @@ class _ApplyPageState extends State<ApplyPage>{
     const SizedBox(height:8),Text('Nominal uang muka ($dpPercent%): '+money(down)),Text('Sisa pokok: '+money(principal)),
     const SizedBox(height:16),const Text('Alamat lengkap pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     _field(shipStreet,'Nama jalan'),const Padding(padding:EdgeInsets.only(top:0,bottom:9),child:Text('Kota pada alamat ini digunakan sistem untuk menyaring cabang merchant yang berada di kota yang sama.',style:TextStyle(fontSize:12,color:Colors.black54))),_field(shipHouse,'Nomor rumah'),_field(shipRtRw,'RT/RW'),_field(shipKelurahan,'Kelurahan'),_field(shipKecamatan,'Kecamatan'),_field(shipCity,'Kota/Kabupaten'),_field(shipPostal,'Kode Pos',type:TextInputType.number),
-    DropdownButtonFormField<String>(value:shippingMethod,decoration:const InputDecoration(labelText:'Metode pengiriman',border:OutlineInputBorder()),items:shippingMethods.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:busy?null:(v){setState((){shippingMethod=v;if(v=='Ambil Di Toko'){shippingInsurance=false;selectedPickupStore=null;pickupStores=[];}else{selectedPickupStore=null;pickupStores=[];}});if(v=='Ambil Di Toko')_findPickupStores();}),
+    OutlinedButton.icon(onPressed:findingPickupStores||shipCity.text.trim().isEmpty?null:(){setState(()=>{selectedMerchant=null;selectedPickupStore=null;});_findPickupStores();},icon:const Icon(Icons.storefront_outlined),label:Text(findingPickupStores?'Memuat merchant...':'Tampilkan Daftar Merchant')),
+    if(pickupStores.isNotEmpty)DropdownButtonFormField<String>(value:merchantNames.contains(selectedMerchant)?selectedMerchant:null,decoration:const InputDecoration(labelText:'Pilih merek merchant',border:OutlineInputBorder()),items:merchantNames.map((m)=>DropdownMenuItem(value:m,child:Text(m))).toList(),onChanged:busy?null:(v)=>setState(()=>{selectedMerchant=v;selectedPickupStore=null;})),
+    if(selectedMerchant!=null)...[
+      const Padding(padding:EdgeInsets.only(top:8),child:Text('Pilih salah satu cabang. Cabang di kota yang sama berstatus Stok Tidak Tersedia dan tidak dapat dipilih.',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
+      ...selectedMerchantStores.map((store)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,value:store['name'].toString(),groupValue:selectedPickupStore?['name']?.toString(),onChanged:store['stock_available']==true?(v)=>setState(()=>selectedPickupStore=store):null,title:Text(store['name'].toString()),subtitle:Text('${store['address']}\\n${store['stock_status']}',style:TextStyle(color:store['stock_available']==true?Colors.green:Colors.red,fontWeight:FontWeight.w600)))),
+      if(selectedMerchantStores.isEmpty)const Text('Belum ada data cabang untuk merchant ini.'),
+      if(selectedPickupStore!=null)Text('Cabang dipilih: ${selectedPickupStore!['name']}',style:const TextStyle(color:Colors.green,fontWeight:FontWeight.bold)),
+    ],
+    DropdownButtonFormField<String>(value:shippingMethod,decoration:const InputDecoration(labelText:'Metode pengiriman',border:OutlineInputBorder()),items:shippingMethods.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:busy?null:(v)=>setState(()=>{shippingMethod=v;if(v=='Ambil Di Toko')shippingInsurance=false;})),
     if(shippingMethod!=null&&shippingMethod!='Ambil Di Toko')const Padding(padding:EdgeInsets.only(top:6),child:Text('Pengiriman ini Gratis Ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
-    if(shippingMethod=='Ambil Di Toko')...[
-       const Padding(padding:EdgeInsets.only(top:8),child:Text('Semua cabang ditampilkan. Cabang di kota yang sama dengan alamat pelanggan berstatus Stok Tidak Tersedia dan tidak dapat dipilih.',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
-       if(findingPickupStores)const LinearProgressIndicator(),if(!findingPickupStores&&pickupStores.isEmpty)const Padding(padding:EdgeInsets.only(top:5,bottom:6),child:Text('Daftar cabang merchant belum tersedia. Silakan hubungi Admin.',style:TextStyle(fontSize:11,color:Colors.black54))),
-       ...pickupStores.map((store)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,value:store['name'].toString(),groupValue:selectedPickupStore?['name']?.toString(),onChanged:store['stock_available']==true?(v)=>setState(()=>selectedPickupStore=store):null,title:Text(store['name'].toString()),subtitle:Text('${store['address']}\\n${store['stock_status']}',style:TextStyle(color:store['stock_available']==true?Colors.green:Colors.red,fontWeight:FontWeight.w600)))),
-       if(selectedPickupStore!=null)Text('Toko dipilih: ${selectedPickupStore!['name']}',style:const TextStyle(color:Colors.green,fontWeight:FontWeight.bold)),
-     ],
     const SizedBox(height:12),
     if(loadingPaymentMethods)const Padding(padding:EdgeInsets.symmetric(vertical:4),child:LinearProgressIndicator()),
     if(shippingMethod!='Ambil Di Toko')CheckboxListTile(contentPadding:EdgeInsets.zero,value:shippingInsurance,onChanged:busy?null:(v)=>setState(()=>shippingInsurance=v??false),controlAffinity:ListTileControlAffinity.leading,title:const Text('Asuransi pengiriman (Wajib)')), 
