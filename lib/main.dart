@@ -1853,7 +1853,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
           ]),
           if(approved&&paymentSubmitted)const Padding(padding:EdgeInsets.only(top:6),child:Text('Konfirmasi uang muka sudah dikirim. Pembatalan dinonaktifkan agar pembayaran yang sedang diperiksa tidak terputus.',style:TextStyle(fontSize:12,color:Colors.black54))),
         ]);
-      }),      if(rejected)OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),child:const Text('Perbaiki Data')),
+      }),      if(rejected)OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),child:const Text('Ajukan Ulang Setelah Perbaikan')),
     ]);
   });
   Widget _productsPage()=>FutureBuilder<List<Map<String,dynamic>>>(future:products,builder:(context,snap){
@@ -1986,7 +1986,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
 
   @override Widget build(BuildContext context)=>WillPopScope(onWillPop:_handleBack,child:Scaffold(
-    appBar:AppBar(title:const Text('Freshin Gadget',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
+    appBar:AppBar(title:const Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Freshin Gadget',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),Text('By TipZy',style:TextStyle(fontSize:10,fontWeight:FontWeight.w600,color:Color(0xFF1685B9)))]),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
     body:brandedBackground(tab==0?_home():tab==1?_applicationHub():tab==2?_productsPage():tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage()),
     floatingActionButton:tab==0?FloatingActionButton.extended(
       onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),
@@ -2116,7 +2116,7 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
     _group('Kontak darurat',[_field(emergencyName,'Nama kontak darurat'),_field(emergencyPhone,'Nomor kontak darurat',type:TextInputType.phone)]),
      _group('Dokumen verifikasi',[_upload('Foto KTP','ktp',ktp),_upload('Foto Kartu Keluarga','kk',kk),_upload('Foto slip gaji','slip',slip),OutlinedButton.icon(onPressed:busy?null:_pickSelfie,icon:const Icon(Icons.face_retouching_natural),label:Text(selfie!=null?'Selfie dipilih: ${selfie!.name}':((_existingVerification?['selfie_path']??'').toString().isNotEmpty?'Selfie tersedia • Ganti jika perlu':'Ambil selfie / upload foto wajah'))),if(selfie!=null)Padding(padding:const EdgeInsets.only(bottom:10),child:ClipRRect(borderRadius:BorderRadius.circular(12),child:Image.file(File(selfie!.path),height:190,width:double.infinity,fit:BoxFit.cover))),const Text('Pastikan wajah terlihat jelas, tidak tertutup, dan pencahayaan cukup.',style:TextStyle(fontSize:12,color:Colors.black54))]),
     if(error!=null)Padding(padding:const EdgeInsets.only(bottom:8),child:Text(error!,style:const TextStyle(color:Colors.red))),
-    const SizedBox(height:6),FilledButton(onPressed:busy?null:_submit,child:busy?const CircularProgressIndicator():const Text('Kirim untuk Verifikasi')),
+    const SizedBox(height:6),FilledButton(onPressed:busy?null:_submit,child:busy?const CircularProgressIndicator():Text((_existingVerification?['status']??'')=='rejected'?'Ajukan Ulang Setelah Perbaikan':'Kirim untuk Verifikasi')),
   ]));
 }
 class CustomerNotificationsPage extends StatefulWidget {
