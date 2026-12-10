@@ -2294,15 +2294,14 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
       _field(street,'Nama jalan / alamat lengkap'),const Padding(padding:EdgeInsets.only(top:0,bottom:9),child:Text('Kota pada alamat ini digunakan sistem untuk menyaring cabang merchant yang berada di kota yang sama.',style:TextStyle(fontSize:12,color:Colors.black54))),_field(rtRw,'RT/RW'),_field(kelurahan,'Kelurahan'),_field(kecamatan,'Kecamatan'),_field(city,'Kota'),_field(postal,'Kode pos',type:TextInputType.number),
       const SizedBox(height:8),const Text('Pilihan Pengiriman',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
       OutlinedButton.icon(onPressed:findingPickupStores||city.text.trim().isEmpty||postal.text.trim().isEmpty?null:(){setState(() { selectedMerchant=null; selectedPickupStore=null; });_findPickupStores();},icon:const Icon(Icons.storefront_outlined),label:Text(findingPickupStores?'Memuat merchant...':'Tampilkan Daftar Merchant')),
-      if(pickupStores.isNotEmpty)DropdownButtonFormField<String>(isExpanded:true,menuMaxHeight:360,value:merchantNames.contains(selectedMerchant)?selectedMerchant:null,decoration:const InputDecoration(isDense:true,contentPadding:EdgeInsets.symmetric(horizontal:12,vertical:14),labelText:'Pilih merek merchant',border:OutlineInputBorder()),items:merchantNames.map((m)=>DropdownMenuItem(value:m,child:Text(m,maxLines:1,overflow:TextOverflow.ellipsis))).toList(),onChanged:busy?null:(v)=>setState(() { selectedMerchant=v; selectedPickupStore=null; })),
+       if(pickupStores.isNotEmpty)_merchantChoiceField(context,selectedMerchant,merchantNames,busy,(v)=>setState(() { selectedMerchant=v; selectedPickupStore=null; })),
       if(selectedMerchant!=null)...[
-        const Padding(padding:EdgeInsets.only(top:8,bottom:6),child:Text('Pilih salah satu cabang. Cabang di kota yang sama berstatus Stok Tidak Tersedia dan tidak dapat dipilih.',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
-        ...selectedMerchantStores.map((store)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,value:store['name'].toString(),groupValue:selectedPickupStore?['name']?.toString(),onChanged:store['stock_available']==true?(v)=>setState(()=>selectedPickupStore=store):null,title:Text(store['name'].toString()),subtitle:Text('${store['address']}\\n${store['stock_status']}',style:TextStyle(color:store['stock_available']==true?Colors.green:Colors.red,fontWeight:FontWeight.w600)))),
-        if(selectedMerchantStores.isEmpty)const Text('Belum ada data cabang untuk merchant ini.'),
-        if(selectedPickupStore!=null)Text('Cabang dipilih: ${selectedPickupStore!['name']}',style:const TextStyle(color:Colors.green,fontWeight:FontWeight.bold)),
+         const Padding(padding:EdgeInsets.only(top:8,bottom:6),child:Text('Pilih cabang merchant. Cabang di kota yang sama berstatus Stok Tidak Tersedia.',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
+         _branchChoiceField(context,selectedMerchantStores,selectedPickupStore,busy,(store)=>setState(()=>selectedPickupStore=store)),
+         if(selectedMerchantStores.isEmpty)const Text('Belum ada data cabang untuk merchant ini.'),
       ],
       const SizedBox(height:8),const Text('Pilihan Pengiriman',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
-      DropdownButtonFormField<String>(isExpanded:true,menuMaxHeight:300,value:shipping,decoration:const InputDecoration(isDense:true,contentPadding:EdgeInsets.symmetric(horizontal:12,vertical:14),border:OutlineInputBorder(),labelText:'Metode pengiriman'),items:methods.map((m)=>DropdownMenuItem(value:m,child:Text(m,maxLines:1,overflow:TextOverflow.ellipsis))).toList(),onChanged:busy?null:(v)=>setState(() { shipping=v??methods.first; if(shipping=='Ambil Di Toko') insurance=false; })),
+       _simpleChoiceField(context,'Metode pengiriman',shipping,methods,busy,(v)=>setState(() { shipping=v; if(shipping=='Ambil Di Toko') insurance=false; })),
       if(shipping!='Ambil Di Toko')CheckboxListTile(contentPadding:EdgeInsets.zero,value:insurance,onChanged:(v)=>setState(()=>insurance=v??false),title:const Text('Tambahkan asuransi pengiriman')), 
       if(error!=null)Padding(padding:const EdgeInsets.only(bottom:10),child:Text(error!,style:const TextStyle(color:Colors.red))),
       FilledButton.icon(onPressed:busy?null:_submit,icon:busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.payment),label:Text(busy?'Menyimpan pesanan...':'Bayar Sekarang')),
@@ -2919,12 +2918,73 @@ Future<XFile?> pickApplicationPhoto(BuildContext context) async {
   catch (_) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Foto tidak dapat dibuka. Periksa izin kamera atau galeri pada HP Anda.'))); return null; }
 }
 
+
+Widget _merchantChoiceField(BuildContext context,String? selected,List<String> options,bool disabled,ValueChanged<String> onSelected) {
+  return _simpleChoiceField(context,'Pilih merek merchant',selected,options,disabled,onSelected);
+}
+
+Widget _choiceField(String label,String value,bool disabled,VoidCallback onTap) {
+  return Padding(padding:const EdgeInsets.only(top:8,bottom:4),child:InkWell(
+    onTap:disabled?null:onTap,
+    borderRadius:BorderRadius.circular(8),
+    child:InputDecorator(
+      decoration:InputDecoration(labelText:label,border:const OutlineInputBorder(),contentPadding:const EdgeInsets.symmetric(horizontal:12,vertical:14),suffixIcon:const Icon(Icons.arrow_drop_down)),
+      child:Text(value,maxLines:2,overflow:TextOverflow.ellipsis,style:TextStyle(color:disabled?Colors.black38:null)),
+    ),
+  ));
+}
+
+Widget _simpleChoiceField(BuildContext context,String label,String? selected,List<String> options,bool disabled,ValueChanged<String> onSelected) {
+  return _choiceField(label,selected??'Pilih $label',disabled,() async {
+    final value=await showModalBottomSheet<String>(context:context,isScrollControlled:true,builder:(ctx)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      Padding(padding:const EdgeInsets.all(16),child:Text(label,style:Theme.of(ctx).textTheme.titleMedium)),
+      Flexible(child:ListView(shrinkWrap:true,children:options.map((option)=>ListTile(
+        title:Text(option),
+        trailing:option==selected?const Icon(Icons.check,color:Colors.green):null,
+        onTap:()=>Navigator.pop(ctx,option),
+      )).toList())),
+    ])));
+    if(value!=null)onSelected(value);
+  });
+}
+
+Widget _branchChoiceField(BuildContext context,List<Map<String,dynamic>> branches,Map<String,dynamic>? selected,bool disabled,ValueChanged<Map<String,dynamic>> onSelected) {
+  final label=selected==null?'Pilih cabang merchant':'Cabang terpilih';
+  final value=selected==null?label:(selected['name']??'').toString();
+  return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    _choiceField(label,value,disabled,() async {
+      final result=await showModalBottomSheet<Map<String,dynamic>>(context:context,isScrollControlled:true,builder:(ctx)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        Padding(padding:const EdgeInsets.all(16),child:Text('Pilih cabang merchant',style:Theme.of(ctx).textTheme.titleMedium)),
+        Flexible(child:ListView(shrinkWrap:true,children:branches.map((store){
+          final available=store['stock_available']==true;
+          return ListTile(
+            title:Text(store['name'].toString()),
+            subtitle:Text('${store['address']}\\n${store['stock_status']}',style:TextStyle(color:available?Colors.green:Colors.red)),
+            trailing:available?const Icon(Icons.check_circle_outline,color:Colors.green):const Icon(Icons.block,color:Colors.red),
+            enabled:available,
+            onTap:available?()=>Navigator.pop(ctx,store):null,
+          );
+        }).toList())),
+      ])));
+      if(result!=null)onSelected(result);
+    }),
+    if(selected!=null)Padding(padding:const EdgeInsets.only(top:4),child:Text('${selected['address']} • ${selected['stock_status']}',style:const TextStyle(fontSize:12,color:Colors.green))),
+  ]);
+}
+
 String _normalizeMerchantCity(dynamic value) {
   return (value ?? '').toString().trim().toLowerCase()
       .replaceFirst(RegExp(r'^(kota|kabupaten|kab\.)\s+'), '')
       .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
+}
+
+bool _merchantCityMatches(String customerCity,String branchCity) {
+  if(customerCity.isEmpty||branchCity.isEmpty)return false;
+  return branchCity==customerCity ||
+      branchCity.startsWith('$customerCity ') ||
+      customerCity.startsWith('$branchCity ');
 }
 
 Future<List<Map<String,dynamic>>> findAvailableMerchantStores(String customerCity) async {
@@ -2938,9 +2998,9 @@ Future<List<Map<String,dynamic>>> findAvailableMerchantStores(String customerCit
     final branchCity=_normalizeMerchantCity(store['city_regency']);
     final fullAddress=_normalizeMerchantCity(store['full_address']);
     final branchName=_normalizeMerchantCity(store['branch_name']);
-    final sameCity=branchCity==city ||
-        (fullAddress.isNotEmpty && (' '+fullAddress+' ').contains(' '+city+' ')) ||
-        (branchName.isNotEmpty && (' '+branchName+' ').contains(' '+city+' '));
+    final sameCity=_merchantCityMatches(city,branchCity) ||
+        (branchCity.isEmpty && fullAddress.isNotEmpty && fullAddress.contains(city)) ||
+        (branchCity.isEmpty && branchName.isNotEmpty && branchName.contains(city));
     final address=[
       store['full_address'],store['village'],store['district'],
       store['city_regency'],store['province'],store['postal_code']
@@ -3230,14 +3290,13 @@ class _ApplyPageState extends State<ApplyPage>{
     const SizedBox(height:16),const Text('Alamat lengkap pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     _field(shipStreet,'Nama jalan'),const Padding(padding:EdgeInsets.only(top:0,bottom:9),child:Text('Kota pada alamat ini digunakan sistem untuk menyaring cabang merchant yang berada di kota yang sama.',style:TextStyle(fontSize:12,color:Colors.black54))),_field(shipHouse,'Nomor rumah'),_field(shipRtRw,'RT/RW'),_field(shipKelurahan,'Kelurahan'),_field(shipKecamatan,'Kecamatan'),_field(shipCity,'Kota/Kabupaten'),_field(shipPostal,'Kode Pos',type:TextInputType.number),
     OutlinedButton.icon(onPressed:findingPickupStores||shipCity.text.trim().isEmpty||shipPostal.text.trim().isEmpty?null:(){setState(() { selectedMerchant=null; selectedPickupStore=null; });_findPickupStores();},icon:const Icon(Icons.storefront_outlined),label:Text(findingPickupStores?'Memuat merchant...':'Tampilkan Daftar Merchant')),
-    if(pickupStores.isNotEmpty)DropdownButtonFormField<String>(isExpanded:true,menuMaxHeight:360,value:merchantNames.contains(selectedMerchant)?selectedMerchant:null,decoration:const InputDecoration(isDense:true,contentPadding:EdgeInsets.symmetric(horizontal:12,vertical:14),labelText:'Pilih merek merchant',border:OutlineInputBorder()),items:merchantNames.map((m)=>DropdownMenuItem(value:m,child:Text(m,maxLines:1,overflow:TextOverflow.ellipsis))).toList(),onChanged:busy?null:(v)=>setState(() { selectedMerchant=v; selectedPickupStore=null; })),
+     if(pickupStores.isNotEmpty)_merchantChoiceField(context,selectedMerchant,merchantNames,busy,(v)=>setState(() { selectedMerchant=v; selectedPickupStore=null; })),
     if(selectedMerchant!=null)...[
-      const Padding(padding:EdgeInsets.only(top:8),child:Text('Pilih salah satu cabang. Cabang di kota yang sama berstatus Stok Tidak Tersedia dan tidak dapat dipilih.',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
-      ...selectedMerchantStores.map((store)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,value:store['name'].toString(),groupValue:selectedPickupStore?['name']?.toString(),onChanged:store['stock_available']==true?(v)=>setState(()=>selectedPickupStore=store):null,title:Text(store['name'].toString()),subtitle:Text('${store['address']}\\n${store['stock_status']}',style:TextStyle(color:store['stock_available']==true?Colors.green:Colors.red,fontWeight:FontWeight.w600)))),
-      if(selectedMerchantStores.isEmpty)const Text('Belum ada data cabang untuk merchant ini.'),
-      if(selectedPickupStore!=null)Text('Cabang dipilih: ${selectedPickupStore!['name']}',style:const TextStyle(color:Colors.green,fontWeight:FontWeight.bold)),
+       const Padding(padding:EdgeInsets.only(top:8),child:Text('Pilih cabang merchant. Cabang di kota yang sama berstatus Stok Tidak Tersedia.',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
+       _branchChoiceField(context,selectedMerchantStores,selectedPickupStore,busy,(store)=>setState(()=>selectedPickupStore=store)),
+       if(selectedMerchantStores.isEmpty)const Text('Belum ada data cabang untuk merchant ini.'),
     ],
-    DropdownButtonFormField<String>(isExpanded:true,menuMaxHeight:300,value:shippingMethod,decoration:const InputDecoration(isDense:true,contentPadding:EdgeInsets.symmetric(horizontal:12,vertical:14),labelText:'Metode pengiriman',border:OutlineInputBorder()),items:shippingMethods.map((v)=>DropdownMenuItem(value:v,child:Text(v,maxLines:1,overflow:TextOverflow.ellipsis))).toList(),onChanged:busy?null:(v)=>setState(() { shippingMethod=v; if(v=='Ambil Di Toko') shippingInsurance=false; })),
+     _simpleChoiceField(context,'Metode pengiriman',shippingMethod,shippingMethods,busy,(v)=>setState(() { shippingMethod=v; if(v=='Ambil Di Toko') shippingInsurance=false; })),
     if(shippingMethod!=null&&shippingMethod!='Ambil Di Toko')const Padding(padding:EdgeInsets.only(top:6),child:Text('Pengiriman ini Gratis Ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
     const SizedBox(height:12),
     if(loadingPaymentMethods)const Padding(padding:EdgeInsets.symmetric(vertical:4),child:LinearProgressIndicator()),
