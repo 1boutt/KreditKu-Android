@@ -266,8 +266,8 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           name: Freshin Gadget ${{ steps.version.outputs.version }}
           body: |
-            Pembaruan resmi aplikasi Freshin Gadget. Pelanggan aplikasi lama KreditKu perlu memasang Freshin Gadget satu kali; akun dan riwayat tetap menggunakan database yang sama.
-            Unduh file APK terlampir untuk memperbarui aplikasi.
+            BETA TEST — Freshin Gadget 1.0.0+67. Versi uji coba pemilik aplikasi; jangan dibagikan kepada pelanggan.
+            Versi ini bukan rilis stabil. Unduh APK hanya untuk pengujian internal.
           files: build/app/outputs/flutter-apk/app-release.apk
           prerelease: true
           make_latest: false
