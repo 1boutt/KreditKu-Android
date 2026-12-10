@@ -2262,7 +2262,7 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
   Future<void> _submit()async{
     final fields=[name,phone,street,rtRw,kelurahan,kecamatan,city,postal];
     if(fields.any((c)=>c.text.trim().isEmpty)){setState(()=>error='Lengkapi seluruh data alamat pengiriman.');return;}
-    if(shipping=='Ambil Di Toko'&&selectedPickupStore==null){setState(()=>error='Tunggu daftar toko muncul lalu pilih salah satu toko.');return;}
+    if(shipping=='Ambil Di Toko'&&(selectedPickupStore==null||selectedPickupStore!['stock_available']!=true)){setState(()=>error='Pilih cabang dengan status Stok Tersedia.');return;}
     setState(()=>busy=true);try{
       final productId=widget.product['id'].toString();
       final response=await supabase.functions.invoke('create-cash-purchase-order',body:{
@@ -2293,8 +2293,8 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
       const SizedBox(height:8),const Text('Pilihan Pengiriman',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
       DropdownButtonFormField<String>(value:shipping,decoration:const InputDecoration(border:OutlineInputBorder(),labelText:'Kurir'),items:methods.map((m)=>DropdownMenuItem(value:m,child:Text(m))).toList(),onChanged:(v){final next=v??methods.first;setState((){shipping=next;if(next=='Ambil Di Toko'){insurance=false;selectedPickupStore=null;pickupStores=[];}else{selectedPickupStore=null;pickupStores=[];}});if(next=='Ambil Di Toko')_findPickupStores();}),
       if(shipping=='Ambil Di Toko')...[
-        const Padding(padding:EdgeInsets.only(top:8,bottom:6),child:Text('Cabang merchant di kota yang sama dengan alamat pelanggan otomatis tidak tersedia. Pilih cabang di luar kota tersebut.',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600))),if(findingPickupStores)const LinearProgressIndicator(),if(!findingPickupStores&&pickupStores.isEmpty)const Text('Tidak ada cabang merchant yang tersedia di luar kota pelanggan. Silakan hubungi Admin.',style:TextStyle(fontSize:12,color:Colors.black54)), 
-        ...pickupStores.map((store)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,value:store['name'].toString(),groupValue:selectedPickupStore?['name']?.toString(),onChanged:(v)=>setState(()=>selectedPickupStore=store),title:Text(store['name'].toString()),subtitle:Text(store['address'].toString()))),if(selectedPickupStore!=null)Text('Toko dipilih: ${selectedPickupStore!['name']}',style:const TextStyle(color:Colors.green,fontWeight:FontWeight.bold)),
+        const Padding(padding:EdgeInsets.only(top:8,bottom:6),child:Text('Semua cabang ditampilkan. Cabang di kota yang sama dengan alamat pelanggan berstatus Stok Tidak Tersedia dan tidak dapat dipilih.',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600))),if(findingPickupStores)const LinearProgressIndicator(),if(!findingPickupStores&&pickupStores.isEmpty)const Text('Daftar cabang merchant belum tersedia. Silakan hubungi Admin.',style:TextStyle(fontSize:12,color:Colors.black54)), 
+        ...pickupStores.map((store)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,value:store['name'].toString(),groupValue:selectedPickupStore?['name']?.toString(),onChanged:store['stock_available']==true?(v)=>setState(()=>selectedPickupStore=store):null,title:Text(store['name'].toString()),subtitle:Text('${store['address']}\\n${store['stock_status']}',style:TextStyle(color:store['stock_available']==true?Colors.green:Colors.red,fontWeight:FontWeight.w600)))),if(selectedPickupStore!=null)Text('Toko dipilih: ${selectedPickupStore!['name']}',style:const TextStyle(color:Colors.green,fontWeight:FontWeight.bold)),
       ],
       if(shipping!='Ambil Di Toko')CheckboxListTile(contentPadding:EdgeInsets.zero,value:insurance,onChanged:(v)=>setState(()=>insurance=v??false),title:const Text('Tambahkan asuransi pengiriman')), 
       if(error!=null)Padding(padding:const EdgeInsets.only(bottom:10),child:Text(error!,style:const TextStyle(color:Colors.red))),
@@ -2912,20 +2912,28 @@ Future<XFile?> pickApplicationPhoto(BuildContext context) async {
   catch (_) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Foto tidak dapat dibuka. Periksa izin kamera atau galeri pada HP Anda.'))); return null; }
 }
 
+String _normalizeMerchantCity(dynamic value) {
+  return (value ?? '').toString().trim().toLowerCase()
+      .replaceFirst(RegExp(r'^(kota|kabupaten|kab\\.)\\s+'), '')
+      .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
+      .replaceAll(RegExp(r'\\s+'), ' ')
+      .trim();
+}
+
 Future<List<Map<String,dynamic>>> findAvailableMerchantStores(String customerCity) async {
-  final city=customerCity.trim().toLowerCase().replaceFirst(RegExp(r'^(kota|kabupaten|kab\.)\s+'), '');
+  final city=_normalizeMerchantCity(customerCity);
   if(city.isEmpty) throw Exception('Isi kota pelanggan terlebih dahulu.');
   final rows=List<Map<String,dynamic>>.from(await supabase
       .from('merchant_stores')
       .select('merchant_name,branch_name,full_address,village,district,city_regency,province,postal_code,latitude,longitude,is_active')
       .eq('is_active',true));
-  final available=rows.where((store){
-    final address=[
-      store['branch_name'],store['full_address'],store['village'],
-      store['district'],store['city_regency'],store['province'],store['postal_code']
-    ].where((value)=>value!=null).join(' ').toLowerCase();
-    return !address.contains(city);
-  }).map((store){
+  final stores=rows.map((store){
+    final branchCity=_normalizeMerchantCity(store['city_regency']);
+    final fullAddress=_normalizeMerchantCity(store['full_address']);
+    final branchName=_normalizeMerchantCity(store['branch_name']);
+    final sameCity=branchCity==city ||
+        (fullAddress.isNotEmpty && (' '+fullAddress+' ').contains(' '+city+' ')) ||
+        (branchName.isNotEmpty && (' '+branchName+' ').contains(' '+city+' '));
     final address=[
       store['full_address'],store['village'],store['district'],
       store['city_regency'],store['province'],store['postal_code']
@@ -2938,10 +2946,15 @@ Future<List<Map<String,dynamic>>> findAvailableMerchantStores(String customerCit
       'longitude':store['longitude'],
       'distance_km':null,
       'source':'merchant_stores',
+      'stock_available':!sameCity,
+      'stock_status':sameCity?'Stok Tidak Tersedia':'Stok Tersedia',
     };
   }).toList();
-  available.sort((a,b)=>(a['name'] as String).compareTo(b['name'] as String));
-  return available;
+  stores.sort((a,b){
+    final byAvailability=(a['stock_available']==true?0:1).compareTo(b['stock_available']==true?0:1);
+    return byAvailability!=0?byAvailability:(a['name'] as String).compareTo(b['name'] as String);
+  });
+  return stores;
 }
 
 Future<void> showGuardValidationNotice(BuildContext context,VoidCallback continueToApplication) async {await showDialog<void>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(title:const Text('Pemberitahuan'),content:const SingleChildScrollView(child:Text('Transaksi ambil di toko Memakai Sistem protection Guard Validation, Anda tidak bisa memilih toko rekanan kami ,Toko rekanan akan di pilih oleh sistem secara otomatis berdasarkan data terdekat dengan alamat pengiriman yang kamu isi. Informasi toko, alamat dan kode pengambilan akan tertera di invoice. Pastikan anda membawa invoice dan Identitas saat menuju toko rekanan kami.\\n\\nProtection Guard validation adalah cara kami melindungi Data transaksimu agar tidak jatuh kepada pihak yang tidak bertanggung jawab')),actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Close'))]));if(context.mounted)continueToApplication();}
@@ -3161,7 +3174,7 @@ class _ApplyPageState extends State<ApplyPage>{
   Future<void> send()async{
     if(!agreedTerms){setState(()=>error='Setujui syarat dan ketentuan terlebih dahulu.');return;}
     if(shippingMethod==null){setState(()=>error='Pilih ekspedisi pengiriman terlebih dahulu.');return;}
-     if(shippingMethod=='Ambil Di Toko'&&selectedPickupStore==null){setState(()=>error='Cari dan pilih toko pengambilan terlebih dahulu.');return;}
+     if(shippingMethod=='Ambil Di Toko'&&(selectedPickupStore==null||selectedPickupStore!['stock_available']!=true)){setState(()=>error='Pilih cabang dengan status Stok Tersedia.');return;}
     if(loadingPaymentMethods||selectedPaymentMethod==null){setState(()=>error='Metode pembayaran otomatis belum tersedia. Silakan hubungi Admin.');return;}
     if(shippingMethod!='Ambil Di Toko'&&!shippingInsurance){setState(()=>error='Asuransi pengiriman wajib dicentang.');return;}
     if(dpPercent<1||dpPercent>100){setState(()=>error='Uang muka harus antara 1 sampai 100 persen.');return;}
@@ -3209,9 +3222,9 @@ class _ApplyPageState extends State<ApplyPage>{
     DropdownButtonFormField<String>(value:shippingMethod,decoration:const InputDecoration(labelText:'Metode pengiriman',border:OutlineInputBorder()),items:shippingMethods.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:busy?null:(v){setState((){shippingMethod=v;if(v=='Ambil Di Toko'){shippingInsurance=false;selectedPickupStore=null;pickupStores=[];}else{selectedPickupStore=null;pickupStores=[];}});if(v=='Ambil Di Toko')_findPickupStores();}),
     if(shippingMethod!=null&&shippingMethod!='Ambil Di Toko')const Padding(padding:EdgeInsets.only(top:6),child:Text('Pengiriman ini Gratis Ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
     if(shippingMethod=='Ambil Di Toko')...[
-       const Padding(padding:EdgeInsets.only(top:8),child:Text('Cabang merchant di kota yang sama dengan alamat pelanggan otomatis tidak tersedia. Pilih cabang di luar kota tersebut.',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
-       if(findingPickupStores)const LinearProgressIndicator(),if(!findingPickupStores&&pickupStores.isEmpty)const Padding(padding:EdgeInsets.only(top:5,bottom:6),child:Text('Tidak ada cabang merchant yang tersedia di luar kota pelanggan. Silakan hubungi Admin.',style:TextStyle(fontSize:11,color:Colors.black54))),
-       ...pickupStores.map((store)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,value:store['name'].toString(),groupValue:selectedPickupStore?['name']?.toString(),onChanged:(v)=>setState(()=>selectedPickupStore=store),title:Text(store['name'].toString()),subtitle:Text(store['address'].toString()))),
+       const Padding(padding:EdgeInsets.only(top:8),child:Text('Semua cabang ditampilkan. Cabang di kota yang sama dengan alamat pelanggan berstatus Stok Tidak Tersedia dan tidak dapat dipilih.',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
+       if(findingPickupStores)const LinearProgressIndicator(),if(!findingPickupStores&&pickupStores.isEmpty)const Padding(padding:EdgeInsets.only(top:5,bottom:6),child:Text('Daftar cabang merchant belum tersedia. Silakan hubungi Admin.',style:TextStyle(fontSize:11,color:Colors.black54))),
+       ...pickupStores.map((store)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,value:store['name'].toString(),groupValue:selectedPickupStore?['name']?.toString(),onChanged:store['stock_available']==true?(v)=>setState(()=>selectedPickupStore=store):null,title:Text(store['name'].toString()),subtitle:Text('${store['address']}\\n${store['stock_status']}',style:TextStyle(color:store['stock_available']==true?Colors.green:Colors.red,fontWeight:FontWeight.w600)))),
        if(selectedPickupStore!=null)Text('Toko dipilih: ${selectedPickupStore!['name']}',style:const TextStyle(color:Colors.green,fontWeight:FontWeight.bold)),
      ],
     const SizedBox(height:12),
