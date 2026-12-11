@@ -2727,11 +2727,12 @@ class _CashPurchaseOrdersPageState extends State<CashPurchaseOrdersPage>{
       Text('No. Pesanan: ${r['order_number']}'),Text(money(r['unit_price']),style:const TextStyle(fontWeight:FontWeight.bold)),
       if(r['product_variant_snapshot'] is Map && (r['product_variant_snapshot'] as Map).isNotEmpty)Text('Variasi: ${((r['product_variant_snapshot'] as Map)['color']??'Warna tidak dicatat')} • ${((r['product_variant_snapshot'] as Map)['ram']??'-')} RAM / ${((r['product_variant_snapshot'] as Map)['storage']??'-')}'),
       if(r['pickup_store_name']!=null)Text('Toko pengambilan: ${r['pickup_store_name']}\n${r['pickup_store_address']??''}'),
-      Text('Pembayaran: ${r['payment_status']=='paid'?'Lunas':r['payment_status']=='pending'?'Menunggu pembayaran':'Belum dibayar'}'),
+      Text(r['purchase_type']=='paylater' ? 'Uang muka: ${r['payment_status']=='dp_paid'?'Sudah dibayar':r['payment_status']=='pending'?'Menunggu pembayaran':'Belum dibayar'}' : 'Pembayaran: ${r['payment_status']=='paid'?'Lunas':r['payment_status']=='pending'?'Menunggu pembayaran':'Belum dibayar'}'),
+      if(r['purchase_type']=='paylater') Text('Tenor: ${r['tenor_months']??'-'} bulan • Cicilan: ${money(r['monthly_installment']??0)}/bulan'),
       Text('Pengiriman: ${r['shipping_status']} • ${r['shipping_method']}'),
       if(r['refund_request'] is Map)Padding(padding:const EdgeInsets.only(top:8),child:Text('Pembatalan & Refund: ${refundStatusLabel(r['refund_request']['status'])}',style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF145DA0)))),
       if(r['payment_status']=='paid' && r['shipping_status']=='Di proses' && r['refund_request']==null)Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>showRefundRequestDialog(context,orderType:'cash',orderId:r['id'].toString(),orderNumber:(r['order_number']??'-').toString()).then((sent){if(sent&&mounted)setState(()=>orders=_load());}),icon:const Icon(Icons.assignment_return_outlined),label:const Text('Ajukan Pembatalan & Refund'))),
-      if(r['payment_status']!='paid')Align(alignment:Alignment.centerRight,child:FilledButton(onPressed:()=>widget.onPay(r['id'].toString()),child:const Text('Bayar Sekarang'))),
+      if(r['purchase_type']=='paylater' && r['payment_status']!='dp_paid' || r['purchase_type']!='paylater' && r['payment_status']!='paid')Align(alignment:Alignment.centerRight,child:FilledButton(onPressed:()=>widget.onPay(r['id'].toString()),child:Text(r['purchase_type']=='paylater'?'Bayar Uang Muka':'Bayar Sekarang'))),
     ])))).toList()));
   });
 }
@@ -2751,7 +2752,7 @@ class BelanjakuPage extends StatelessWidget {
       labelStyle:const TextStyle(fontSize:12,fontWeight:FontWeight.w800),
       unselectedLabelStyle:const TextStyle(fontSize:12,fontWeight:FontWeight.w600),
       tabs:const [
-        Tab(icon:Icon(Icons.shopping_bag_outlined,size:19),text:'Pembelian Tunai'),
+        Tab(icon:Icon(Icons.shopping_bag_outlined,size:19),text:'Pembelian & PayLater'),
         Tab(icon:Icon(Icons.credit_score_outlined,size:19),text:'Pembelian Kredit'),
       ],
     ),
