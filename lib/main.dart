@@ -460,7 +460,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                   children: [
                     const Icon(Icons.verified_user_rounded, size: 42, color: Color(0xFF145DA0)),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       widget.merchantName == null ? 'Pembayaran MyPay' : 'Pembayaran ${widget.merchantName}',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF123D70)),
@@ -2173,14 +2173,14 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         ...channels.map((channel){
           final code=(channel['code']??'').toString();
           final label=(channel['label']??code).toString();
-          return _paymentChoiceTile(ctx,title:label,subtitle:channel['requires_phone']==true?'Perlu nomor HP':'Tersedia',icon:Icons.payment,enabled:tipzy['available']==true&&code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startTipzyCashPayment(orderId,code,requiresPhone:channel['requires_phone']==true);});
+          return _paymentChoiceTile(ctx,title:label,subtitle:channel['requires_phone']==true?'Perlu nomor HP':'Tersedia',icon:Icons.payment,enabled:tipzy['available']==true&&code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startTipzyCashPayment(orderId,code,merchantName:merchantName,requiresPhone:channel['requires_phone']==true);});
         }),
       ]))),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Nanti'))],
     ));
   }
 
-  Future<void> _startTipzyCashPayment(String orderId,String channel,{bool requiresPhone=false}) async {
+  Future<void> _startTipzyCashPayment(String orderId,String channel,{required String merchantName,bool requiresPhone=false}) async {
     try {
       String? phone;
       if(requiresPhone){
