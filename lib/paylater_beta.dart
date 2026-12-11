@@ -265,118 +265,108 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
       ? widget.products
       : widget.products.where((p) => (p['brand'] ?? '').toString().trim().toUpperCase() == selectedBrandFilter.toUpperCase()).toList();
     return RefreshIndicator(
-    onRefresh: () async { setState(() => orders = _loadOrders()); await orders; },
-    child: CustomScrollView(slivers: [
-      SliverToBoxAdapter(child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(width: double.infinity, padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              gradient: LinearGradient(colors: [widget.merchant.color, widget.merchant.color.withValues(alpha: .72)])),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${widget.merchant.name} Online Store'.toUpperCase(), style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
-              const SizedBox(height: 3),
+      onRefresh: () async { setState(() => orders = _loadOrders()); await orders; },
+      child: CustomScrollView(slivers: [
+        SliverToBoxAdapter(child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(width: double.infinity, padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                gradient: LinearGradient(colors: [widget.merchant.color, widget.merchant.color.withValues(alpha: .72)])),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${widget.merchant.name} Online Store'.toUpperCase(), style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
                 const SizedBox(height: 7),
-              const Text('Belanja HP impianmu dan bayar dengan MyPay', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 5),
-              const Text('Belanja sekarang, bayar dengan MyPay PayLater. Pilih produk favoritmu dan lanjutkan dengan proses checkout yang praktis.', style: TextStyle(color: Colors.white, fontSize: 12, height: 1.45)),
-            ])),
-          const SizedBox(height: 12),
-          _promoSlides(),
-          const SizedBox(height: 14),
-          const Text('Home Produk', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 4),
-          const Text('Katalog produk yang tersimpan di MyPay', style: TextStyle(color: Colors.black54, fontSize: 12)),
-          const SizedBox(height: 10),
-          SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-            'Semua', ...brands
-          ].map((brand) => Padding(padding: const EdgeInsets.only(right: 7), child: ChoiceChip(
-            label: Text(brand == 'Semua' ? 'Semua' : brand),
-            selected: selectedBrandFilter.toUpperCase() == brand.toUpperCase(),
-            selectedColor: widget.merchant.color.withValues(alpha: .16),
-            labelStyle: TextStyle(fontWeight: FontWeight.w800, color: selectedBrandFilter.toUpperCase() == brand.toUpperCase() ? widget.merchant.color : Colors.black54),
-            onSelected: (_) => setState(() => selectedBrandFilter = brand),
-          ))).toList())),
-          const SizedBox(height: 8),
-        ]),
-      )),
-      if (visibleProducts.isEmpty)
-        SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(22), child: Text(widget.products.isEmpty ? 'Belum ada produk aktif di katalog MyPay.' : 'Belum ada produk untuk merek $selectedBrandFilter.')))
-      else
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 18),
-          sliver: SliverGrid(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: 0.65),
-            delegate: SliverChildBuilderDelegate((context, index) {
-              final product = visibleProducts[index];(child: Card(child: Padding(padding: EdgeInsets.all(22), child: Text('Belum ada produk aktif di katalog MyPay.'))))
-      else
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 18),
-          sliver: SliverGrid(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: 0.65),
-            delegate: SliverChildBuilderDelegate((context, index) {
-              final product = widget.products[index];
-              final path = (product['image_path'] ?? '').toString();
-              final imageUrl = path.isEmpty ? '' : Supabase.instance.client.storage.from('product-images').getPublicUrl(path);
-              return Card(
-                margin: EdgeInsets.zero,
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () async {
-                    try {
-                      await widget.onOpenProduct(product, widget.merchant.name);
-                      if (mounted) setState(() => orders = _loadOrders());
-                    } catch (error) {
-                      debugPrint('Merchant product navigation failed: $error');
-                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Halaman produk belum dapat dibuka. Silakan coba lagi.')));
-                    }
-                  },
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Expanded(
-                      child: Container(
-                        width: double.infinity, color: Colors.white,
-                        padding: const EdgeInsets.all(10),
+                const Text('Belanja HP impianmu dan bayar dengan MyPay', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 5),
+                const Text('Belanja sekarang, bayar dengan MyPay PayLater. Pilih produk favoritmu dan lanjutkan dengan proses checkout yang praktis.', style: TextStyle(color: Colors.white, fontSize: 12, height: 1.45)),
+              ])),
+            const SizedBox(height: 12),
+            _promoSlides(),
+            const SizedBox(height: 14),
+            const Text('Home Produk', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            const Text('Pilih merek untuk menyaring produk', style: TextStyle(color: Colors.black54, fontSize: 12)),
+            const SizedBox(height: 10),
+            SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+              'Semua', ...brands
+            ].map((brand) => Padding(padding: const EdgeInsets.only(right: 7), child: ChoiceChip(
+              label: Text(brand),
+              selected: selectedBrandFilter.toUpperCase() == brand.toUpperCase(),
+              selectedColor: widget.merchant.color.withValues(alpha: .16),
+              labelStyle: TextStyle(fontWeight: FontWeight.w800,
+                color: selectedBrandFilter.toUpperCase() == brand.toUpperCase() ? widget.merchant.color : Colors.black54),
+              onSelected: (_) => setState(() => selectedBrandFilter = brand),
+            ))).toList())),
+            const SizedBox(height: 8),
+          ]),
+        )),
+        if (visibleProducts.isEmpty)
+          SliverToBoxAdapter(child: Padding(
+            padding: const EdgeInsets.all(22),
+            child: Text(widget.products.isEmpty ? 'Belum ada produk aktif di katalog MyPay.' : 'Belum ada produk untuk merek $selectedBrandFilter.'),
+          ))
+        else
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 18),
+            sliver: SliverGrid(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: 0.65),
+              delegate: SliverChildBuilderDelegate((context, index) {
+                final product = visibleProducts[index];
+                final path = (product['image_path'] ?? '').toString();
+                final imageUrl = path.isEmpty ? '' : Supabase.instance.client.storage.from('product-images').getPublicUrl(path);
+                return Card(
+                  margin: EdgeInsets.zero,
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () async {
+                      try {
+                        await widget.onOpenProduct(product, widget.merchant.name);
+                        if (mounted) setState(() => orders = _loadOrders());
+                      } catch (error) {
+                        debugPrint('Merchant product navigation failed: $error');
+                        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Halaman produk belum dapat dibuka. Silakan coba lagi.')));
+                      }
+                    },
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(child: Container(
+                        width: double.infinity, color: Colors.white, padding: const EdgeInsets.all(10),
                         child: imageUrl.isEmpty
                           ? const Icon(Icons.phone_android, size: 72, color: Color(0xFF9AA8B8))
                           : Image.network(imageUrl, fit: BoxFit.contain,
                               errorBuilder: (_, __, ___) => const Icon(Icons.phone_android, size: 72, color: Color(0xFF9AA8B8))),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(11, 8, 11, 11),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('${product['brand'] ?? ''} ${product['model'] ?? ''}'.trim(),
-                          maxLines: 2, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, height: 1.25)),
-                        const SizedBox(height: 6),
-                        Text(_money.format(product['cash_price'] ?? 0),
-                          maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: widget.merchant.color)),
-                        const SizedBox(height: 4),
-                        const SizedBox(height: 6),
-                        Row(children: [
-                          Expanded(child: Text('Lihat detail', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: widget.merchant.color))),
-                          Icon(Icons.arrow_forward, size: 15, color: widget.merchant.color),
+                      )),
+                      Padding(padding: const EdgeInsets.fromLTRB(11, 8, 11, 11),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${product['brand'] ?? ''} ${product['model'] ?? ''}'.trim(),
+                            maxLines: 2, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, height: 1.25)),
+                          const SizedBox(height: 6),
+                          Text(_money.format(product['cash_price'] ?? 0),
+                            maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: widget.merchant.color)),
+                          const SizedBox(height: 4),
+                          Row(children: [
+                            Expanded(child: Text('Lihat detail', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: widget.merchant.color))),
+                            Icon(Icons.arrow_forward, size: 15, color: widget.merchant.color),
+                          ]),
                         ]),
-                      ]),
-                    ),
-                  ]),
-                ),
-              );
-            }, childCount: visibleProducts.length),
+                      ),
+                    ]),
+                  ),
+                );
+              }, childCount: visibleProducts.length),
+            ),
           ),
-        ),
-      const SliverToBoxAdapter(child: Padding(
-        padding: EdgeInsets.fromLTRB(14, 0, 14, 16),
-        child: Text('Harga dan ketersediaan stok di atas berasal dari data sistem mitra merchant.',
-          style: TextStyle(fontSize: 10, color: Colors.black54, height: 1.4)),
-      )),
-    ]),
-  );
+        const SliverToBoxAdapter(child: Padding(
+          padding: EdgeInsets.fromLTRB(14, 0, 14, 16),
+          child: Text('Harga dan ketersediaan stok mengikuti data katalog yang tersimpan di MyPay.',
+            style: TextStyle(fontSize: 10, color: Colors.black54, height: 1.4)),
+        )),
+      ]),
+    );
   }
   Widget _refundsTab(List<Map<String,dynamic>> rows) {
     final current=rows.where((row) {
