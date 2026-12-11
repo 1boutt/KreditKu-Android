@@ -39,7 +39,6 @@ class FirebasePushService {
   static bool _syncInProgress = false;
   static bool _syncRequested = false;
   static String? _queuedToken;
-  static StreamSubscription<dynamic>? _authSubscription;
   static final WidgetsBindingObserver _lifecycleObserver =
       _FirebasePushLifecycleObserver();
 
@@ -51,7 +50,7 @@ class FirebasePushService {
     WidgetsBinding.instance.addObserver(_lifecycleObserver);
 
     // Central auth listener catches sign-in and restored/refreshed sessions.
-    _authSubscription = supabase.auth.onAuthStateChange.listen((data) {
+    supabase.auth.onAuthStateChange.listen((data) {
       final event = data.event;
       if (event == AuthChangeEvent.signedIn ||
           event == AuthChangeEvent.tokenRefreshed ||
