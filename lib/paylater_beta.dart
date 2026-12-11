@@ -2,210 +2,196 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+typedef MerchantProductAction = Future<void> Function(Map<String, dynamic> product, String merchantName);
+typedef MerchantOrderPaymentAction = Future<void> Function(String orderId);
+typedef MerchantCreditAction = Future<void> Function(String merchantName);
+
 class PayLaterMerchantDirectory extends StatelessWidget {
-  const PayLaterMerchantDirectory({super.key});
-  static final _money = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+  final MerchantProductAction onOpenProduct;
+  final MerchantOrderPaymentAction onPayCashOrder;
+  final MerchantCreditAction onOpenCreditOrders;
+  const PayLaterMerchantDirectory({super.key, required this.onOpenProduct, required this.onPayCashOrder, required this.onOpenCreditOrders});
   static const _merchants = <_Merchant>[
-    _Merchant('Erafone', 'ERA', Color(0xFFD32F2F), 'Katalog demo perangkat dari pilihan Erafone.'),
-    _Merchant('Erablue', 'EB', Color(0xFF1976D2), 'Katalog demo perangkat dari pilihan Erablue.'),
-    _Merchant('Topsell', 'TOP', Color(0xFFE53935), 'Katalog demo perangkat dari pilihan Topsell.'),
-    _Merchant('Sentraponsel', 'SP', Color(0xFF1565C0), 'Katalog demo perangkat dari pilihan Sentraponsel.'),
-    _Merchant('Xiaomi Online Store', 'mi', Color(0xFFFF6900), 'Katalog demo perangkat Xiaomi.'),
+    _Merchant('Erafone', 'ERA', Color(0xFFD32F2F), 'Semua katalog produk MyPay tersedia di sini.'),
+    _Merchant('Erablue', 'EB', Color(0xFF1976D2), 'Semua katalog produk MyPay tersedia di sini.'),
+    _Merchant('Topsell', 'TOP', Color(0xFFE53935), 'Semua katalog produk MyPay tersedia di sini.'),
+    _Merchant('Sentraponsel', 'SP', Color(0xFF1565C0), 'Semua katalog produk MyPay tersedia di sini.'),
+    _Merchant('Xiaomi Online Store', 'mi', Color(0xFFFF6900), 'Khusus perangkat Xiaomi, Redmi, dan POCO.'),
   ];
-  static const _catalog = <_DemoProduct>[
-    _DemoProduct('iPhone 15 128GB', 'Erafone', 12999000),
-    _DemoProduct('Samsung Galaxy A56 5G', 'Erafone', 5999000),
-    _DemoProduct('Samsung Galaxy S25 FE', 'Erablue', 8999000),
-    _DemoProduct('iPhone 16 128GB', 'Erablue', 14999000),
-    _DemoProduct('Redmi Note 14 Pro 5G', 'Topsell', 4499000),
-    _DemoProduct('POCO X7 Pro', 'Topsell', 4999000),
-    _DemoProduct('Vivo V50', 'Sentraponsel', 6499000),
-    _DemoProduct('OPPO Reno13 5G', 'Sentraponsel', 7999000),
-    _DemoProduct('Xiaomi 15', 'Xiaomi Online Store', 11999000),
-    _DemoProduct('Redmi 14C', 'Xiaomi Online Store', 1699000),
-  ];
-
-  @override
-  Widget build(BuildContext context) => Container(
-    color: const Color(0xFFF4F7FB),
-    child: ListView(padding: const EdgeInsets.all(16), children: [
-      Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          gradient: const LinearGradient(colors: [Color(0xFF082B55), Color(0xFF087E9B)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-        ),
-        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('PAYLATER PARTNER', style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
-          SizedBox(height: 8),
-          Text('Pilih merchant favorit Anda', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-          SizedBox(height: 6),
-          Text('Jelajahi katalog demo dan hitung simulasi cicilan sebelum mengajukan.', style: TextStyle(color: Colors.white, height: 1.4)),
-        ]),
-      ),
-      const SizedBox(height: 14),
-      FutureBuilder<Map<String, dynamic>?>(
-        future: Supabase.instance.client.from('paylater_accounts')
-          .select('credit_limit,used_limit,status')
-          .eq('customer_id', Supabase.instance.client.auth.currentUser!.id)
-          .maybeSingle(),
-        builder: (context, snapshot) {
-          final row = snapshot.data;
-          final limit = (row?['credit_limit'] as num?)?.toDouble() ?? 0;
-          final used = (row?['used_limit'] as num?)?.toDouble() ?? 0;
-          final available = limit - used;
-          final active = (row?['status'] ?? 'active') == 'active';
-          return Card(child: ListTile(
-            leading: const CircleAvatar(backgroundColor: Color(0xFFE8F1FA),
-              child: Icon(Icons.account_balance_wallet_outlined, color: Color(0xFF145DA0))),
-            title: const Text('Limit PayLater'),
-            subtitle: Text(snapshot.connectionState != ConnectionState.done
-              ? 'Memuat limit Anda...'
-              : snapshot.hasError ? 'Limit belum dapat dimuat.'
-              : row == null ? 'Limit akan ditetapkan Admin setelah persetujuan.'
-              : 'Limit: ${_money.format(limit)} • Terpakai: ${_money.format(used)}'),
-            trailing: Text(snapshot.connectionState != ConnectionState.done ? '...' :
-              row == null ? 'Menunggu' : !active ? 'Ditangguhkan' : _money.format(available < 0 ? 0 : available),
-              style: TextStyle(fontSize: 10, color: row == null ? Colors.orange : !active ? Colors.red : Colors.green,
-                fontWeight: FontWeight.w700)),
-          ));
-        },
-      ),
-      const SizedBox(height: 10),
-      const Text('Daftar Merchant', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 8),
-      ..._merchants.map((merchant) => Card(
-        margin: const EdgeInsets.only(bottom: 10),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _MerchantDemoStore(
-            merchant: merchant, products: _catalog.where((p) => p.merchant == merchant.name).toList(),
-          ))),
-          child: Padding(padding: const EdgeInsets.all(14), child: Row(children: [
-            Container(width: 52, height: 52, decoration: BoxDecoration(color: merchant.color, borderRadius: BorderRadius.circular(15)),
-              alignment: Alignment.center, child: Text(merchant.mark, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15))),
-            const SizedBox(width: 13),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(merchant.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-              const SizedBox(height: 3),
-              Text(merchant.description, style: const TextStyle(color: Colors.black54, fontSize: 12)),
-              const SizedBox(height: 5),
-              const Text('Katalog simulasi • Bukan stok live', style: TextStyle(color: Colors.deepOrange, fontSize: 10, fontWeight: FontWeight.w700)),
-            ])),
-            const Icon(Icons.chevron_right),
-          ])),
-        ),
-      )),
-      const SizedBox(height: 8),
-      const Text('Catatan: harga, ketersediaan stok, checkout merchant, dan pengiriman belum terhubung ke sistem resmi mitra. Informasi pada katalog ini hanya contoh untuk uji tampilan.',
-        style: TextStyle(fontSize: 11, color: Colors.black54, height: 1.4)),
-    ]),
-  );
-}
-
-class _MerchantDemoStore extends StatelessWidget {
-  final _Merchant merchant;
-  final List<_DemoProduct> products;
-  const _MerchantDemoStore({required this.merchant, required this.products});
-  static final _money = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFF4F7FB),
-    appBar: AppBar(title: Text(merchant.name)),
-    body: ListView(padding: const EdgeInsets.all(14), children: [
-      Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: merchant.color, borderRadius: BorderRadius.circular(18)),
-        child: Text('${merchant.name}\nKatalog PayLater (Demo)', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800, height: 1.5))),
-      const SizedBox(height: 10),
-      const Text('Harga contoh untuk simulasi. Konfirmasi harga dan stok langsung kepada merchant sebelum transaksi.',
-        style: TextStyle(color: Colors.deepOrange, fontSize: 12)),
-      const SizedBox(height: 10),
-      if (products.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(20), child: Text('Katalog demo merchant ini sedang disiapkan.'))),
-      ...products.map((product) => Card(
-        margin: const EdgeInsets.only(bottom: 10),
-        child: ListTile(
-          contentPadding: const EdgeInsets.all(12),
-          leading: Container(width: 54, height: 60, decoration: BoxDecoration(color: const Color(0xFFEAF1F8), borderRadius: BorderRadius.circular(12)),
-            child: const Icon(Icons.phone_iphone, size: 30, color: Color(0xFF145DA0))),
-          title: Text(product.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Padding(padding: const EdgeInsets.only(top: 5), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_money.format(product.price)),
-            const Text('Harga demo • Stok belum diverifikasi', style: TextStyle(fontSize: 10, color: Colors.deepOrange)),
-          ])),
-          trailing: FilledButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _PayLaterSimulator(product: product))), child: const Text('Simulasi')),
-        ),
-      )),
-    ]),
-  );
-}
-
-class _PayLaterSimulator extends StatefulWidget {
-  final _DemoProduct product;
-  const _PayLaterSimulator({required this.product});
-  @override State<_PayLaterSimulator> createState() => _PayLaterSimulatorState();
-}
-
-class _PayLaterSimulatorState extends State<_PayLaterSimulator> {
-  int tenor = 3;
-  static final _money = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
-  @override
-  Widget build(BuildContext context) {
-    final price = widget.product.price;
-    final dp = (price * .25).round();
-    final principal = price - dp;
-    final monthlyInterest = (principal * .035).round();
-    final monthlyPrincipal = (principal / tenor).round();
-    final monthlyPayment = monthlyPrincipal + monthlyInterest;
-    final totalInstallment = monthlyPayment * tenor;
-    final total = dp + totalInstallment;
-    return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FB),
-      appBar: AppBar(title: const Text('Simulasi PayLater')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Produk pilihan (Demo)', style: TextStyle(color: Colors.black54, fontSize: 12)),
-          const SizedBox(height: 5),
-          Text(widget.product.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-          const SizedBox(height: 8),
-          _line('Harga contoh', _money.format(price)),
-          _line('Uang muka 25%', _money.format(dp)),
-          _line('Pokok PayLater 75%', _money.format(principal)),
-        ]))),
-        const SizedBox(height: 12),
-        Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Pilih tenor', style: TextStyle(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 10),
-          Wrap(spacing: 8, children: [3, 6, 9, 12].map((n) => ChoiceChip(label: Text('$n bulan'), selected: tenor == n, onSelected: (_) => setState(() => tenor = n))).toList()),
-          const Divider(height: 24),
-          _line('Bunga flat per bulan (3,5%)', _money.format(monthlyInterest)),
-          _line('Angsuran pokok per bulan', _money.format(monthlyPrincipal)),
-          _line('Estimasi cicilan per bulan', _money.format(monthlyPayment), bold: true),
-          _line('Total cicilan', _money.format(totalInstallment)),
-          _line('Total termasuk uang muka', _money.format(total), bold: true),
-        ]))),
-        const SizedBox(height: 10),
-        const Card(color: Color(0xFFFFF4E5), child: Padding(padding: EdgeInsets.all(14), child: Text(
-          'Ini hanya simulasi. Limit PayLater, persetujuan kredit, harga final, dan transaksi belum aktif. Pembayaran DP melalui Tipzy baru dapat dilakukan setelah pesanan dan limit disetujui melalui sistem Admin.',
-          style: TextStyle(fontSize: 12, height: 1.45),
-        ))),
-      ]),
-    );
+  Future<List<Map<String, dynamic>>> _loadProducts() async => List<Map<String, dynamic>>.from(
+    await Supabase.instance.client.from('products').select().eq('is_active', true).order('brand').order('model'));
+  static List<Map<String, dynamic>> _merchantProducts(String merchant, List<Map<String, dynamic>> all) {
+    if (merchant != 'Xiaomi Online Store') return all;
+    const allowed = {'XIAOMI', 'REDMI', 'POCO'};
+    return all.where((p) => allowed.contains((p['brand'] ?? '').toString().toUpperCase())).toList();
   }
-  Widget _line(String label, String value, {bool bold = false}) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 5),
-    child: Row(children: [
-      Expanded(child: Text(label, style: TextStyle(fontSize: 13, fontWeight: bold ? FontWeight.w800 : FontWeight.normal))),
-      Text(value, textAlign: TextAlign.end, style: TextStyle(fontSize: 13, fontWeight: bold ? FontWeight.w900 : FontWeight.w600)),
-    ]),
+  @override Widget build(BuildContext context) => Container(
+    color: const Color(0xFFF4F7FB),
+    child: FutureBuilder<List<Map<String, dynamic>>>(future: _loadProducts(), builder: (context, snapshot) {
+      final products = snapshot.data ?? [];
+      final money = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+      return ListView(padding: const EdgeInsets.all(16), children: [
+        Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          gradient: const LinearGradient(colors: [Color(0xFF082B55), Color(0xFF087E9B)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+          child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('MYPAY • MERCHANT PARTNER', style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+            SizedBox(height: 8), Text('Pilih toko tujuan belanja', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+            SizedBox(height: 6), Text('Katalog produk tersimpan tersedia di setiap merchant. Pesanan dan pelacakan berada di halaman merchant masing-masing.', style: TextStyle(color: Colors.white, height: 1.4)),
+          ])),
+        const SizedBox(height: 14),
+        FutureBuilder<Map<String, dynamic>?>(future: Supabase.instance.client.from('paylater_accounts')
+          .select('credit_limit,used_limit,status').eq('customer_id', Supabase.instance.client.auth.currentUser!.id).maybeSingle(),
+          builder: (context, accountSnap) {
+            final row = accountSnap.data;
+            final limit = (row?['credit_limit'] as num?)?.toDouble() ?? 0;
+            final used = (row?['used_limit'] as num?)?.toDouble() ?? 0;
+            final available = (limit - used).clamp(0, double.infinity);
+            final active = (row?['status'] ?? 'active') == 'active';
+            return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('LIMIT PAYLATER ANDA', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF145DA0), fontSize: 12)),
+              const SizedBox(height: 5),
+              Text(accountSnap.connectionState != ConnectionState.done ? 'Memuat limit...' : row == null ? 'Belum tersedia' : money.format(available),
+                style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: Color(0xFF102A4C))),
+              const SizedBox(height: 4),
+              Text(row == null ? 'Limit ditetapkan Admin setelah persetujuan.' : 'Total ${money.format(limit)} • Terpakai ${money.format(used)}',
+                style: const TextStyle(fontSize: 11, color: Colors.black54)),
+              if (row != null && !active) const Padding(padding: EdgeInsets.only(top: 6), child: Text('Akun PayLater sedang ditangguhkan.', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700))),
+            ])));
+          }),
+        const SizedBox(height: 12),
+        Row(children: [const Expanded(child: Text('Daftar Merchant', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+          if (snapshot.connectionState == ConnectionState.waiting) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))]),
+        const SizedBox(height: 8),
+        if (snapshot.hasError) const Card(child: ListTile(leading: Icon(Icons.cloud_off, color: Colors.red), title: Text('Katalog belum dapat dimuat'))),
+        ..._merchants.map((merchant) => Card(margin: const EdgeInsets.only(bottom: 10), clipBehavior: Clip.antiAlias,
+          child: InkWell(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _MerchantDemoStore(
+            merchant: merchant, products: _merchantProducts(merchant.name, products), onOpenProduct: onOpenProduct,
+            onPayCashOrder: onPayCashOrder, onOpenCreditOrders: onOpenCreditOrders))),
+            child: Padding(padding: const EdgeInsets.all(14), child: Row(children: [
+              Container(width: 52, height: 52, decoration: BoxDecoration(color: merchant.color, borderRadius: BorderRadius.circular(15)),
+                alignment: Alignment.center, child: Text(merchant.mark, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900))),
+              const SizedBox(width: 13), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(merchant.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                const SizedBox(height: 3), Text(merchant.description, style: const TextStyle(color: Colors.black54, fontSize: 12)),
+                const SizedBox(height: 5), Text(snapshot.hasData ? '${_merchantProducts(merchant.name, products).length} produk di katalog' : 'Memuat katalog...',
+                  style: const TextStyle(color: Color(0xFF145DA0), fontSize: 10, fontWeight: FontWeight.w700)),
+              ])), const Icon(Icons.chevron_right),
+            ])))),
+        const SizedBox(height: 8),
+        const Text('Catatan: harga dan stok berasal dari data MyPay. Ketersediaan, harga final, pemrosesan pesanan, dan pelacakan sistem resmi mitra memerlukan akses atau konfirmasi mitra.',
+          style: TextStyle(fontSize: 11, color: Colors.black54, height: 1.4)),
+      ]);
+    }),
   );
 }
 
+class _MerchantDemoStore extends StatefulWidget {
+  final _Merchant merchant;
+  final List<Map<String, dynamic>> products;
+  final MerchantProductAction onOpenProduct;
+  final MerchantOrderPaymentAction onPayCashOrder;
+  final MerchantCreditAction onOpenCreditOrders;
+  const _MerchantDemoStore({required this.merchant, required this.products, required this.onOpenProduct, required this.onPayCashOrder, required this.onOpenCreditOrders});
+  @override State<_MerchantDemoStore> createState() => _MerchantDemoStoreState();
+}
+class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
+  late Future<List<Map<String, dynamic>>> orders;
+  static final _money = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+  @override void initState() { super.initState(); orders = _loadOrders(); }
+  Future<List<Map<String, dynamic>>> _loadOrders() async {
+    final db = Supabase.instance.client, uid = Supabase.instance.client.auth.currentUser!.id;
+    final credit = List<Map<String, dynamic>>.from(await db.from('credit_applications')
+      .select('id,order_number,product_id,status,shipping_status,proposed_down_payment,tenor_months,created_at,merchant_name,cancellation_source')
+      .eq('customer_id', uid).eq('merchant_name', widget.merchant.name).eq('is_archived', false).order('created_at', ascending: false));
+    final cash = List<Map<String, dynamic>>.from(await db.from('cash_purchase_orders')
+      .select('id,order_number,product_brand,product_model,unit_price,payment_status,payment_method,shipping_status,created_at,merchant_name')
+      .eq('customer_id', uid).eq('merchant_name', widget.merchant.name).order('created_at', ascending: false));
+    final rows = <Map<String, dynamic>>[];
+    for (final r in credit) rows.add({...r, '_kind': 'credit'});
+    for (final r in cash) rows.add({...r, '_kind': 'cash'});
+    rows.sort((a,b) => (b['created_at'] ?? '').toString().compareTo((a['created_at'] ?? '').toString()));
+    return rows;
+  }
+  String _productName(Map<String, dynamic> row) => row['_kind'] == 'cash'
+    ? '${row['product_brand'] ?? ''} ${row['product_model'] ?? ''}'.trim() : 'Pesanan PayLater';
+  String _status(Map<String, dynamic> row) {
+    if (row['_kind'] == 'cash') {
+      if ((row['payment_status'] ?? 'unpaid') != 'paid') return 'Menunggu pembayaran';
+      return (row['shipping_status'] ?? 'Di proses').toString();
+    }
+    switch ((row['status'] ?? 'submitted').toString()) {
+      case 'approved': return (row['shipping_status'] ?? 'Menunggu uang muka').toString();
+      case 'rejected': return 'Pengajuan ditolak';
+      case 'cancelled': return 'Dibatalkan';
+      case 'reviewing': return 'Sedang ditinjau';
+      default: return 'Menunggu persetujuan';
+    }
+  }
+  Widget _catalogTab() => RefreshIndicator(onRefresh: () async { setState(() => orders = _loadOrders()); await orders; },
+    child: ListView(padding: const EdgeInsets.all(12), children: [
+      Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: widget.merchant.color, borderRadius: BorderRadius.circular(18)),
+        child: Text('${widget.merchant.name}\nBelanja melalui MyPay', style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800, height: 1.45))),
+      const SizedBox(height: 10), Text('Katalog produk (${widget.products.length})', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+      const SizedBox(height: 8),
+      if (widget.products.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(20), child: Text('Belum ada produk aktif di katalog MyPay.'))),
+      ...widget.products.map((product) {
+        final path = (product['image_path'] ?? '').toString();
+        return Card(margin: const EdgeInsets.only(bottom: 9), child: ListTile(contentPadding: const EdgeInsets.all(10),
+          leading: SizedBox(width: 58, height: 62, child: path.isEmpty ? const Icon(Icons.phone_android, size: 34, color: Color(0xFF145DA0))
+            : Image.network(Supabase.instance.client.storage.from('product-images').getPublicUrl(path), fit: BoxFit.contain, errorBuilder: (_,__,___) => const Icon(Icons.phone_android, size: 34))),
+          title: Text('${product['brand'] ?? ''} ${product['model'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: Padding(padding: const EdgeInsets.only(top: 5), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(_money.format(product['cash_price'] ?? 0)), Text('Stok tercatat: ${product['stock'] ?? 0}', style: const TextStyle(fontSize: 10, color: Colors.black54)),
+          ])), trailing: const Icon(Icons.chevron_right),
+          onTap: () async { await widget.onOpenProduct(product, widget.merchant.name); if (mounted) setState(() => orders = _loadOrders()); },
+        ));
+      }),
+    ]));
+  Widget _ordersTab(List<Map<String, dynamic>> rows) => RefreshIndicator(onRefresh: () async { setState(() => orders = _loadOrders()); await orders; },
+    child: ListView(padding: const EdgeInsets.all(12), children: [
+      const Text('Pesanan merchant ini', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
+      if (rows.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('Belum ada pesanan pada merchant ini.', textAlign: TextAlign.center)),
+      ...rows.map((row) {
+        final cash = row['_kind'] == 'cash', unpaidCash = cash && (row['payment_status'] ?? 'unpaid') != 'paid';
+        final approved = !cash && row['status'] == 'approved';
+        return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_productName(row), style: const TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4), Text('No. Pesanan: ${row['order_number'] ?? '-'}', style: const TextStyle(color: Color(0xFF145DA0), fontWeight: FontWeight.w700)),
+          const SizedBox(height: 5), Text(_status(row), style: const TextStyle(fontWeight: FontWeight.w700)),
+          if (cash) Text('Total: ${_money.format(row['unit_price'] ?? 0)}'),
+          if (!cash) Text('Uang muka: ${_money.format(row['proposed_down_payment'] ?? 0)} • Tenor ${row['tenor_months'] ?? '-'} bulan'),
+          if (unpaidCash) Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: () => widget.onPayCashOrder(row['id'].toString()), icon: const Icon(Icons.payment), label: const Text('Bayar Sekarang'))),
+          if (approved) Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: () => widget.onOpenCreditOrders(widget.merchant.name), icon: const Icon(Icons.receipt_long), label: const Text('Kontrak & Pembayaran'))),
+        ])));
+      }),
+    ]));
+  Widget _trackingTab(List<Map<String, dynamic>> rows) => RefreshIndicator(onRefresh: () async { setState(() => orders = _loadOrders()); await orders; },
+    child: ListView(padding: const EdgeInsets.all(12), children: [
+      const Text('Lacak status pesanan', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)), const SizedBox(height: 8),
+      if (rows.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('Belum ada pesanan untuk dilacak.', textAlign: TextAlign.center)),
+      ...rows.map((row) => Card(child: ListTile(leading: const Icon(Icons.local_shipping_outlined, color: Color(0xFF145DA0)),
+        title: Text(_productName(row), style: const TextStyle(fontWeight: FontWeight.w800)),
+        subtitle: Text('No. ${row['order_number'] ?? '-'}\n${_status(row)}'), isThreeLine: true))),
+    ]));
+  @override Widget build(BuildContext context) => Scaffold(backgroundColor: const Color(0xFFF4F7FB), appBar: AppBar(title: Text(widget.merchant.name)),
+    body: DefaultTabController(length: 3, child: Column(children: [
+      const Material(color: Colors.white, child: TabBar(tabs: [
+        Tab(icon: Icon(Icons.storefront_outlined), text: 'Katalog'),
+        Tab(icon: Icon(Icons.shopping_bag_outlined), text: 'Pesanan'),
+        Tab(icon: Icon(Icons.local_shipping_outlined), text: 'Lacak Status'),
+      ])),
+      Expanded(child: FutureBuilder<List<Map<String, dynamic>>>(future: orders, builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+        if (snapshot.hasError) return Center(child: TextButton.icon(onPressed: () => setState(() => orders = _loadOrders()), icon: const Icon(Icons.refresh), label: const Text('Muat ulang pesanan')));
+        final rows = snapshot.data ?? [];
+        return TabBarView(children: [_catalogTab(), _ordersTab(rows), _trackingTab(rows)]);
+      })),
+    ])));
+}
 class _Merchant {
   final String name, mark, description;
   final Color color;
   const _Merchant(this.name, this.mark, this.color, this.description);
-}
-class _DemoProduct {
-  final String name, merchant;
-  final int price;
-  const _DemoProduct(this.name, this.merchant, this.price);
 }
