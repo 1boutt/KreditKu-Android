@@ -239,7 +239,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
                 errorBuilder:(context,error,stack)=>Icon(Icons.smartphone_rounded,size:54,color:widget.merchant.color.withValues(alpha:.6)))),
           ])),
         ),
-      ));},
+      );},
     ));
   }
   Widget _catalogTab() => RefreshIndicator(
