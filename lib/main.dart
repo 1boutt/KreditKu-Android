@@ -2152,9 +2152,15 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     final tipzy=Map<String,dynamic>.from(status['tipzy'] is Map?status['tipzy'] as Map:<String,dynamic>{});
     final channels=List<Map<String,dynamic>>.from((tipzy['channels'] is List?tipzy['channels'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('Pembayaran Uang Muka MyPay'),
+      title:const Text('Pilih metode pembayaran'),
       content:SizedBox(width:double.maxFinite,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        Text('Pilih kanal Tipzy untuk membayar uang muka pesanan. Limit PayLater telah diperiksa saat checkout.'),
+        const Text('Pilih kanal pembayaran untuk menyelesaikan uang muka pesanan Anda.'),
+        const SizedBox(height:10),
+        Wrap(spacing:8,runSpacing:8,children:['BCA','Mandiri','VA','QRIS'].map((label)=>Container(
+          padding:const EdgeInsets.symmetric(horizontal:12,vertical:8),
+          decoration:BoxDecoration(color:const Color(0xFFEAF2FC),borderRadius:BorderRadius.circular(10),border:Border.all(color:const Color(0xFFD5E3F3))),
+          child:Text(label,style:const TextStyle(fontWeight:FontWeight.w800,color:Color(0xFF145DA0))),
+        )).toList()),
         const SizedBox(height:10),
         if(channels.isEmpty)const Text('Metode pembayaran online belum tersedia. Silakan hubungi Admin.'),
         ...channels.map((channel){
