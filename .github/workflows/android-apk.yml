@@ -26,7 +26,45 @@ jobs:
           cache: true
 
       - name: Generate Android platform files
-        run: flutter create --platforms=android --org id.freshingadget .
+        run: |
+          flutter create --platforms=android --org id.freshingadget .
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("android/settings.gradle.kts")
+          source = path.read_text()
+
+          def add_repositories(block_name, required):
+              global source
+              start = source.find(block_name + " {")
+              if start < 0:
+                  return
+              repo_start = source.find("repositories {", start)
+              if repo_start < 0:
+                  return
+              open_brace = source.find("{", repo_start)
+              depth = 0
+              close_brace = -1
+              for i in range(open_brace, len(source)):
+                  if source[i] == "{":
+                      depth += 1
+                  elif source[i] == "}":
+                      depth -= 1
+                      if depth == 0:
+                          close_brace = i
+                          break
+              if close_brace < 0:
+                  raise SystemExit(f"Unclosed repositories block in {block_name}")
+              block = source[open_brace + 1:close_brace]
+              additions = [item for item in required if item not in block]
+              if additions:
+                  source = source[:open_brace + 1] + "\\n    " + "\\n    ".join(additions) + source[open_brace + 1:]
+
+          add_repositories("pluginManagement", ["google()", "mavenCentral()", "gradlePluginPortal()"])
+          add_repositories("dependencyResolutionManagement", ["google()", "mavenCentral()"])
+          path.write_text(source)
+          print("Ensured Google and Maven Central repositories for Android Gradle plugins and dependencies.")
+          PY
 
       - name: Set MyPay app identity and launcher icon
         run: |
