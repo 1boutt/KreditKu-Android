@@ -2543,9 +2543,7 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
       ]);
       final profile=rows[0] as Map<String,dynamic>?;
       final account=rows[1] as Map<String,dynamic>?;
-      final saved=List<Map<String,dynamic>>.from(
-        (rows[2] as List).map((item)=>Map<String,dynamic>.from(item as Map)),
-      );
+      final saved=List<Map<String,dynamic>>.from((rows[2] as List).map((item)=>Map<String,dynamic>.from(item as Map)));
       if(!mounted)return;
       name.text=(profile?['full_name']??'').toString();
       phone.text=(profile?['phone']??'').toString();
@@ -2576,12 +2574,12 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
         const Divider(),
         ListTile(
           leading:const Icon(Icons.account_balance,color:Color(0xFF145DA0),size:34),
-          title:const Text('Transfer bank',style:TextStyle(fontWeight:FontWeight.w800)),
-          subtitle:const Text('BCA  •  Mandiri  •  Virtual Account  •  QRIS'),
+          title:const Text('Transfer bank / pembayaran digital',style:TextStyle(fontWeight:FontWeight.w800)),
+          subtitle:const Text('BCA • Mandiri • Virtual Account • QRIS dan kanal tersedia lainnya'),
           onTap:()=>Navigator.pop(ctx,'bank'),
         ),
       ]))));
-    if(choice!=null&&mounted)setState(()=>selectedPaymentMethod=choice);
+    if(choice!=null&&mounted)setState(()=>{selectedPaymentMethod=choice,error=null,tenor=null});
   }
   Future<void> _saveAddress() async {
     final fields=[street,rtRw,kelurahan,kecamatan,city,postal];
@@ -2598,33 +2596,48 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
   }
   Future<void> _submit() async {
     if(selectedPaymentMethod==null){setState(()=>error='Pilih metode pembayaran terlebih dahulu.');return;}
-    if(tenor==null){setState(()=>error='Pilih periode cicilan terlebih dahulu.');return;}
     if(name.text.trim().isEmpty||phone.text.trim().isEmpty||
       [street,rtRw,kelurahan,kecamatan,city,postal].any((x)=>x.text.trim().isEmpty)){
       setState(()=>error='Lengkapi data penerima dan alamat pengiriman.');return;
     }
     if(selectedShipping==null){setState(()=>error='Pilih metode pengiriman terlebih dahulu.');return;}
-    if(price<=0||dp<=0||dp>=price){setState(()=>error='Harga produk tidak valid. Silakan hubungi Admin.');return;}
-    if(financed>availableLimit){setState(()=>error='Limit PayLater Anda tidak mencukupi untuk produk ini.');return;}
-    setState(()=>busy=true);
+    if(price<=0){setState(()=>error='Harga produk tidak valid. Silakan hubungi Admin.');return;}
+    if(selectedPaymentMethod=='mypay'){
+      if(tenor==null){setState(()=>error='Pilih periode cicilan terlebih dahulu.');return;}
+      if(dp<=0||dp>=price){setState(()=>error='Harga produk tidak valid untuk uang muka.');return;}
+      if(loadingLimit||financed>availableLimit){setState(()=>error='Limit PayLater Anda tidak mencukupi untuk produk ini.');return;}
+    }
+    setState(()=>{busy=true,error=null});
     try {
       final chosen=widget.product['selected_variant'] is Map?Map<String,dynamic>.from(widget.product['selected_variant'] as Map):<String,dynamic>{};
-      final response=await supabase.functions.invoke('create-paylater-purchase-order',body:{
+      final common={
         'product_id':widget.product['id'],
         'product_variant_id':chosen['id'],
         'merchant_name':widget.merchantName,
-        'tenor_months':tenor,
-        'shipping_method':selectedShipping,
         'recipient_name':name.text.trim(),'recipient_phone':phone.text.trim(),
         'shipping_street':street.text.trim(),'shipping_rt_rw':rtRw.text.trim(),
         'shipping_kelurahan':kelurahan.text.trim(),'shipping_kecamatan':kecamatan.text.trim(),
         'shipping_city':city.text.trim(),'shipping_postal_code':postal.text.trim(),
-      });
+        'shipping_method':selectedShipping,
+      };
+      final functionName=selectedPaymentMethod=='mypay'?'create-paylater-purchase-order':'create-cash-purchase-order';
+      final body=<String,dynamic>{
+        ...common,
+        if(selectedPaymentMethod=='mypay')'tenor_months':tenor,
+        if(selectedPaymentMethod=='bank')'shipping_insurance':false,
+        if(selectedPaymentMethod=='bank'&&chosen.isNotEmpty)'product_variant_snapshot':{
+          'id':chosen['id'],'sku':chosen['sku'],'color':widget.product['selected_color']??chosen['color'],
+          'ram':chosen['ram'],'storage':chosen['storage'],'cash_price':price,
+        },
+      };
+      final response=await supabase.functions.invoke(functionName,body:body);
       final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
-      if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Checkout belum dapat dibuat.').toString());
+      if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Pesanan belum dapat dibuat. Silakan coba kembali.').toString());
       final order=Map<String,dynamic>.from(payload['order'] as Map);
       if(!mounted)return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pembayaran dan status uang muka diproses oleh ${widget.merchantName}. Pastikan membayar sesuai tagihan agar pesanan dapat diproses.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(selectedPaymentMethod=='mypay'
+        ?'Pesanan PayLater berhasil dibuat. Silakan pilih metode pembayaran untuk uang muka.'
+        :'Pesanan berhasil dibuat. Silakan pilih metode pembayaran.')));
       Navigator.pop(context,order['id'].toString());
     }catch(e){
       if(mounted)setState(()=>error=e.toString().replaceFirst('Exception: ',''));
@@ -2636,7 +2649,7 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
       decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
   @override void dispose(){for(final c in [name,phone,street,rtRw,kelurahan,kecamatan,city,postal]){c.dispose();}super.dispose();}
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Checkout MyPay')),
+    appBar:AppBar(title:Text('Laman Checkout (${widget.merchantName})')),
     body:ListView(padding:const EdgeInsets.all(16),children:[
       Card(child:ListTile(
         leading:Container(width:46,height:46,decoration:BoxDecoration(color:const Color(0xFF102A4C),borderRadius:BorderRadius.circular(12)),alignment:Alignment.center,
@@ -2648,45 +2661,47 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
       const Text('Rincian pembayaran',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)),
       _summaryLine('Subtotal',money(price)),
       _summaryLine('Diskon / voucher',money(0)),
-      _summaryLine(selectedShipping??'Pengiriman standar',selectedShipping=='Pengiriman instan'?'Biaya dikonfirmasi merchant':'Gratis'),
+      _summaryLine('Pengiriman',selectedShipping==null?'Pilih metode pengiriman':'Gratis'),
       const SizedBox(height:10),
       Card(child:ListTile(
         leading:const Icon(Icons.payment,color:Color(0xFF145DA0)),
         title:const Text('Pilih metode pembayaran',style:TextStyle(fontWeight:FontWeight.w800)),
-        subtitle:Text(selectedPaymentMethod=='mypay'?'Bayar dengan MyPay PayLater':selectedPaymentMethod=='bank'?'Transfer bank • BCA • Mandiri • VA • QRIS':'Belum dipilih'),
+        subtitle:Text(selectedPaymentMethod=='mypay'?'Bayar dengan MyPay PayLater':selectedPaymentMethod=='bank'?'Transfer bank / QRIS / Virtual Account':'Belum dipilih'),
         trailing:const Icon(Icons.keyboard_arrow_down),
         onTap:_choosePaymentMethod,
       )),
-      if(selectedPaymentMethod!=null)...[
-        Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Text('Limit MyPay PayLater Anda',style:TextStyle(fontWeight:FontWeight.w800)),
-          Text(loadingLimit?'Memeriksa limit...':money(availableLimit),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:Color(0xFF145DA0))),
-          Text('Berikut limit yang bisa Anda gunakan untuk berbelanja pada ${widget.merchantName} Online Store.',
-            style:const TextStyle(fontSize:12,color:Colors.black54)),
-          const Divider(height:22),
-          _summaryLine('Uang muka (25%)',money(dp)),
-          _summaryLine('Sisa menggunakan limit',money(financed)),
-          _summaryLine('Bunga flat per bulan','${rate.toStringAsFixed(2)}%'),
+      if(selectedPaymentMethod=='mypay')Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        const Text('Limit MyPay PayLater Anda',style:TextStyle(fontWeight:FontWeight.w800)),
+        Text(loadingLimit?'Memeriksa limit...':money(availableLimit),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:Color(0xFF145DA0))),
+        Text('Limit ini hanya digunakan ketika Anda memilih MyPay PayLater.',style:const TextStyle(fontSize:12,color:Colors.black54)),
+        const Divider(height:22),
+        _summaryLine('Uang muka (25%)',money(dp)),
+        _summaryLine('Sisa menggunakan limit',money(financed)),
+        _summaryLine('Bunga flat per bulan','${rate.toStringAsFixed(2)}%'),
+        const SizedBox(height:10),
+        const Text('Periode cicilan',style:TextStyle(fontWeight:FontWeight.w800)),
+        const SizedBox(height:8),
+        SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:tenors.map((v)=>Padding(
+          padding:const EdgeInsets.only(right:8),
+          child:ChoiceChip(
+            label:Column(mainAxisSize:MainAxisSize.min,children:[
+              Text('$v bulan',style:const TextStyle(fontWeight:FontWeight.w800)),
+              Text(money((financed+(financed*rate/100*v))/v),style:const TextStyle(fontSize:10)),
+            ]),
+            selected:tenor==v,onSelected:busy?null:(_)=>setState(()=>tenor=v),
+          ),
+        )).toList())),
+        if(tenor!=null)...[
           const SizedBox(height:10),
-          const Text('Periode cicilan',style:TextStyle(fontWeight:FontWeight.w800)),
-          const SizedBox(height:8),
-          SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:tenors.map((v)=>Padding(
-            padding:const EdgeInsets.only(right:8),
-            child:ChoiceChip(
-              label:Column(mainAxisSize:MainAxisSize.min,children:[
-                Text('$v bulan',style:const TextStyle(fontWeight:FontWeight.w800)),
-                Text(money((financed+(financed*rate/100*v))/v),style:const TextStyle(fontSize:10)),
-              ]),
-              selected:tenor==v,onSelected:busy?null:(_)=>setState(()=>tenor=v),
-            ),
-          )).toList())),
-          if(tenor!=null)...[
-            const SizedBox(height:10),
-            _summaryLine('Cicilan per bulan',money(monthly)),
-            _summaryLine('Total bunga',money(interest)),
-          ],
-        ]))),
-      ],
+          _summaryLine('Cicilan per bulan',money(monthly)),
+          _summaryLine('Total bunga',money(interest)),
+        ],
+      ]))),
+      if(selectedPaymentMethod=='bank')const Card(child:ListTile(
+        leading:Icon(Icons.account_balance_wallet_outlined,color:Color(0xFF145DA0)),
+        title:Text('Pembayaran non-PayLater'),
+        subtitle:Text('Limit, uang muka, dan simulasi cicilan PayLater tidak digunakan. Setelah pesanan dibuat, Anda dapat memilih QRIS, Virtual Account, atau kanal transfer yang tersedia.'),
+      )),
       const SizedBox(height:8),
       Card(child:ExpansionTile(
         initiallyExpanded:addressExpanded,
@@ -2710,20 +2725,21 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
         subtitle:Text(selectedShipping??'Pilih pengiriman instan atau standar'),
         children:[
           RadioListTile<String>(value:'Pengiriman instan',groupValue:selectedShipping,onChanged:busy?null:(v)=>setState(()=>selectedShipping=v),title:const Text('Pengiriman instan')),
-          RadioListTile<String>(value:'Pengiriman standar',groupValue:selectedShipping,onChanged:busy?null:(v)=>setState(()=>selectedShipping=v),title:const Text('Pengiriman standar • 2–5 hari • Gratis')),
+          RadioListTile<String>(value:'Pengiriman standar',groupValue:selectedShipping,onChanged:busy?null:(v)=>setState(()=>selectedShipping=v),title:const Text('Pengiriman standar • 2–5 hari')),
         ],
       )),
+      if(selectedShipping!=null)const Padding(padding:EdgeInsets.fromLTRB(16,0,16,8),child:Text('Gratis ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.w800))),
       Padding(padding:const EdgeInsets.symmetric(horizontal:4,vertical:8),child:Text('Pesanan dan pengiriman diproses oleh ${widget.merchantName}. Pastikan alamat yang Anda isi sudah benar.',style:const TextStyle(fontSize:12,color:Colors.black54))),
-      const Padding(padding:EdgeInsets.symmetric(horizontal:4,vertical:4),child:Text('Pembayaran dan status uang muka diproses oleh merchant. Pastikan membayar sesuai tagihan agar pesanan dapat diproses.',style:TextStyle(fontSize:12,color:Colors.black54))),
       if(error!=null)Padding(padding:const EdgeInsets.only(top:8),child:Text(error!,style:const TextStyle(color:Colors.red,fontWeight:FontWeight.w600))),
       const SizedBox(height:10),
       SizedBox(width:double.infinity,child:FilledButton.icon(
-        onPressed:busy||loadingLimit||selectedPaymentMethod==null||tenor==null?null:_submit,
+        onPressed:busy||selectedPaymentMethod==null||(selectedPaymentMethod=='mypay'&&(loadingLimit||tenor==null))?_submitIfValid:null,
         icon:busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.payment),
         label:Text(busy?'Memproses pesanan...':'Bayar Sekarang'),
       )),
     ]),
   );
+  VoidCallback? get _submitIfValid => selectedPaymentMethod==null?null:_submit;
 }
 Widget _summaryLine(String label,String value)=>Padding(padding:const EdgeInsets.symmetric(vertical:3),child:Row(children:[Expanded(child:Text(label,style:const TextStyle(color:Colors.black54))),Text(value,style:const TextStyle(fontWeight:FontWeight.w700))]));
 
