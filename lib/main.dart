@@ -249,8 +249,9 @@ Future<void> main() async {
   await Firebase.initializeApp();
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseAnonKey);
-  await FirebasePushService.initialize();
   runApp(const KreditKuApp());
+  // Register push tokens after the first frame to avoid delaying startup.
+  unawaited(FirebasePushService.initialize());
 }
 
 final supabase = Supabase.instance.client;
@@ -825,54 +826,163 @@ class KreditKuUpdateService {
       );
       if (shouldUpdate != true || !context.mounted) return;
 
-      showDialog<void>(
+      var downloadedBytes = 0;
+      var totalBytes = 0;
+      var downloadError = '';
+      var downloadComplete = false;
+      var downloading = false;
+      String? downloadedFilePath;
+
+      Future<void> downloadApk(StateSetter updateDialog) async {
+        updateDialog(() {
+          downloading = true;
+          downloadComplete = false;
+          downloadError = '';
+          downloadedBytes = 0;
+          totalBytes = 0;
+          downloadedFilePath = null;
+        });
+        final client = http.Client();
+        try {
+          final request = http.Request('GET', parsedUrl);
+          final response = await client.send(request).timeout(
+            const Duration(seconds: 30),
+          );
+          if (response.statusCode != 200) {
+            throw Exception('Server mengirim HTTP ${response.statusCode}.');
+          }
+          totalBytes = response.contentLength ?? 0;
+          final bytes = <int>[];
+          await for (final chunk in response.stream.timeout(
+            const Duration(seconds: 45),
+            onTimeout: (sink) {
+              sink.addError(TimeoutException(
+                'Unduhan tidak menerima data selama 45 detik.',
+              ));
+              sink.close();
+            },
+          )) {
+            bytes.addAll(chunk);
+            downloadedBytes = bytes.length;
+            updateDialog(() {});
+          }
+          if (bytes.length < 4 ||
+              bytes[0] != 0x50 ||
+              bytes[1] != 0x4B ||
+              bytes[2] != 0x03 ||
+              bytes[3] != 0x04) {
+            throw Exception('File yang diterima bukan APK yang valid.');
+          }
+          final directory = await getTemporaryDirectory();
+          final file = File(
+            '${directory.path}/mypay-update-$latestBuild.apk',
+          );
+          await file.writeAsBytes(bytes, flush: true);
+          downloadedFilePath = file.path;
+          updateDialog(() {
+            downloading = false;
+            downloadComplete = true;
+          });
+        } catch (error) {
+          updateDialog(() {
+            downloading = false;
+            downloadError = error.toString();
+          });
+        } finally {
+          client.close();
+        }
+      }
+
+      final shouldInstall = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
-        builder: (dialogContext) => const AlertDialog(
-          content: Row(
-            children: [
-              SizedBox(
-                width: 26,
-                height: 26,
-                child: CircularProgressIndicator(strokeWidth: 3),
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, updateDialog) {
+            if (!downloading && !downloadComplete && downloadError.isEmpty) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (dialogContext.mounted) {
+                  unawaited(downloadApk(updateDialog));
+                }
+              });
+            }
+            final percent = totalBytes > 0
+                ? (downloadedBytes / totalBytes * 100).clamp(0, 100).round()
+                : 0;
+            final downloadedLabel =
+                '${(downloadedBytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+            final totalLabel = totalBytes > 0
+                ? ' / ${(totalBytes / (1024 * 1024)).toStringAsFixed(1)} MB'
+                : '';
+            return AlertDialog(
+              title: Text(downloadComplete
+                  ? 'Unduhan selesai'
+                  : downloadError.isNotEmpty
+                      ? 'Unduhan gagal'
+                      : 'Mengunduh pembaruan MyPay'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (downloading) ...[
+                    Text(totalBytes > 0
+                        ? '$percent%  •  $downloadedLabel$totalLabel'
+                        : '$downloadedLabel telah diunduh'),
+                    const SizedBox(height: 12),
+                    LinearProgressIndicator(
+                      value: totalBytes > 0
+                          ? (downloadedBytes / totalBytes).clamp(0.0, 1.0)
+                          : null,
+                      minHeight: 8,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Jangan tutup aplikasi sampai unduhan selesai.',
+                      style: TextStyle(fontSize: 12, color: Colors.black54),
+                    ),
+                  ] else if (downloadComplete) ...[
+                    const Icon(Icons.check_circle, color: Colors.green, size: 38),
+                    const SizedBox(height: 8),
+                    const Text('APK berhasil diunduh dan siap dipasang.'),
+                  ] else ...[
+                    const Icon(Icons.error_outline, color: Colors.red, size: 38),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Pembaruan belum berhasil diunduh. Periksa koneksi internet lalu coba lagi.\n\n$downloadError',
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                  ],
+                ],
               ),
-              SizedBox(width: 16),
-              Expanded(child: Text('Mengunduh pembaruan MyPay...')),
-            ],
-          ),
+              actions: [
+                if (!downloading)
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    child: Text(downloadComplete ? 'Nanti' : 'Tutup'),
+                  ),
+                if (downloadError.isNotEmpty)
+                  FilledButton.icon(
+                    onPressed: () => unawaited(downloadApk(updateDialog)),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Coba Lagi'),
+                  ),
+                if (downloadComplete)
+                  FilledButton.icon(
+                    onPressed: () => Navigator.pop(dialogContext, true),
+                    icon: const Icon(Icons.install_mobile),
+                    label: const Text('Pasang Sekarang'),
+                  ),
+              ],
+            );
+          },
         ),
       );
 
-      var progressDialogOpen = true;
-      try {
-        final download = await http.get(parsedUrl).timeout(
-          const Duration(minutes: 5),
-        );
-        if (download.statusCode != 200) {
-          throw Exception('Unduhan gagal (HTTP ${download.statusCode}).');
-        }
-
-        final bytes = download.bodyBytes;
-        if (bytes.length < 4 ||
-            bytes[0] != 0x50 ||
-            bytes[1] != 0x4B ||
-            bytes[2] != 0x03 ||
-            bytes[3] != 0x04) {
-          throw Exception('File yang diterima bukan APK yang valid.');
-        }
-
-        final directory = await getTemporaryDirectory();
-        final file = File(
-          '${directory.path}/kreditku-update-$latestBuild.apk',
-        );
-        await file.writeAsBytes(bytes, flush: true);
-
-        if (!context.mounted) return;
-        Navigator.of(context, rootNavigator: true).pop();
-        progressDialogOpen = false;
-
+      if (shouldInstall == true &&
+          downloadedFilePath != null &&
+          context.mounted) {
         final result = await OpenFilex.open(
-          file.path,
+          downloadedFilePath!,
           type: 'application/vnd.android.package-archive',
         );
         if (result.type != ResultType.done && context.mounted) {
@@ -880,22 +990,8 @@ class KreditKuUpdateService {
             SnackBar(
               content: Text(
                 'APK sudah diunduh, tetapi pemasang Android belum terbuka. '
-                'Pastikan izin memasang aplikasi dari sumber ini diaktifkan. '
+                'Aktifkan izin memasang aplikasi dari sumber ini. '
                 '${result.message}',
-              ),
-            ),
-          );
-        }
-      } catch (error) {
-        if (context.mounted) {
-          if (progressDialogOpen) {
-            Navigator.of(context, rootNavigator: true).pop();
-          }
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Pembaruan gagal diunduh. Periksa internet lalu coba lagi. '
-                '($error)',
               ),
             ),
           );
@@ -935,8 +1031,9 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (mounted) await KreditKuUpdateService.checkAndPrompt(context);
       if (!mounted) return;
+      // Run the update check in the background; keep startup responsive.
+      unawaited(KreditKuUpdateService.checkAndPrompt(context));
       // Retry quickly after startup, then keep checking while foregrounded.
       _updateRetryTimer?.cancel();
       _updateRetryTimer = Timer(const Duration(seconds: 12), () {
