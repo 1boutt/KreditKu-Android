@@ -69,8 +69,22 @@ class PayLaterMerchantDirectory extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 10),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
-              onTap: () {
-                Navigator.push(context, MaterialPageRoute(builder: (_) => _MerchantDemoStore(
+              onTap: () async {
+                showDialog<void>(
+                  context: context,
+                  barrierDismissible: false,
+                  builder: (dialogContext) => AlertDialog(
+                    content: Row(children: [
+                      const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 3)),
+                      const SizedBox(width: 16),
+                      Expanded(child: Text('Tunggu, Anda sedang di alihkan ke halaman ${merchant.name}')),
+                    ]),
+                  ),
+                );
+                await Future<void>.delayed(const Duration(seconds: 4));
+                if (!context.mounted) return;
+                Navigator.of(context, rootNavigator: true).pop();
+                await Navigator.push(context, MaterialPageRoute(builder: (_) => _MerchantDemoStore(
                   merchant: merchant,
                   products: _merchantProducts(merchant.name, products),
                   onOpenProduct: onOpenProduct,
@@ -165,26 +179,94 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
       default: return 'Menunggu persetujuan';
     }
   }
-  Widget _catalogTab() => RefreshIndicator(onRefresh: () async { setState(() => orders = _loadOrders()); await orders; },
-    child: ListView(padding: const EdgeInsets.all(12), children: [
-      Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: widget.merchant.color, borderRadius: BorderRadius.circular(18)),
-        child: Text('${widget.merchant.name}\nBelanja melalui MyPay', style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800, height: 1.45))),
-      const SizedBox(height: 10), Text('Katalog produk (${widget.products.length})', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-      const SizedBox(height: 8),
-      if (widget.products.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(20), child: Text('Belum ada produk aktif di katalog MyPay.'))),
-      ...widget.products.map((product) {
-        final path = (product['image_path'] ?? '').toString();
-        return Card(margin: const EdgeInsets.only(bottom: 9), child: ListTile(contentPadding: const EdgeInsets.all(10),
-          leading: SizedBox(width: 58, height: 62, child: path.isEmpty ? const Icon(Icons.phone_android, size: 34, color: Color(0xFF145DA0))
-            : Image.network(Supabase.instance.client.storage.from('product-images').getPublicUrl(path), fit: BoxFit.contain, errorBuilder: (_,__,___) => const Icon(Icons.phone_android, size: 34))),
-          title: Text('${product['brand'] ?? ''} ${product['model'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Padding(padding: const EdgeInsets.only(top: 5), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_money.format(product['cash_price'] ?? 0)), Text('Stok tercatat: ${product['stock'] ?? 0}', style: const TextStyle(fontSize: 10, color: Colors.black54)),
-          ])), trailing: const Icon(Icons.chevron_right),
-          onTap: () async { await widget.onOpenProduct(product, widget.merchant.name); if (mounted) setState(() => orders = _loadOrders()); },
-        ));
-      }),
-    ]));
+  Widget _catalogTab() => RefreshIndicator(
+    onRefresh: () async { setState(() => orders = _loadOrders()); await orders; },
+    child: CustomScrollView(slivers: [
+      SliverToBoxAdapter(child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(width: double.infinity, padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              gradient: LinearGradient(colors: [widget.merchant.color, widget.merchant.color.withValues(alpha: .72)])),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(widget.merchant.name.toUpperCase(), style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+              const SizedBox(height: 7),
+              const Text('Temukan produk pilihan', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 5),
+              const Text('Pilih produk untuk melihat detail dan opsi pembelian.', style: TextStyle(color: Colors.white, fontSize: 12)),
+            ])),
+          const SizedBox(height: 14),
+          Text('Home Produk  •  \${widget.products.length} produk', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          const Text('Katalog produk yang tersimpan di MyPay', style: TextStyle(color: Colors.black54, fontSize: 12)),
+          const SizedBox(height: 8),
+        ]),
+      )),
+      if (widget.products.isEmpty)
+        const SliverToBoxAdapter(child: Card(child: Padding(padding: EdgeInsets.all(22), child: Text('Belum ada produk aktif di katalog MyPay.'))))
+      else
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 18),
+          sliver: SliverGrid(
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: 0.65),
+            delegate: SliverChildBuilderDelegate((context, index) {
+              final product = widget.products[index];
+              final path = (product['image_path'] ?? '').toString();
+              final imageUrl = path.isEmpty ? '' : Supabase.instance.client.storage.from('product-images').getPublicUrl(path);
+              final stock = product['stock'] ?? 0;
+              return Card(
+                margin: EdgeInsets.zero,
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () async {
+                    await widget.onOpenProduct(product, widget.merchant.name);
+                    if (mounted) setState(() => orders = _loadOrders());
+                  },
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(
+                      child: Container(
+                        width: double.infinity, color: Colors.white,
+                        padding: const EdgeInsets.all(10),
+                        child: imageUrl.isEmpty
+                          ? const Icon(Icons.phone_android, size: 72, color: Color(0xFF9AA8B8))
+                          : Image.network(imageUrl, fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => const Icon(Icons.phone_android, size: 72, color: Color(0xFF9AA8B8))),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(11, 8, 11, 11),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('\${product['brand'] ?? ''} \${product['model'] ?? ''}'.trim(),
+                          maxLines: 2, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, height: 1.25)),
+                        const SizedBox(height: 6),
+                        Text(_money.format(product['cash_price'] ?? 0),
+                          maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: widget.merchant.color)),
+                        const SizedBox(height: 4),
+                        Text('Stok tercatat: $stock', style: const TextStyle(fontSize: 10, color: Colors.black54)),
+                        const SizedBox(height: 6),
+                        Row(children: [
+                          Expanded(child: Text('Lihat detail', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: widget.merchant.color))),
+                          Icon(Icons.arrow_forward, size: 15, color: widget.merchant.color),
+                        ]),
+                      ]),
+                    ),
+                  ]),
+                ),
+              );
+            }, childCount: widget.products.length),
+          ),
+        ),
+      const SliverToBoxAdapter(child: Padding(
+        padding: EdgeInsets.fromLTRB(14, 0, 14, 16),
+        child: Text('Harga dan stok di atas berasal dari data katalog MyPay, bukan konfirmasi stok langsung dari sistem resmi merchant.',
+          style: TextStyle(fontSize: 10, color: Colors.black54, height: 1.4)),
+      )),
+    ]),
+  );
   Widget _ordersTab(List<Map<String, dynamic>> rows) => RefreshIndicator(onRefresh: () async { setState(() => orders = _loadOrders()); await orders; },
     child: ListView(padding: const EdgeInsets.all(12), children: [
       const Text('Pesanan merchant ini', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
@@ -316,7 +398,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
   @override Widget build(BuildContext context) => Scaffold(backgroundColor: const Color(0xFFF4F7FB), appBar: AppBar(title: Text(widget.merchant.name)),
     body: DefaultTabController(length: 3, child: Column(children: [
       const Material(color: Colors.white, child: TabBar(tabs: [
-        Tab(icon: Icon(Icons.storefront_outlined), text: 'Katalog'),
+        Tab(icon: Icon(Icons.home_outlined), text: 'Home Produk'),
         Tab(icon: Icon(Icons.shopping_bag_outlined), text: 'Pesanan'),
         Tab(icon: Icon(Icons.receipt_long_outlined), text: 'Transaksi'),
       ])),
