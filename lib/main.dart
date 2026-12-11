@@ -2639,7 +2639,7 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
       const Text('Rincian pembayaran',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)),
       _summaryLine('Subtotal',money(price)),
       _summaryLine('Diskon / voucher',money(0)),
-      _summaryLine('Pengiriman standar','Gratis'),
+      _summaryLine(selectedShipping??'Pengiriman standar',selectedShipping=='Pengiriman instan'?'Biaya dikonfirmasi merchant':'Gratis'),
       const SizedBox(height:10),
       Card(child:ListTile(
         leading:const Icon(Icons.payment,color:Color(0xFF145DA0)),
@@ -2698,7 +2698,7 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
           RadioListTile<String>(value:'Pengiriman standar',groupValue:selectedShipping,onChanged:busy?null:(v)=>setState(()=>selectedShipping=v),title:const Text('Pengiriman standar • 2–5 hari • Gratis')),
         ],
       )),
-      const Padding(padding:EdgeInsets.symmetric(horizontal:4,vertical:8),child:Text('Pesanan dan pengiriman diproses oleh merchant. Pastikan alamat yang Anda isi sudah benar.',style:TextStyle(fontSize:12,color:Colors.black54))),
+      Padding(padding:const EdgeInsets.symmetric(horizontal:4,vertical:8),child:Text('Pesanan dan pengiriman diproses oleh ${widget.merchantName}. Pastikan alamat yang Anda isi sudah benar.',style:const TextStyle(fontSize:12,color:Colors.black54))),
       const Padding(padding:EdgeInsets.symmetric(horizontal:4,vertical:4),child:Text('Pembayaran dan status uang muka diproses oleh merchant. Pastikan membayar sesuai tagihan agar pesanan dapat diproses.',style:TextStyle(fontSize:12,color:Colors.black54))),
       if(error!=null)Padding(padding:const EdgeInsets.only(top:8),child:Text(error!,style:const TextStyle(color:Colors.red,fontWeight:FontWeight.w600))),
       const SizedBox(height:10),
