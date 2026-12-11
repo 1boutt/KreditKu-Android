@@ -368,7 +368,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
         if (status == 'paid') _statusTimer?.cancel();
       }
     } catch (error) {
-      debugPrint('Freshin payment status check failed: $error');
+      debugPrint('MyPay payment status check failed: $error');
     } finally {
       _checkingStatus = false;
     }
@@ -653,7 +653,7 @@ class KreditKuUpdateService {
         headers: const {
           'Cache-Control': 'no-cache, no-store, max-age=0',
           'Pragma': 'no-cache',
-          'User-Agent': 'Freshin-Gadget-Android-Updater',
+          'User-Agent': 'MyPay-Android-Updater',
         },
       ).timeout(const Duration(seconds: 8));
       if (response.statusCode != 200) return null;
@@ -717,7 +717,7 @@ class KreditKuUpdateService {
             'X-GitHub-Api-Version': '2022-11-28',
             'Cache-Control': 'no-cache, no-store, max-age=0',
             'Pragma': 'no-cache',
-            'User-Agent': 'Freshin-Gadget-Android-Updater',
+            'User-Agent': 'MyPay-Android-Updater',
           },
         ).timeout(const Duration(seconds: 8));
         final body = response.statusCode == 200
@@ -1630,7 +1630,7 @@ class _LoginPageState extends State<LoginPage> {
       ],
       const SizedBox(height: 22),
       const Text(
-        'FRESHIN GADGET',
+        'MYPAY',
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 0.7, color: Color(0xFF145DA0)),
       ),
@@ -1791,7 +1791,7 @@ class PartnerMerchantBanner extends StatelessWidget {
           Container(
             padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),
             decoration:BoxDecoration(color:Colors.white.withOpacity(.17),borderRadius:BorderRadius.circular(20),border:Border.all(color:Colors.white30)),
-            child:const Text('FRESHIN GADGET • PILIHAN MERCHANT',style:TextStyle(color:Colors.white,fontSize:9.5,fontWeight:FontWeight.w800,letterSpacing:.8)),
+            child:const Text('MYPAY • PILIHAN MERCHANT',style:TextStyle(color:Colors.white,fontSize:9.5,fontWeight:FontWeight.w800,letterSpacing:.8)),
           ),
           const Spacer(),
           const Icon(Icons.verified_rounded,color:Colors.white,size:20),
@@ -1936,7 +1936,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Text('Saatnya miliki HP impianmu!',style:TextStyle(fontSize:23,fontWeight:FontWeight.w800,color:cyan,height:1.2)),
           const SizedBox(height:8),
-          const Text('Beli HP baru impianmu sekarang di MyPay. Atau ajukan HP impianmu dengan cicilan yang sesuai ketentuan.',style:TextStyle(fontSize:14.5,height:1.45,color:Color(0xFF555B60))),
+          const Text('Belanja sekarang, bayar dengan MyPay PayLater. Belanja HP impianmu dan bayar dengan MyPay.',style:TextStyle(fontSize:14.5,height:1.45,color:Color(0xFF555B60))),
           const SizedBox(height:14),
           SizedBox(width:double.infinity,child:FilledButton.icon(
             onPressed:()=>_goTab(1),
@@ -1969,7 +1969,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       )),
       const SizedBox(height:12),
       Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:const Color(0xFFF4F5F6),borderRadius:BorderRadius.circular(28)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        const Text('Kenapa Ajukan Cicilan HP di MyPay?',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800,color:cyan)),
+        const Text('Belanja sekarang, bayar dengan MyPay PayLater',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800,color:cyan)),
         const SizedBox(height:14),
         _benefitCard('Tenor Fleksibel','Cicilan jadi ringan dengan tenor panjang hingga 24 bulan. Bunga ringan juga bikin kamu lebih tenang.',Icons.calendar_month_outlined),
         _benefitCard('Bunga Rendah','Cek rincian bunga, uang muka, tenor, dan total pembayaran sebelum menyetujui pengajuan. Semua informasi ditampilkan secara transparan.',Icons.percent),
@@ -3010,7 +3010,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     return {'contracts':all,'active_contracts':all.where((c)=>verifiedApps.contains(c['application_id'].toString())).toList(),'down_payments':downPayments,'payments':paymentRows};
   }
   Future<void> showDigitalReceipt({required String title,required String receiptNo,required String amount,required String method,required String date,required String status}) async {
-    final receipt='KUITANSI DIGITAL FRESHIN GADGET\n'+title+'\nNo. kuitansi: '+receiptNo+'\nNominal: '+amount+'\nMetode: '+method+'\nTanggal: '+date+'\nStatus: '+status+'\nTerima kasih telah melakukan pembayaran.';
+    final receipt='KUITANSI DIGITAL MYPAY\n'+title+'\nNo. kuitansi: '+receiptNo+'\nNominal: '+amount+'\nMetode: '+method+'\nTanggal: '+date+'\nStatus: '+status+'\nTerima kasih telah melakukan pembayaran.';
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
       title:const Row(children:[Icon(Icons.receipt_long,color:Color(0xFF145DA0)),SizedBox(width:8),Text('Kuitansi Digital')]),
       content:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
@@ -3434,7 +3434,7 @@ class _CustomerProfileState extends State<CustomerProfile> {
       _section('Alamat pengiriman',Icons.location_on_outlined,[const Text('Isi alamat lengkap agar pengiriman pesanan berjalan lancar.'),const SizedBox(height:10),TextField(controller:shippingAddress,maxLines:3,decoration:const InputDecoration(labelText:'Alamat pengiriman',hintText:'Jalan, RT/RW, Kelurahan, Kecamatan, Kota, Kode Pos',border:OutlineInputBorder())),const SizedBox(height:10),Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:saveShippingAddress,icon:const Icon(Icons.save),label:const Text('Simpan alamat')))]),
       _section('Syarat dan ketentuan',Icons.gavel_outlined,[const Text('Harap membayar cicilan tepat waktu. Keterlambatan pembayaran dapat dikenakan denda sesuai ketentuan kontrak.'),const SizedBox(height:8),const Text('Peralihan aset yang masih dalam masa kredit dilarang sesuai ketentuan kontrak dan hukum yang berlaku.'),const SizedBox(height:8),CheckboxListTile(contentPadding:EdgeInsets.zero,value:p['terms_accepted']==true,onChanged:p['terms_accepted']==true?null:(v)=>acceptTerms(),controlAffinity:ListTileControlAffinity.leading,title:const Text('Saya menyetujui syarat dan ketentuan yang berlaku')),if(p['terms_accepted']==true)const Text('Persetujuan telah tersimpan.',style:TextStyle(color:Colors.green,fontSize:12))]),
       _section('Bantuan',Icons.support_agent,[ListTile(contentPadding:EdgeInsets.zero,title:const Text('Live Chat Admin MyPay'),subtitle:const Text('Hubungi Admin melalui aplikasi.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))))]),
-      const Padding(padding:EdgeInsets.symmetric(vertical:16),child:Text('FRESHIN GADGET',textAlign:TextAlign.center,style:TextStyle(fontSize:16,fontWeight:FontWeight.w900,letterSpacing:.5,color:Color(0xFF145DA0)))),
+      const Padding(padding:EdgeInsets.symmetric(vertical:16),child:Text('MYPAY',textAlign:TextAlign.center,style:TextStyle(fontSize:16,fontWeight:FontWeight.w900,letterSpacing:.5,color:Color(0xFF145DA0)))),
     ]));
   });
 }
@@ -4211,17 +4211,40 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   Future<void> refresh() async { setState(() { applications = loadApplications(); products = loadProducts(); paymentMethods = loadPaymentMethods(); downPayments=loadDownPayments(); verifications=loadVerifications(); marketingCodes=loadMarketingCodes(); revenue=loadRevenue(); }); }
   Future<void> reviewVerification(Map<String,dynamic> row,String status) async {
     final note=TextEditingController();
+    final limitController=TextEditingController(text:'0');
     if(status=='rejected'){
       final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Alasan data perlu diperbaiki'),content:TextField(controller:note,maxLines:3,decoration:const InputDecoration(labelText:'Catatan untuk pelanggan')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Kirim'))]));
-      if(ok!=true){note.dispose();return;}
+      if(ok!=true){note.dispose();limitController.dispose();return;}
+    } else {
+      final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+        title:const Text('Setujui data & tentukan limit'),
+        content:TextField(controller:limitController,keyboardType:const TextInputType.numberWithOptions(decimal:false),
+          decoration:const InputDecoration(labelText:'Limit awal MyPay PayLater (Rp)',hintText:'Masukkan 0 jika belum diberikan')),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Setujui'))]));
+      if(ok!=true){note.dispose();limitController.dispose();return;}
     }
     try{
-      await supabase.from('customer_verifications').update({'status':status,'admin_note':note.text.trim(),'reviewed_by':supabase.auth.currentUser!.id,'reviewed_at':DateTime.now().toIso8601String()}).eq('id',row['id']);
       final approved=status=='approved';
-      await supabase.from('customer_notifications').insert({'customer_id':row['customer_id'],'title':approved?'Verifikasi disetujui':'Verifikasi perlu diperbaiki','message':approved?'Selamat, data Anda telah terverifikasi dan disetujui. Silakan pilih produk untuk melanjutkan.':'Data verifikasi Anda perlu diperbaiki. Catatan Admin: ${note.text.trim()}','notification_type':approved?'success':'warning'});
-      if(mounted){setState(()=>verifications=loadVerifications());ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(approved?'Verifikasi disetujui.':'Catatan perbaikan dikirim.')));}
-    }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status verifikasi gagal diperbarui.')));}
-    note.dispose();
+      final requestedLimit=double.tryParse(limitController.text.trim().replaceAll('.','').replaceAll(',','.'));
+      if(approved&&(requestedLimit==null||requestedLimit<0))throw Exception('Limit PayLater tidak valid.');
+      if(approved){
+        final existing=await supabase.from('paylater_accounts').select('used_limit').eq('customer_id',row['customer_id']).maybeSingle();
+        final used=(existing?['used_limit'] as num?)?.toDouble()??0;
+        final assigned=requestedLimit!;
+        if(assigned<used)throw Exception('Limit tidak boleh lebih kecil dari limit yang sudah digunakan.');
+        await supabase.from('paylater_accounts').upsert({
+          'customer_id':row['customer_id'],'credit_limit':assigned,'used_limit':used,
+          'status':assigned>0?'active':'suspended','source':'admin_assigned',
+          'assigned_by':supabase.auth.currentUser!.id,'assigned_at':DateTime.now().toIso8601String(),
+          'updated_at':DateTime.now().toIso8601String(),
+        },onConflict:'customer_id');
+      }
+      await supabase.from('customer_verifications').update({'status':status,'admin_note':note.text.trim(),'reviewed_by':supabase.auth.currentUser!.id,'reviewed_at':DateTime.now().toIso8601String()}).eq('id',row['id']);
+      await supabase.from('customer_notifications').insert({'customer_id':row['customer_id'],'title':approved?'Verifikasi disetujui':'Verifikasi perlu diperbaiki','message':approved?'Selamat, data Anda telah terverifikasi dan disetujui. Limit awal MyPay PayLater Anda: ${money(requestedLimit)}. Silakan pilih produk untuk berbelanja.':'Data verifikasi Anda perlu diperbaiki. Catatan Admin: ${note.text.trim()}','notification_type':approved?'success':'warning'});
+      if(mounted){setState(()=>verifications=loadVerifications());ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(approved?'Verifikasi disetujui dan limit PayLater disimpan.':'Catatan perbaikan dikirim.')));}
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Status verifikasi gagal diperbarui: ${e.toString().replaceFirst('Exception: ','')}')));}
+    note.dispose();limitController.dispose();
   }
   Future<void> openVerificationDocument(Map<String,dynamic> row,String field,String title)async{
     try{final path=(row[field]??'').toString();if(path.isEmpty)throw Exception('Foto belum tersedia');final url=await supabase.storage.from('private-documents').createSignedUrl(path,300);if(!mounted)return;await showFullscreenNetworkImage(context,url,title);}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Dokumen tidak dapat dibuka. Periksa koneksi dan izin penyimpanan.')));}
@@ -4956,7 +4979,7 @@ class CompanyProfilePage extends StatelessWidget {
           const SizedBox(height: 22),
           const KreditKuLogo(size: 70),
           const SizedBox(height: 12),
-          const Text('FRESHIN GADGET', textAlign: TextAlign.center,
+          const Text('MYPAY', textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: .5)),
           const SizedBox(height: 2),
           const Text('By TipZy',style:TextStyle(color:Colors.white70,fontSize:11,fontWeight:FontWeight.w600,letterSpacing:.3)),
@@ -5104,7 +5127,7 @@ class _KreditKuAdSlide extends StatelessWidget {
       Positioned(left:-24,bottom:-54,child:Container(width:160,height:160,decoration:const BoxDecoration(color:Color(0x44FFFFFF),shape:BoxShape.circle))),
       Padding(padding:const EdgeInsets.fromLTRB(16,14,12,12),child:Row(children:[
         Expanded(flex:6,child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
-          Text('FRESHIN GADGET',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:accent,fontWeight:FontWeight.w900,fontSize:9,letterSpacing:.5)),
+          Text('MYPAY',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:accent,fontWeight:FontWeight.w900,fontSize:9,letterSpacing:.5)),
           const SizedBox(height:7),
           Text(eyebrow.toUpperCase(),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFFB36A00),fontWeight:FontWeight.w900,fontSize:10,letterSpacing:.6)),
           const SizedBox(height:5),
@@ -5130,11 +5153,11 @@ class _PromoBannerState extends State<PromoBanner> {
   @override void dispose(){timer?.cancel();controller.dispose();super.dispose();}
   @override Widget build(BuildContext context)=>Column(children:[
     SizedBox(height:250,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
-      const _KreditKuAdSlide(eyebrow:'Belanja tunai',title:'HP baru, semangat baru!' ,detail:'Lagi ngincer HP baru? Pilih favoritmu, checkout dengan praktis, dan tunggu gadget impianmu sampai!' ,imageIndex:0,accent:Color(0xFFFF8A00),marks:['Beli sekarang','Checkout praktis']),
-      const _KreditKuAdSlide(eyebrow:'Promo gadget',title:'Upgrade gadget favoritmu!',detail:'Banyak pilihan smartphone buat nemenin aktivitasmu. Temukan yang paling cocok, lalu gas checkout!' ,imageIndex:1,accent:Color(0xFFFFA000),marks:['Pilihan produk','Belanja praktis']),
-      const _KreditKuAdSlide(eyebrow:'Belanja gampang',title:'Pilih. Checkout. Beres!',detail:'Isi alamat, pilih kurir favorit, lanjutkan pembayaran. Simpel, praktis, tinggal tunggu paket datang!' ,imageIndex:2,accent:Color(0xFFFF7A00),marks:['Alamat pengiriman','Pembayaran mudah']),
-      const _KreditKuAdSlide(eyebrow:'Cicilan gadget',title:'Gas ajukan HP impianmu!' ,detail:'Ajukan HP impianmu sekarang! Pengajuanmu akan diproses oleh mitra kami. Pantau terus statusnya di MyPay.',imageIndex:3,accent:Color(0xFF087E9B),marks:['Ajukan cicilan','Pantau status']),
-      const _KreditKuAdSlide(eyebrow:'Pilihan cicilan',title:'Mulai ajukan sekarang',detail:'Pilih HP favoritmu, lengkapi pengajuan, lalu pantau prosesnya. Yuk, mulai langkah punya gadget impianmu!',imageIndex:4,accent:Color(0xFF145DA0),marks:['Pilih HP','Ajukan sekarang']),
+      const _KreditKuAdSlide(eyebrow:'MyPay PayLater',title:'Belanja sekarang, bayar nanti!' ,detail:'Pilih smartphone impianmu dan atur pembayaran dengan MyPay PayLater. Praktis, transparan, dan nyaman.' ,imageIndex:0,accent:Color(0xFFFF8A00),marks:['Beli sekarang','Checkout praktis']),
+      const _KreditKuAdSlide(eyebrow:'Belanja HP impian',title:'Belanja HP impianmu dan bayar dengan MyPay.',detail:'Temukan smartphone favorit dari berbagai merchant, lalu lanjutkan checkout dengan MyPay PayLater.' ,imageIndex:1,accent:Color(0xFFFFA000),marks:['Pilihan produk','Belanja praktis']),
+      const _KreditKuAdSlide(eyebrow:'Pembayaran fleksibel',title:'Satu aplikasi, banyak pilihan gadget.',detail:'Nikmati proses belanja yang mudah, pilihan pembayaran yang jelas, dan pantau transaksi dari MyPay.' ,imageIndex:2,accent:Color(0xFFFF7A00),marks:['Alamat pengiriman','Pembayaran mudah']),
+      const _KreditKuAdSlide(eyebrow:'Limit PayLater',title:'Gunakan limit MyPay untuk belanja.',detail:'Setelah limit disetujui Admin, gunakan untuk checkout produk pilihanmu tanpa pengajuan berulang.',imageIndex:3,accent:Color(0xFF087E9B),marks:['Ajukan cicilan','Pantau status']),
+      const _KreditKuAdSlide(eyebrow:'Transaksi mudah',title:'Belanja sekarang, bayar dengan MyPay PayLater.',detail:'Pilih produk, tentukan tenor yang tersedia, lalu pantau pembayaran dan pesanan dari satu aplikasi.',imageIndex:4,accent:Color(0xFF145DA0),marks:['Pilih HP','Ajukan sekarang']),
     ])),
     const SizedBox(height:7),
     Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(5,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8))))),
@@ -5150,9 +5173,9 @@ class _ApplicationPromoBannerState extends State<ApplicationPromoBanner> {
   @override void dispose(){timer?.cancel();controller.dispose();super.dispose();}
   @override Widget build(BuildContext context)=>Column(children:[
     SizedBox(height:212,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
-      const _KreditKuAdSlide(eyebrow:'Ajukan cicilan',title:'HP impianmu makin dekat',detail:'Ajukan HP impianmu sekarang! Pengajuanmu akan diproses oleh mitra kami. Pantau terus statusnya di MyPay.',imageIndex:5,accent:Color(0xFF06AFCB),marks:['Isi data','Tunggu verifikasi']),
-      const _KreditKuAdSlide(eyebrow:'Pengajuan transparan',title:'Pantau prosesnya',detail:'Update pengajuan langsung di aplikasi. Cek statusnya kapan saja, biar kamu nggak ketinggalan kabar dari mitra kami.',imageIndex:6,accent:Color(0xFF087E9B),marks:['Status terkini','Info jelas']),
-      const _KreditKuAdSlide(eyebrow:'Saatnya punya HP baru',title:'Ajukan cicilan di MyPay',detail:'Pilih HP favoritmu dan ajukan cicilan sesuai ketentuan yang berlaku.',imageIndex:7,accent:Color(0xFF1765A8),marks:['Pilih produk','Ajukan cicilan']),
+      const _KreditKuAdSlide(eyebrow:'Belanja dengan MyPay',title:'HP impianmu makin dekat.',detail:'Belanja sekarang, bayar dengan MyPay PayLater. Pilih produk dan nikmati pengalaman belanja yang praktis.',imageIndex:5,accent:Color(0xFF06AFCB),marks:['Isi data','Tunggu verifikasi']),
+      const _KreditKuAdSlide(eyebrow:'Kontrol transaksi',title:'Semua transaksi dalam genggaman.',detail:'Pantau status pesanan, pembayaran, kontrak, dan jadwal cicilan langsung dari MyPay.',imageIndex:6,accent:Color(0xFF087E9B),marks:['Status terkini','Info jelas']),
+      const _KreditKuAdSlide(eyebrow:'PayLater praktis',title:'Belanja HP impianmu dan bayar dengan MyPay.',detail:'Limit disetujui Admin? Langsung gunakan untuk checkout sesuai limit tersedia dan tenor yang ditawarkan.',imageIndex:7,accent:Color(0xFF1765A8),marks:['Pilih produk','Ajukan cicilan']),
     ])),
     const SizedBox(height:7),
     Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(3,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8))))),
