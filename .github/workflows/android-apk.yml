@@ -53,8 +53,8 @@ jobs:
               android:width="108dp" android:height="108dp"
               android:viewportWidth="108" android:viewportHeight="108">
               <path android:fillColor="#102A4C" android:pathData="M18,8h72c5.5,0 10,4.5 10,10v72c0,5.5 -4.5,10 -10,10h-72c-5.5,0 -10,-4.5 -10,-10v-72c0,-5.5 4.5,-10 10,-10z"/>
-              <path android:fillColor="#FFFFFF" android:pathData="M25,29h28v9h-17v11h15v9h-15v22h-11z"/>
-              <path android:fillColor="#FFFFFF" android:pathData="M76,47h13v31h-9v-5c-4,4 -9,6 -15,6c-13,0 -22,-10 -22,-24c0,-14 10,-24 24,-24c10,0 18,5 21,14l-10,4c-2,-5 -6,-8 -11,-8c-8,0 -13,6 -13,14c0,8 5,14 13,14c6,0 10,-3 11,-8h-2z"/>
+              <path android:fillColor="#F5C451" android:pathData="M8,76V31h9l11,14 11,-14h9v45H37V48L28,61 19,48v28z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M53,76V31h18c13,0 20,7 20,18s-7,18 -20,18h-7v9z M64,41v16h7c6,0 9,-3 9,-8s-3,-8 -9,-8z"/>
           </vector>
           """)
           print("MyPay label, launcher icon and new auth link configured.")
