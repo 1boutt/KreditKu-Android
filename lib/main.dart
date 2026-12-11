@@ -2672,7 +2672,13 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
           const SizedBox(height:8),
           SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:tenors.map((v)=>Padding(
             padding:const EdgeInsets.only(right:8),
-            child:ChoiceChip(label:Text('$v bulan'),selected:tenor==v,onSelected:busy?null:(_)=>setState(()=>tenor=v)),
+            child:ChoiceChip(
+              label:Column(mainAxisSize:MainAxisSize.min,children:[
+                Text('$v bulan',style:const TextStyle(fontWeight:FontWeight.w800)),
+                Text(money((financed+(financed*rate/100*v))/v),style:const TextStyle(fontSize:10)),
+              ]),
+              selected:tenor==v,onSelected:busy?null:(_)=>setState(()=>tenor=v),
+            ),
           )).toList())),
           if(tenor!=null)...[
             const SizedBox(height:10),
