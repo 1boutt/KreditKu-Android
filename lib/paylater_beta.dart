@@ -106,7 +106,7 @@ class PayLaterMerchantDirectory extends StatelessWidget {
                     width: 52, height: 52,
                     decoration: BoxDecoration(color: merchant.color, borderRadius: BorderRadius.circular(15)),
                     alignment: Alignment.center,
-                    child: Text(merchant.mark, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+                    child: ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.network(merchant.logoUrl, width: 44, height: 44, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Text(merchant.mark, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)))),
                   ),
                   const SizedBox(width: 13),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -382,11 +382,6 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
             Padding(padding: const EdgeInsets.only(right: 7), child: ChoiceChip(label: Text(filter), selected: transactionTypeFilter == filter,
               onSelected: (_) => setState(() => transactionTypeFilter = filter)))).toList())))]),
         const SizedBox(height: 10),
-        SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: filters.map((filter) =>
-          Padding(padding: const EdgeInsets.only(right: 7), child: ChoiceChip(
-            label: Text(filter), selected: transactionFilter == filter,
-            onSelected: (_) => setState(() => transactionFilter = filter),
-          ))).toList())),
         const SizedBox(height: 10),
         if (filtered.isEmpty) Padding(padding: const EdgeInsets.fromLTRB(16, 44, 16, 30), child: Column(children: [
           SizedBox(width: 220, height: 190, child: Stack(alignment: Alignment.center, children: [
@@ -451,7 +446,12 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
   }
   @override Widget build(BuildContext context) => DefaultTabController(length: 3, child: Scaffold(
     backgroundColor: const Color(0xFFF4F7FB),
-    appBar: AppBar(title: Text('${widget.merchant.name} Online Store')),
+    appBar: AppBar(title: Row(children: [
+      ClipRRect(borderRadius: BorderRadius.circular(8), child: Container(width: 34, height: 34, color: Colors.white,
+        padding: const EdgeInsets.all(3), child: Image.network(widget.merchant.logoUrl, fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => Center(child: Text(widget.merchant.mark, style: TextStyle(color: widget.merchant.color, fontSize: 10, fontWeight: FontWeight.w900))))),
+      const SizedBox(width: 10), Expanded(child: Text(widget.merchant.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+    ])),
     body: FutureBuilder<List<Map<String, dynamic>>>(future: orders, builder: (context, snapshot) {
       final rows = snapshot.data ?? <Map<String,dynamic>>[];
       final transactionPage = snapshot.hasError
@@ -483,6 +483,8 @@ class MerchantProfileTab extends StatelessWidget {
         final p=snapshot.data!;
         return ListView(padding:const EdgeInsets.all(16),children:[
           Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            _merchantBrandCard(merchant),
+            const SizedBox(height: 14),
             const Text('Profil Saya',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
             ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.person_outline),title:const Text('Nama lengkap'),subtitle:Text((p['full_name']??'-').toString())),
             ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.phone_outlined),title:const Text('No handphone'),subtitle:Text((p['phone']??'-').toString())),
@@ -511,9 +513,9 @@ class MerchantProfileTab extends StatelessWidget {
     );
   }
 }
-Widget _merchantBrandCard(_Merchant merchant) => Card(child:Container(width:double.infinity,padding:const EdgeInsets.all(18),
+Widget _merchantBrandCard(_Merchant merchant) => Card(clipBehavior:Clip.antiAlias,child:Container(width:double.infinity,padding:const EdgeInsets.all(18),
   decoration:BoxDecoration(gradient:LinearGradient(colors:[merchant.color,merchant.color.withValues(alpha:.72)]),borderRadius:BorderRadius.circular(12)),
-  child:Row(children:[Container(width:54,height:54,alignment:Alignment.center,decoration:const BoxDecoration(color:Colors.white,shape:BoxShape.circle),child:Text(merchant.mark,style:TextStyle(color:merchant.color,fontSize:20,fontWeight:FontWeight.w900))),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(merchant.name,style:const TextStyle(color:Colors.white,fontSize:18,fontWeight:FontWeight.w900)),const Text('Merchant di MyPay',style:TextStyle(color:Colors.white70,fontSize:12))]))])));
+  child:Row(children:[Container(width:64,height:64,padding:const EdgeInsets.all(7),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(14)),child:Image.network(merchant.logoUrl,fit:BoxFit.contain,errorBuilder:(_,__,___)=>Center(child:Text(merchant.mark,style:TextStyle(color:merchant.color,fontSize:18,fontWeight:FontWeight.w900))))),const SizedBox(width:14),Expanded(child:Text(merchant.name,style:const TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.w900)))])));
 Map<String,dynamic> _merchantContact(String name){
   switch(name){
     case 'Erablue': return {'contacts':[
@@ -661,4 +663,11 @@ class _Merchant {
   final String name, mark, description;
   final Color color;
   const _Merchant(this.name, this.mark, this.color, this.description);
+  String get logoUrl => switch (name) {
+    'Erafone' => 'https://erafone.com/favicon.ico',
+    'Erablue' => 'https://www.erablue.id/favicon.ico',
+    'Topsell' => 'https://www.topsellbelanja.com/favicon.ico',
+    'Sentraponsel' => 'https://sentraponsel.com/favicon.ico',
+    _ => 'https://www.mi.co.id/favicon.ico',
+  };
 }
