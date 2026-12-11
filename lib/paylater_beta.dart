@@ -272,26 +272,6 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
       )),
     ]),
   );
-  Widget _ordersTab(List<Map<String, dynamic>> rows) => RefreshIndicator(onRefresh: () async { setState(() => orders = _loadOrders()); await orders; },
-    child: ListView(padding: const EdgeInsets.all(12), children: [
-      const Text('Pesanan merchant ini', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 8),
-      if (rows.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('Belum ada pesanan pada merchant ini.', textAlign: TextAlign.center)),
-      ...rows.map((row) {
-        final cash = row['_kind'] == 'cash', unpaidCash = cash && (row['purchase_type'] == 'paylater' ? (row['payment_status'] != 'dp_paid' && row['payment_status'] != 'cancelled') : (row['payment_status'] ?? 'unpaid') != 'paid');
-        final approved = !cash && row['status'] == 'approved';
-        return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_productName(row), style: const TextStyle(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 4), Text('No. Pesanan: ${row['order_number'] ?? '-'}', style: const TextStyle(color: Color(0xFF145DA0), fontWeight: FontWeight.w700)),
-          const SizedBox(height: 5), Text(_status(row), style: const TextStyle(fontWeight: FontWeight.w700)),
-          if (cash && row['purchase_type'] == 'paylater') Text('Uang muka: ${_money.format(row['down_payment_amount'] ?? 0)} • Tenor ${row['tenor_months'] ?? '-'} bulan • Cicilan ${_money.format(row['monthly_installment'] ?? 0)}/bulan'),
-          if (cash && row['purchase_type'] != 'paylater') Text('Total: ${_money.format(row['unit_price'] ?? 0)}'),
-          if (!cash) Text('Uang muka: ${_money.format(row['proposed_down_payment'] ?? 0)} • Tenor ${row['tenor_months'] ?? '-'} bulan'),
-          if (unpaidCash) Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: () async { await widget.onPayCashOrder(row['id'].toString()); if (mounted) setState(() => orders = _loadOrders()); }, icon: const Icon(Icons.payment), label: const Text('Bayar Sekarang'))),
-          if (approved) Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: () => widget.onOpenCreditOrders(widget.merchant.name), icon: const Icon(Icons.receipt_long), label: const Text('Kontrak & Pembayaran'))),
-        ])));
-      }),
-    ]));
   Widget _transactionsTab(List<Map<String, dynamic>> rows) {
     const filters = ['Semua', 'Menunggu Pembayaran', 'Pesanan Diproses', 'Dikirim', 'Selesai', 'Batal', 'Refund'];
     const fulfillmentFilters = ['Semua', 'Click & PickUp', 'Pengiriman Dari'];
