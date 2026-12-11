@@ -4181,7 +4181,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         if(assigned<used)throw Exception('Limit tidak boleh lebih kecil dari limit yang sudah digunakan.');
         await supabase.from('paylater_accounts').upsert({
           'customer_id':row['customer_id'],'credit_limit':assigned,'used_limit':used,
-          'status':assigned>0?'active':'suspended','source':'admin_assigned',
+          'status':'active','source':'admin_assigned',
           'assigned_by':supabase.auth.currentUser!.id,'assigned_at':DateTime.now().toIso8601String(),
           'updated_at':DateTime.now().toIso8601String(),
         },onConflict:'customer_id');
