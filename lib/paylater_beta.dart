@@ -365,7 +365,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
         ])),
         ...filtered.map((row) {
           final cash = row['_kind'] == 'cash';
-          final unpaidCash = cash && (row['purchase_type'] == 'paylater' ? row['payment_status'] != 'dp_paid' : (row['payment_status'] ?? 'unpaid') != 'paid');
+          final unpaidCash = cash && (row['purchase_type'] == 'paylater' ? (row['payment_status'] != 'dp_paid' && row['payment_status'] != 'cancelled') : (row['payment_status'] ?? 'unpaid') != 'paid');
           final approved = !cash && row['status'] == 'approved';
           final created = DateTime.tryParse((row['created_at'] ?? '').toString());
           return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(13),
@@ -393,7 +393,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
               if (!cash) Padding(padding: const EdgeInsets.only(top: 5), child: Text('Uang muka: ${_money.format(row['proposed_down_payment'] ?? 0)} • Tenor ${row['tenor_months'] ?? '-'} bulan')),
               const SizedBox(height: 9),
               Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                if (unpaidCash) FilledButton.icon(onPressed: () => widget.onPayCashOrder(row['id'].toString()),
+                if (unpaidCash) FilledButton.icon(onPressed: () async { await widget.onPayCashOrder(row['id'].toString()); if (mounted) setState(() => orders = _loadOrders()); },
                   icon: const Icon(Icons.payment), label: const Text('Bayar Sekarang')),
                 if (approved) FilledButton.icon(onPressed: () => widget.onOpenCreditOrders(widget.merchant.name),
                   icon: const Icon(Icons.description_outlined), label: const Text('Kontrak & Cicilan')),
