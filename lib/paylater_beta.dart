@@ -148,6 +148,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
   late Future<List<Map<String, dynamic>>> orders;
   RealtimeChannel? _ordersChannel;
   String transactionFilter = 'Semua';
+  String selectedBrandFilter = 'Semua';
   String transactionQuery = '';
   String transactionTypeFilter = 'Semua';
   final TextEditingController transactionSearch = TextEditingController();
@@ -257,7 +258,13 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
       );},
     ));
   }
-  Widget _catalogTab() => RefreshIndicator(
+  Widget _catalogTab() {
+    final brands = widget.products.map((p) => (p['brand'] ?? '').toString().trim())
+      .where((v) => v.isNotEmpty).toSet().toList()..sort();
+    final visibleProducts = selectedBrandFilter == 'Semua'
+      ? widget.products
+      : widget.products.where((p) => (p['brand'] ?? '').toString().trim().toUpperCase() == selectedBrandFilter.toUpperCase()).toList();
+    return RefreshIndicator(
     onRefresh: () async { setState(() => orders = _loadOrders()); await orders; },
     child: CustomScrollView(slivers: [
       SliverToBoxAdapter(child: Padding(
@@ -281,11 +288,29 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
           const Text('Home Produk', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
           const SizedBox(height: 4),
           const Text('Katalog produk yang tersimpan di MyPay', style: TextStyle(color: Colors.black54, fontSize: 12)),
+          const SizedBox(height: 10),
+          SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+            'Semua', ...brands
+          ].map((brand) => Padding(padding: const EdgeInsets.only(right: 7), child: ChoiceChip(
+            label: Text(brand == 'Semua' ? 'Semua' : brand),
+            selected: selectedBrandFilter.toUpperCase() == brand.toUpperCase(),
+            selectedColor: widget.merchant.color.withValues(alpha: .16),
+            labelStyle: TextStyle(fontWeight: FontWeight.w800, color: selectedBrandFilter.toUpperCase() == brand.toUpperCase() ? widget.merchant.color : Colors.black54),
+            onSelected: (_) => setState(() => selectedBrandFilter = brand),
+          ))).toList())),
           const SizedBox(height: 8),
         ]),
       )),
-      if (widget.products.isEmpty)
-        const SliverToBoxAdapter(child: Card(child: Padding(padding: EdgeInsets.all(22), child: Text('Belum ada produk aktif di katalog MyPay.'))))
+      if (visibleProducts.isEmpty)
+        SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(22), child: Text(widget.products.isEmpty ? 'Belum ada produk aktif di katalog MyPay.' : 'Belum ada produk untuk merek $selectedBrandFilter.')))
+      else
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 18),
+          sliver: SliverGrid(
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: 0.65),
+            delegate: SliverChildBuilderDelegate((context, index) {
+              final product = visibleProducts[index];(child: Card(child: Padding(padding: EdgeInsets.all(22), child: Text('Belum ada produk aktif di katalog MyPay.'))))
       else
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 18),
@@ -342,7 +367,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
                   ]),
                 ),
               );
-            }, childCount: widget.products.length),
+            }, childCount: visibleProducts.length),
           ),
         ),
       const SliverToBoxAdapter(child: Padding(
@@ -352,6 +377,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
       )),
     ]),
   );
+  }
   Widget _refundsTab(List<Map<String,dynamic>> rows) {
     final current=rows.where((row) {
       if(row['refund_request'] is Map)return false;
