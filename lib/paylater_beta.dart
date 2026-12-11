@@ -195,11 +195,11 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
               borderRadius: BorderRadius.circular(18),
               gradient: LinearGradient(colors: [widget.merchant.color, widget.merchant.color.withValues(alpha: .72)])),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(widget.merchant.name.toUpperCase(), style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+              Text('${widget.merchant.name} Online Store'.toUpperCase(), style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
               const SizedBox(height: 7),
-              const Text('Temukan produk pilihan', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+              const Text('Temukan produk impian anda', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
               const SizedBox(height: 5),
-              const Text('Pilih produk untuk melihat detail dan opsi pembelian.', style: TextStyle(color: Colors.white, fontSize: 12)),
+              const Text('Bayar dengan MyPay PayLater\nAyo tunggu apalagi cek sekarang produk incaran mu', style: TextStyle(color: Colors.white, fontSize: 12, height: 1.45)),
             ])),
           const SizedBox(height: 14),
           Text('Home Produk  •  \${widget.products.length} produk', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
@@ -402,18 +402,18 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
         }),
       ]));
   }
-  @override Widget build(BuildContext context) => Scaffold(backgroundColor: const Color(0xFFF4F7FB), appBar: AppBar(title: Text(widget.merchant.name)),
+  @override Widget build(BuildContext context) => Scaffold(backgroundColor: const Color(0xFFF4F7FB), appBar: AppBar(title: Text('${widget.merchant.name} Online Store')),
     body: DefaultTabController(length: 3, child: Column(children: [
       const Material(color: Colors.white, child: TabBar(tabs: [
         Tab(icon: Icon(Icons.home_outlined), text: 'Home Produk'),
-        Tab(icon: Icon(Icons.shopping_bag_outlined), text: 'Pesanan'),
+        Tab(icon: Icon(Icons.person_outline), text: 'Profil'),
         Tab(icon: Icon(Icons.receipt_long_outlined), text: 'Transaksi'),
       ])),
       Expanded(child: FutureBuilder<List<Map<String, dynamic>>>(future: orders, builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
         if (snapshot.hasError) return Center(child: TextButton.icon(onPressed: () => setState(() => orders = _loadOrders()), icon: const Icon(Icons.refresh), label: const Text('Muat ulang pesanan')));
         final rows = snapshot.data ?? [];
-        return TabBarView(children: [_catalogTab(), _ordersTab(rows), _transactionsTab(rows)]);
+        return TabBarView(children: [_catalogTab(), MerchantProfileTab(), _transactionsTab(rows)]);
       })),
     ])));
 }
