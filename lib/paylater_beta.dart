@@ -287,7 +287,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
           if (cash && row['purchase_type'] == 'paylater') Text('Uang muka: ${_money.format(row['down_payment_amount'] ?? 0)} • Tenor ${row['tenor_months'] ?? '-'} bulan • Cicilan ${_money.format(row['monthly_installment'] ?? 0)}/bulan'),
           if (cash && row['purchase_type'] != 'paylater') Text('Total: ${_money.format(row['unit_price'] ?? 0)}'),
           if (!cash) Text('Uang muka: ${_money.format(row['proposed_down_payment'] ?? 0)} • Tenor ${row['tenor_months'] ?? '-'} bulan'),
-          if (unpaidCash) Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: () => widget.onPayCashOrder(row['id'].toString()), icon: const Icon(Icons.payment), label: const Text('Bayar Sekarang'))),
+          if (unpaidCash) Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: () async { await widget.onPayCashOrder(row['id'].toString()); if (mounted) setState(() => orders = _loadOrders()); }, icon: const Icon(Icons.payment), label: const Text('Bayar Sekarang'))),
           if (approved) Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: () => widget.onOpenCreditOrders(widget.merchant.name), icon: const Icon(Icons.receipt_long), label: const Text('Kontrak & Pembayaran'))),
         ])));
       }),
