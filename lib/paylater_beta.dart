@@ -243,7 +243,6 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
               final product = widget.products[index];
               final path = (product['image_path'] ?? '').toString();
               final imageUrl = path.isEmpty ? '' : Supabase.instance.client.storage.from('product-images').getPublicUrl(path);
-              final stock = product['stock'] ?? 0;
               return Card(
                 margin: EdgeInsets.zero,
                 clipBehavior: Clip.antiAlias,
