@@ -1988,7 +1988,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   Widget _applicationHub()=>ListView(padding:const EdgeInsets.all(16),children:[
     const Text('Pengajuan PayLater',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900)),
     const SizedBox(height:6),
-    const Text('Lengkapi data pengajuan agar Admin dapat memeriksa dan menetapkan limit PayLater Anda.',style:TextStyle(color:Colors.black54)),
+    const Text('Lengkapi data pengajuan anda untuk mendapatkan persetujuan limit paylater anda.',style:TextStyle(color:Colors.black54)),
     const SizedBox(height:14),
     Card(elevation:2,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),child:Padding(
       padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
