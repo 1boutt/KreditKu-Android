@@ -36,7 +36,7 @@ class PayLaterMerchantDirectory extends StatelessWidget {
           borderRadius: BorderRadius.circular(22),
           gradient: const LinearGradient(colors: [Color(0xFF082B55), Color(0xFF087E9B)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
           child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('MYPAY PAYLATER • MERCHANT PARTNER', style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+            Text('MYPAY • PARTNER STORE', style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
             SizedBox(height: 8), Text('Belanja HP impianmu, bayar nanti dengan MyPay', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
             SizedBox(height: 6), Text('Belanja sekarang, bayar dengan MyPay PayLater. Pilih HP impianmu dan nikmati cicilan praktis bersama MyPay.', style: TextStyle(color: Colors.white, height: 1.4)),
           ])),
@@ -67,7 +67,7 @@ class PayLaterMerchantDirectory extends StatelessWidget {
             ])));
           }),
         const SizedBox(height: 12),
-        Row(children: [const Expanded(child: Text('Daftar Merchant', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+        Row(children: [const Expanded(child: Text('Beli Online Handphone impian mu di sini dan bayar dengan mypay', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
           if (snapshot.connectionState == ConnectionState.waiting) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))]),
         const SizedBox(height: 8),
         if (snapshot.hasError) const Card(child: ListTile(leading: Icon(Icons.cloud_off, color: Colors.red), title: Text('Katalog belum dapat dimuat'), subtitle: Text('Periksa koneksi internet lalu muat ulang.'))),
