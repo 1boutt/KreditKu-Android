@@ -3589,7 +3589,18 @@ class _ProductCatalogVariantPickerState extends State<ProductCatalogVariantPicke
           if(value.isNotEmpty)memoryOptions.add(value);
         }
       }
-      if(memoryOptions.isEmpty&&parsed!=null)memoryOptions.add('${parsed.group(1)} RAM / ${parsed.group(2)}');
+      if(parsed!=null){
+        final parsedRam=parsed.group(1)!.replaceAll(' ','').toLowerCase();
+        final parsedStorage=parsed.group(2)!.replaceAll(' ','').toLowerCase();
+        final matching=memoryOptions.where((option){
+          final found=RegExp(r'(\\d+\\s*GB)\\s*(?:RAM\\s*/\\s*|/)\\s*(\\d+\\s*GB)',caseSensitive:false).firstMatch(option);
+          return found!=null&&found.group(1)!.replaceAll(' ','').toLowerCase()==parsedRam&&
+            found.group(2)!.replaceAll(' ','').toLowerCase()==parsedStorage;
+        }).toList();
+        memoryOptions
+          ..clear()
+          ..addAll(matching.isEmpty?['${parsed.group(1)} RAM / ${parsed.group(2)}']:matching);
+      }
       if(memoryOptions.isEmpty)memoryOptions.add('RAM/Memori sesuai produk');
       final chosenColors=colors.isEmpty?['Standar']:colors;
       final productStock=(p['stock'] as num?)?.toInt()??0;
