@@ -46,6 +46,12 @@ class FirebasePushService {
 
   static Future<void> initialize() async {
     if (_initialized) return;
+    try {
+      await Firebase.initializeApp();
+    } catch (error) {
+      debugPrint('MyPay Firebase initialization failed: $error');
+      return;
+    }
     _initialized = true;
 
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
@@ -246,11 +252,10 @@ class _FirebasePushLifecycleObserver extends WidgetsBindingObserver {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
-  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseAnonKey);
   runApp(const KreditKuApp());
-  // Register push tokens after the first frame to avoid delaying startup.
+  // Firebase and push-token setup happen after the first frame so they do not
+  // delay the login/home screen from appearing.
   unawaited(FirebasePushService.initialize());
 }
 
