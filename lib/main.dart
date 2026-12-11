@@ -2747,7 +2747,7 @@ class _CashPurchaseOrdersPageState extends State<CashPurchaseOrdersPage>{
       Text('Pengiriman: ${r['shipping_status']} • ${r['shipping_method']}'),
       if(r['refund_request'] is Map)Padding(padding:const EdgeInsets.only(top:8),child:Text('Pembatalan & Refund: ${refundStatusLabel(r['refund_request']['status'])}',style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF145DA0)))),
       if((r['payment_status']=='paid' || r['payment_status']=='dp_paid') && r['shipping_status']=='Di proses' && r['refund_request']==null)Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>showRefundRequestDialog(context,orderType:'cash',orderId:r['id'].toString(),orderNumber:(r['order_number']??'-').toString()).then((sent){if(sent&&mounted)setState(()=>orders=_load());}),icon:const Icon(Icons.assignment_return_outlined),label:const Text('Ajukan Pembatalan & Refund'))),
-      if(r['purchase_type']=='paylater' && r['payment_status']!='dp_paid' || r['purchase_type']!='paylater' && r['payment_status']!='paid')Align(alignment:Alignment.centerRight,child:FilledButton(onPressed:()=>widget.onPay(r['id'].toString()),child:Text(r['purchase_type']=='paylater'?'Bayar Uang Muka':'Bayar Sekarang'))),
+      if(r['purchase_type']=='paylater' && r['payment_status']!='dp_paid' && r['payment_status']!='cancelled' || r['purchase_type']!='paylater' && r['payment_status']!='paid')Align(alignment:Alignment.centerRight,child:FilledButton(onPressed:()=>widget.onPay(r['id'].toString()),child:Text(r['purchase_type']=='paylater'?'Bayar Uang Muka':'Bayar Sekarang'))),
     ])))).toList()));
   });
 }
