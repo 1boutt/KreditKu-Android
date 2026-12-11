@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 class PayLaterMerchantDirectory extends StatelessWidget {
   const PayLaterMerchantDirectory({super.key});
+  static final _money = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
   static const _merchants = <_Merchant>[
     _Merchant('Erafone', 'ERA', Color(0xFFD32F2F), 'Katalog demo perangkat dari pilihan Erafone.'),
     _Merchant('Erablue', 'EB', Color(0xFF1976D2), 'Katalog demo perangkat dari pilihan Erablue.'),
