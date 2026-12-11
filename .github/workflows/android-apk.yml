@@ -3,7 +3,11 @@ name: Build MyPay APK
 on:
   workflow_dispatch:
   push:
-    branches:\n      - main\n      - beta-v1.0.0-73\n      - beta-v1.0.0-82\n      - beta-v1.0.0-83
+    branches:
+      - main
+      - beta-v1.0.0-73
+      - beta-v1.0.0-82
+      - beta-v1.0.0-83
 
 permissions:
   contents: write
