@@ -302,6 +302,7 @@ class _DanaCheckoutPageState extends State<DanaCheckoutPage> {
 
 class TipzyCheckoutPage extends StatefulWidget {
   final String transactionId;
+  final String? merchantName;
   final String channelLabel;
   final String amountLabel;
   final String? qrString;
@@ -316,6 +317,7 @@ class TipzyCheckoutPage extends StatefulWidget {
   const TipzyCheckoutPage({
     super.key,
     required this.transactionId,
+    this.merchantName,
     required this.channelLabel,
     required this.amountLabel,
     this.qrString,
@@ -444,7 +446,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
         : DateFormat('dd/MM/yyyy HH:mm').format(expiry.toLocal());
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Pembayaran Tagihan MyPay')),
+      appBar: AppBar(title: Text(widget.merchantName == null ? 'Pembayaran MyPay' : 'Pembayaran ${widget.merchantName}')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -459,7 +461,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                     const Icon(Icons.verified_user_rounded, size: 42, color: Color(0xFF145DA0)),
                     const SizedBox(height: 8),
                     const Text(
-                      'Pembayaran Tagihan MyPay',
+                      widget.merchantName == null ? 'Pembayaran MyPay' : 'Pembayaran ${widget.merchantName}',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF123D70)),
                     ),
@@ -1234,7 +1236,7 @@ Future<void> showPaymentImageDialog(BuildContext context, String path, String ti
       FilledButton.icon(onPressed: () async {
         try {
           final bytes = await supabase.storage.from('product-images').download(path);
-          await Gal.putImageBytes(bytes, name: 'FreshinGadget_image');
+          await Gal.putImageBytes(bytes, name: 'MyPay_image');
           if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gambar berhasil disimpan ke galeri.')));
         } catch (_) {
           if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gambar belum dapat diunduh. Periksa koneksi dan izin galeri.')));
@@ -2139,6 +2141,11 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
 
   Future<void> _showCashPurchasePaymentChooser(String orderId) async {
+    var merchantName = 'MyPay';
+    try {
+      final order = await supabase.from('cash_purchase_orders').select('merchant_name').eq('id', orderId).maybeSingle();
+      merchantName = (order?['merchant_name'] ?? 'MyPay').toString();
+    } catch (_) {}
     Map<String,dynamic> status={};
     try {
       final response=await supabase.functions.invoke('payment-method-status',body:{});
@@ -2198,6 +2205,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       final amount=money(instructions['payment_total_idr']??tx['amount']??0);
       await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>TipzyCheckoutPage(
         transactionId:tx['id'].toString(),
+        merchantName:merchantName,
         channelLabel:(instructions['payment_channel_label']??channel).toString(),
         amountLabel:amount,qrString:tx['qr_string']?.toString(),
         virtualAccountNumber:tx['virtual_account_number']?.toString(),
@@ -2652,8 +2660,10 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
     appBar:AppBar(title:Text('Laman Checkout (${widget.merchantName})')),
     body:ListView(padding:const EdgeInsets.all(16),children:[
       Card(child:ListTile(
-        leading:Container(width:46,height:46,decoration:BoxDecoration(color:const Color(0xFF102A4C),borderRadius:BorderRadius.circular(12)),alignment:Alignment.center,
-          child:const Text('MPY',style:TextStyle(color:Color(0xFFFFD36A),fontWeight:FontWeight.w900))),
+        leading:SizedBox(width:68,height:68,child:(widget.product['image_path']??'').toString().isEmpty
+          ?const Center(child:Icon(Icons.phone_android,size:38,color:Color(0xFF145DA0)))
+          :Image.network(supabase.storage.from('product-images').getPublicUrl(widget.product['image_path'].toString()),fit:BoxFit.contain,
+            errorBuilder:(context,error,stack)=>const Center(child:Icon(Icons.broken_image_outlined,size:34)))),
         title:Text('${widget.product['brand']??''} ${widget.product['model']??''}',style:const TextStyle(fontWeight:FontWeight.w800)),
         subtitle:Text('Warna: ${widget.product['selected_color']??'-'} • ${widget.product['selected_memory']??''}\nHarga: ${money(price)}'),
       )),
@@ -2724,8 +2734,8 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
         title:const Text('Metode pengiriman',style:TextStyle(fontWeight:FontWeight.w800)),
         subtitle:Text(selectedShipping??'Pilih pengiriman instan atau standar'),
         children:[
-          RadioListTile<String>(value:'Pengiriman instan',groupValue:selectedShipping,onChanged:busy?null:(v)=>setState(()=>selectedShipping=v),title:const Text('Pengiriman instan')),
-          RadioListTile<String>(value:'Pengiriman standar',groupValue:selectedShipping,onChanged:busy?null:(v)=>setState(()=>selectedShipping=v),title:const Text('Pengiriman standar • 2–5 hari')),
+          RadioListTile<String>(value:'Pengiriman instan',groupValue:selectedShipping,onChanged:busy?null:(v)=>setState(()=>selectedShipping=v),secondary:const Icon(Icons.two_wheeler,color:Color(0xFF145DA0)),title:const Text('Pengiriman instan')),
+          RadioListTile<String>(value:'Pengiriman standar',groupValue:selectedShipping,onChanged:busy?null:(v)=>setState(()=>selectedShipping=v),secondary:const Icon(Icons.local_shipping_outlined,color:Color(0xFF145DA0)),title:const Text('Pengiriman standar • 2–5 hari')),
         ],
       )),
       if(selectedShipping!=null)const Padding(padding:EdgeInsets.fromLTRB(16,0,16,8),child:Text('Gratis ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.w800))),
