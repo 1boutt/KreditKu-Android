@@ -180,11 +180,13 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
         .eq('customer_id', uid).eq('merchant_name', widget.merchant.name).order('created_at', ascending: false));
     } catch (e) { debugPrint('Merchant cash orders load failed: $e'); }
     if (credit.isNotEmpty) {
-      final productIds = credit.map((r) => r['product_id'].toString()).toSet().toList();
-      final products = List<Map<String, dynamic>>.from(
-        await db.from('products').select('id,brand,model').inFilter('id', productIds));
-      final byId = {for (final p in products) p['id'].toString(): p};
-      for (final row in credit) { row['products'] = byId[row['product_id'].toString()]; }
+      try {
+        final productIds = credit.map((r) => r['product_id'].toString()).toSet().toList();
+        final products = List<Map<String, dynamic>>.from(
+          await db.from('products').select('id,brand,model').inFilter('id', productIds));
+        final byId = {for (final p in products) p['id'].toString(): p};
+        for (final row in credit) { row['products'] = byId[row['product_id'].toString()]; }
+      } catch (e) { debugPrint('Merchant product names load failed: $e'); }
     }
     final rows = <Map<String, dynamic>>[];
     for (final r in credit) rows.add({...r, '_kind': 'credit'});
