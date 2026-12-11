@@ -5,13 +5,15 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 typedef MerchantProductAction = Future<void> Function(Map<String, dynamic> product, String merchantName);
 typedef MerchantOrderPaymentAction = Future<void> Function(String orderId);
-typedef MerchantCreditAction = Future<void> Function(String merchantName);\ntypedef MerchantRefundAction = Future<bool> Function(String orderType, String orderId, String orderNumber);
+typedef MerchantCreditAction = Future<void> Function(String merchantName);
+typedef MerchantRefundAction = Future<bool> Function(String orderType, String orderId, String orderNumber);
 
 class PayLaterMerchantDirectory extends StatelessWidget {
   final MerchantProductAction onOpenProduct;
   final MerchantOrderPaymentAction onPayCashOrder;
   final MerchantCreditAction onOpenCreditOrders;
-  const PayLaterMerchantDirectory({super.key, required this.onOpenProduct, required this.onPayCashOrder, required this.onOpenCreditOrders});
+  final MerchantRefundAction onRefundOrder;
+  const PayLaterMerchantDirectory({super.key, required this.onOpenProduct, required this.onPayCashOrder, required this.onOpenCreditOrders, required this.onRefundOrder});
   static const _merchants = <_Merchant>[
     _Merchant('Erafone', 'ERA', Color(0xFFD32F2F), 'Pilihan smartphone favorit dengan pembayaran MyPay PayLater.'),
     _Merchant('Erablue', 'EB', Color(0xFF1976D2), 'Semua katalog produk MyPay tersedia di sini.'),
@@ -97,6 +99,7 @@ class PayLaterMerchantDirectory extends StatelessWidget {
                   onOpenProduct: onOpenProduct,
                   onPayCashOrder: onPayCashOrder,
                   onOpenCreditOrders: onOpenCreditOrders,
+                  onRefundOrder: onRefundOrder,
                 )));
               },
               child: Padding(
@@ -137,7 +140,8 @@ class _MerchantDemoStore extends StatefulWidget {
   final MerchantProductAction onOpenProduct;
   final MerchantOrderPaymentAction onPayCashOrder;
   final MerchantCreditAction onOpenCreditOrders;
-  const _MerchantDemoStore({required this.merchant, required this.products, required this.onOpenProduct, required this.onPayCashOrder, required this.onOpenCreditOrders});
+  final MerchantRefundAction onRefundOrder;
+  const _MerchantDemoStore({required this.merchant, required this.products, required this.onOpenProduct, required this.onPayCashOrder, required this.onOpenCreditOrders, required this.onRefundOrder});
   @override State<_MerchantDemoStore> createState() => _MerchantDemoStoreState();
 }
 class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
@@ -379,7 +383,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
             subtitle:Text('Pesanan #${row['order_number']??'-'}\nStatus: ${_status(row)}'),
             isThreeLine:true,
             trailing:FilledButton(onPressed:()async{
-              final sent=await widget.onRefundOrder(type,row['id'].toString(),(row['order_number']??'-').toString());
+              final sent=await widget.onRefundOrder(widget.merchant.name,type,row['id'].toString(),(row['order_number']??'-').toString());
               if(sent&&mounted)setState(()=>orders=_loadOrders());
             },child:const Text('Ajukan Refund')),
           ));
@@ -534,6 +538,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
       Tab(icon: Icon(Icons.home_outlined), text: 'Home Produk'),
       Tab(icon: Icon(Icons.person_outline), text: 'Profil'),
       Tab(icon: Icon(Icons.receipt_long_outlined), text: 'Transaksi'),
+      Tab(icon: Icon(Icons.assignment_return_outlined), text: 'Refund'),
     ]))),
   ));
 }
