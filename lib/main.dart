@@ -3560,15 +3560,15 @@ class _ProductCatalogVariantPickerState extends State<ProductCatalogVariantPicke
     final siblings=products.where((p)=>_base((p['model']??'').toString())==base).toList();
     final ids=siblings.map((p)=>p['id']).where((x)=>x!=null).toList();
     if(ids.isEmpty)return [];
-    final variants=List<Map<String,dynamic>>.from(await supabase.from('product_variants').select('*').eq('is_active',true).gt('stock',0).inFilter('product_id',ids).order('ram').order('storage'));
+    final variants=List<Map<String,dynamic>>.from(await supabase.from('product_variants').select('*').inFilter('product_id',ids).order('ram').order('storage'));
     final out=<Map<String,dynamic>>[];
     for(final p in siblings){
       final matches=variants.where((v)=>v['product_id'].toString()==p['id'].toString()).toList();
       if(matches.isNotEmpty){
-        for(final v in matches){
+        for(final v in matches.where((v)=>v['is_active']==true&&((v['stock'] as num?)?.toInt()??0)>0)){
           out.add({...v,'color':(v['color']??'').toString().trim().isEmpty?'Standar':v['color'],'product_id':p['id'],'product_model':p['model'],'product_cash_price':p['cash_price'],'product_down_payment':p['down_payment'],'product_stock':p['stock']});
         }
-      }else{
+      }else if(((p['stock'] as num?)?.toInt()??0)>0){
         final model=(p['model']??'').toString();
         final parsed=RegExp(r'(\\d+\\s*GB)\\s*/\\s*(\\d+\\s*GB)',caseSensitive:false).firstMatch(model);
         final specs=p['specifications'] is Map?Map<String,dynamic>.from(p['specifications'] as Map):<String,dynamic>{};
