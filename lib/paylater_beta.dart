@@ -70,7 +70,7 @@ class PayLaterMerchantDirectory extends StatelessWidget {
         Row(children: [const Expanded(child: Text('Daftar Merchant', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
           if (snapshot.connectionState == ConnectionState.waiting) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))]),
         const SizedBox(height: 8),
-        if (snapshot.hasError) const Card(child: ListTile(leading: Icon(Icons.cloud_off, color: Colors.red), title: Text('Katalog belum dapat dimuat'))),
+        if (snapshot.hasError) const Card(child: ListTile(leading: Icon(Icons.cloud_off, color: Colors.red), title: Text('Katalog belum dapat dimuat'), subtitle: Text('Periksa koneksi internet lalu muat ulang.'))),
         ..._merchants.map((merchant) {
           return Card(
             margin: const EdgeInsets.only(bottom: 10),
@@ -219,13 +219,11 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
       itemCount:3,
       itemBuilder:(context,index){final p=promos[index];return Padding(padding:const EdgeInsets.only(right:8),child:Material(
         color:widget.merchant.color.withValues(alpha:.10),borderRadius:BorderRadius.circular(16),
-        child:InkWell(borderRadius:BorderRadius.circular(16),
-          child:Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(borderRadius:BorderRadius.circular(16),border:Border.all(color:widget.merchant.color.withValues(alpha:.3))),
+        child:Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(borderRadius:BorderRadius.circular(16),border:Border.all(color:widget.merchant.color.withValues(alpha:.3))),
             child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
               Row(children:[Icon(Icons.campaign_outlined,color:widget.merchant.color),const SizedBox(width:7),Text('MYPAY • ${index+1}/3',style:TextStyle(color:widget.merchant.color,fontSize:10,fontWeight:FontWeight.w900))]),
               const SizedBox(height:7),Text(p.title,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w900)),
               const SizedBox(height:4),Text(p.detail,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,color:Colors.black54)),
-              const SizedBox(height:5),
             ])),
         ),
       ));},
@@ -246,9 +244,9 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
               const SizedBox(height: 3),
               Text(_merchantWebsite(widget.merchant.name), style: const TextStyle(color: Colors.white70, fontSize: 10)),
               const SizedBox(height: 7),
-              const Text('Temukan produk impian anda', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+              const Text('Belanja HP impianmu dan bayar dengan MyPay', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
               const SizedBox(height: 5),
-              const Text('Bayar dengan MyPay PayLater\nAyo tunggu apalagi cek sekarang produk incaran mu', style: TextStyle(color: Colors.white, fontSize: 12, height: 1.45)),
+              const Text('Belanja sekarang, bayar dengan MyPay PayLater. Pilih produk favoritmu dan lanjutkan dengan proses checkout yang praktis.', style: TextStyle(color: Colors.white, fontSize: 12, height: 1.45)),
             ])),
           const SizedBox(height: 12),
           _promoSlides(),
@@ -493,7 +491,7 @@ class MerchantProfileTab extends StatelessWidget {
             ...data['policies']!.map<Widget>((v)=>ListTile(dense:true,contentPadding:EdgeInsets.zero,leading:const Icon(Icons.verified_user_outlined),title:Text(v['label']!))),
           ]))),
           _merchantBrandCard(merchant),
-          const Padding(padding:EdgeInsets.symmetric(vertical:12),child:Text('Informasi kontak dan kebijakan merujuk kanal resmi merchant. MyPay bukan situs resmi merchant.',textAlign:TextAlign.center,style:TextStyle(fontSize:10,color:Colors.black54))),
+          const Padding(padding:EdgeInsets.symmetric(vertical:12),child:Text('Belanja sekarang, bayar dengan MyPay PayLater. Belanja HP impianmu dan bayar dengan MyPay.',textAlign:TextAlign.center,style:TextStyle(fontSize:10,color:Colors.black54))),
         ]);
       },
     );
@@ -507,50 +505,50 @@ String _merchantWebsite(String name)=>switch(name){
 };
 Map<String,dynamic> _merchantContact(String name){
   switch(name){
-    case 'Erablue': return {'website':'https://www.erablue.id','contacts':[
+    case 'Erablue': return {'contacts':[
       {'label':'Jam Operasional','value':'09:00 - 22:00'},
-      {'label':'WhatsApp','value':'021 3020 0946 (09:00 - 21:00)','url':'https://api.whatsapp.com/send?phone=622130200946'},
+      {'label':'WhatsApp','value':'021 3020 0946 (09:00 - 21:00)',},
       {'label':'Email','value':'erablueonline@erablue.id','url':'mailto:erablueonline@erablue.id'},
       {'label':'Keluhan','value':'0800 2 600 600 (09:00 - 21:00)','url':'tel:08002600600'},
       {'label':'Email Keluhan','value':'customerservice@erablue.id','url':'mailto:customerservice@erablue.id'}],
       'policies':[
-      {'label':'Tentang Kami','url':'https://www.erablue.id/introduksi'},
-      {'label':'Kebijakan Garansi','url':'https://www.erablue.id/ketentuan-garansi-dan-penggantian'},
-      {'label':'Ketentuan Pengembalian dan Penggantian','url':'https://www.erablue.id/ketentuan-garansi-dan-penggantian'},
-      {'label':'Kebijakan Cookie','url':'https://www.erablue.id/kebijakan-cookie'},
-      {'label':'Kebijakan Pengembalian Uang','url':'https://www.erablue.id/PERATURAN-PENGEMBALIAN-UANG-UNTUK-PEMBAYARAN-ONLINE'},
-      {'label':'Panduan Belanja Online','url':'https://www.erablue.id/persetujuan-layanan-erablue'},
-      {'label':'Waspada Penipuan','url':'https://www.erablue.id/blog/waspada-penipuan-mengatasnamakan-erablue-1580040'},
-      {'label':'Lowongan Kerja di Erablue','url':'https://jobs.erablue.id/id-ID'},
-      {'label':'Pemberitahuan Privasi','url':'https://www.erablue.id/pemberitahuan-privasi'},
-      {'label':'Informasi Perusahaan','url':'https://www.erablue.id/informasi-perusahaan'}]};
-    case 'Erafone': return {'website':'https://erafone.com','contacts':[
+      {'label':'Tentang Kami',},
+      {'label':'Kebijakan Garansi',},
+      {'label':'Ketentuan Pengembalian dan Penggantian',},
+      {'label':'Kebijakan Cookie',},
+      {'label':'Kebijakan Pengembalian Uang',},
+      {'label':'Panduan Belanja Online',},
+      {'label':'Waspada Penipuan',},
+      {'label':'Lowongan Kerja di Erablue',},
+      {'label':'Pemberitahuan Privasi',},
+      {'label':'Informasi Perusahaan',}]};
+    case 'Erafone': return {'contacts':[
       {'label':'Jam Operasional','value':'09:00 - 18:00 WIB (setiap hari)'},
       {'label':'Call Center','value':'1500 372','url':'tel:1500372'},
-      {'label':'WhatsApp','value':'0812 9077 7722','url':'https://wa.me/6281290777722'},
+      {'label':'WhatsApp','value':'0812 9077 7722',},
       {'label':'Email','value':'customercare@erajaya.com','url':'mailto:customercare@erajaya.com'}],
       'policies':[
-      {'label':'Tentang Kami','url':'https://erafone.com/informasi/tentang-kami'},
-      {'label':'Syarat & Ketentuan','url':'https://erafone.com/informasi/syarat-dan-ketentuan'},
-      {'label':'Hubungi Kami','url':'https://erafone.com/informasi/hubungi-kami'},
-      {'label':'Informasi Penipuan','url':'https://erafone.com/page/informasi-penipuan'}]};
-    case 'Topsell': return {'website':'https://www.topsellbelanja.com','contacts':[
+      {'label':'Tentang Kami',},
+      {'label':'Syarat & Ketentuan',},
+      {'label':'Hubungi Kami',},
+      {'label':'Informasi Penipuan',}]};
+    case 'Topsell': return {'contacts':[
       {'label':'Jam Operasional','value':'Senin - Sabtu, 09:00 - 17:00'},
-      {'label':'WhatsApp','value':'+62 821-1922-7871','url':'https://wa.me/6282119227871'},
+      {'label':'WhatsApp','value':'+62 821-1922-7871',},
       {'label':'Alamat','value':'Jl. Bhayangkara No. 89, Mojokerto, Jawa Timur 61313'}],
-      'policies':[{'label':'Tentang Topsell','url':'https://www.topsellbelanja.com/about-us/'},{'label':'Situs Resmi','url':'https://www.topsellbelanja.com/'}]};
-    case 'Sentraponsel': return {'website':'https://www.sentraponsel.com','contacts':[
+      'policies':[{'label':'Tentang Topsell',},{'label':'Situs Resmi',}]};
+    case 'Sentraponsel': return {'contacts':[
       {'label':'Jam Layanan','value':'Senin - Sabtu, 09:00 - 18:00 WIB'},
-      {'label':'WhatsApp','value':'08513 3861 200','url':'https://wa.me/6285133861200'},
+      {'label':'WhatsApp','value':'08513 3861 200',},
       {'label':'Email','value':'cs@sentraponsel.com','url':'mailto:cs@sentraponsel.com'}],
-      'policies':[{'label':'Pusat Bantuan','url':'https://sentraponsel.com/bantuan'},{'label':'Promo & Flash Sale','url':'https://sentraponsel.com/promo'},{'label':'Situs Resmi','url':'https://sentraponsel.com/'}]};
-    default: return {'website':'https://www.mi.co.id/id','contacts':[
+      'policies':[{'label':'Pusat Bantuan',},{'label':'Promo & Flash Sale',},{'label':'Situs Resmi',}]};
+    default: return {'contacts':[
       {'label':'Jam Layanan','value':'Senin - Minggu, 08:00 - 20:00 WIB'},
       {'label':'Telepon Gratis','value':'00180300650029','url':'tel:00180300650029'},
       {'label':'Telepon','value':'021-50960328','url':'tel:02150960328'},
-      {'label':'WhatsApp','value':'+62 821 1723 6765','url':'https://wa.me/6282117236765'},
+      {'label':'WhatsApp','value':'+62 821 1723 6765',},
       {'label':'Email','value':'service.id@support.mi.com','url':'mailto:service.id@support.mi.com'}],
-      'policies':[{'label':'Dukungan Xiaomi','url':'https://www.mi.co.id/id/support/'},{'label':'Ketentuan Layanan','url':'https://www.mi.co.id/id/support/terms/approval/'},{'label':'Perjanjian Pengguna','url':'https://www.mi.co.id/id/about/agreement/'},{'label':'Garansi & Pengembalian','url':'https://www.mi.co.id/id/support/warranty/'}]};
+      'policies':[{'label':'Dukungan Xiaomi',},{'label':'Ketentuan Layanan',},{'label':'Perjanjian Pengguna',},{'label':'Garansi & Pengembalian',}]};
   }
 }
 
