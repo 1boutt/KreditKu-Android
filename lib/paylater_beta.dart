@@ -148,7 +148,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
       .select('id,order_number,product_id,status,shipping_status,proposed_down_payment,tenor_months,created_at,merchant_name,cancellation_source')
       .eq('customer_id', uid).eq('merchant_name', widget.merchant.name).eq('is_archived', false).order('created_at', ascending: false));
     final cash = List<Map<String, dynamic>>.from(await db.from('cash_purchase_orders')
-      .select('id,order_number,product_brand,product_model,unit_price,payment_status,payment_method,shipping_status,created_at,merchant_name')
+      .select('id,order_number,product_brand,product_model,unit_price,payment_status,payment_method,shipping_status,created_at,merchant_name,purchase_type,down_payment_amount,tenor_months,monthly_installment,financed_amount,product_variant_snapshot')
       .eq('customer_id', uid).eq('merchant_name', widget.merchant.name).order('created_at', ascending: false));
     if (credit.isNotEmpty) {
       final productIds = credit.map((r) => r['product_id'].toString()).toSet().toList();
@@ -168,6 +168,10 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
     : '${row['products']?['brand'] ?? ''} ${row['products']?['model'] ?? ''}'.trim();
   String _status(Map<String, dynamic> row) {
     if (row['_kind'] == 'cash') {
+      if (row['purchase_type'] == 'paylater') {
+        if (row['payment_status'] == 'dp_paid') return (row['shipping_status'] ?? 'Menunggu diproses merchant').toString();
+        return 'Menunggu pembayaran uang muka';
+      }
       if ((row['payment_status'] ?? 'unpaid') != 'paid') return 'Menunggu pembayaran';
       return (row['shipping_status'] ?? 'Di proses').toString();
     }
@@ -273,13 +277,14 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
       const SizedBox(height: 8),
       if (rows.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('Belum ada pesanan pada merchant ini.', textAlign: TextAlign.center)),
       ...rows.map((row) {
-        final cash = row['_kind'] == 'cash', unpaidCash = cash && (row['payment_status'] ?? 'unpaid') != 'paid';
+        final cash = row['_kind'] == 'cash', unpaidCash = cash && (row['purchase_type'] == 'paylater' ? row['payment_status'] != 'dp_paid' : (row['payment_status'] ?? 'unpaid') != 'paid');
         final approved = !cash && row['status'] == 'approved';
         return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(_productName(row), style: const TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 4), Text('No. Pesanan: ${row['order_number'] ?? '-'}', style: const TextStyle(color: Color(0xFF145DA0), fontWeight: FontWeight.w700)),
           const SizedBox(height: 5), Text(_status(row), style: const TextStyle(fontWeight: FontWeight.w700)),
-          if (cash) Text('Total: ${_money.format(row['unit_price'] ?? 0)}'),
+          if (cash && row['purchase_type'] == 'paylater') Text('Uang muka: ${_money.format(row['down_payment_amount'] ?? 0)} • Tenor ${row['tenor_months'] ?? '-'} bulan • Cicilan ${_money.format(row['monthly_installment'] ?? 0)}/bulan'),
+          if (cash && row['purchase_type'] != 'paylater') Text('Total: ${_money.format(row['unit_price'] ?? 0)}'),
           if (!cash) Text('Uang muka: ${_money.format(row['proposed_down_payment'] ?? 0)} • Tenor ${row['tenor_months'] ?? '-'} bulan'),
           if (unpaidCash) Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: () => widget.onPayCashOrder(row['id'].toString()), icon: const Icon(Icons.payment), label: const Text('Bayar Sekarang'))),
           if (approved) Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: () => widget.onOpenCreditOrders(widget.merchant.name), icon: const Icon(Icons.receipt_long), label: const Text('Kontrak & Pembayaran'))),
@@ -359,7 +364,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
         ])),
         ...filtered.map((row) {
           final cash = row['_kind'] == 'cash';
-          final unpaidCash = cash && (row['payment_status'] ?? 'unpaid') != 'paid';
+          final unpaidCash = cash && (row['purchase_type'] == 'paylater' ? row['payment_status'] != 'dp_paid' : (row['payment_status'] ?? 'unpaid') != 'paid');
           final approved = !cash && row['status'] == 'approved';
           final created = DateTime.tryParse((row['created_at'] ?? '').toString());
           return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(13),
@@ -370,7 +375,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
                 Expanded(child: Text('Pesanan #${row['order_number'] ?? '-'}', style: const TextStyle(fontWeight: FontWeight.w800))),
                 Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                   decoration: BoxDecoration(color: const Color(0xFFEAF2FA), borderRadius: BorderRadius.circular(20)),
-                  child: Text(cash ? 'Belanja' : 'PayLater', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF145DA0)))),
+                  child: Text(cash && row['purchase_type'] == 'paylater' ? 'MyPay PayLater' : cash ? 'Belanja' : 'PayLater', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF145DA0)))),
               ]),
               const Divider(height: 18),
               Text(_productName(row).isEmpty ? 'Produk' : _productName(row), style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -382,7 +387,8 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
                 const SizedBox(width: 6),
                 Expanded(child: Text(_status(row), style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF145DA0)))),
               ]),
-              if (cash) Padding(padding: const EdgeInsets.only(top: 5), child: Text('Total transaksi: ${_money.format(row['unit_price'] ?? 0)}')),
+              if (cash && row['purchase_type'] == 'paylater') Padding(padding: const EdgeInsets.only(top: 5), child: Text('Uang muka: ${_money.format(row['down_payment_amount'] ?? 0)} • Tenor ${row['tenor_months'] ?? '-'} bulan • Cicilan ${_money.format(row['monthly_installment'] ?? 0)}/bulan')),
+               if (cash && row['purchase_type'] != 'paylater') Padding(padding: const EdgeInsets.only(top: 5), child: Text('Total transaksi: ${_money.format(row['unit_price'] ?? 0)}')),
               if (!cash) Padding(padding: const EdgeInsets.only(top: 5), child: Text('Uang muka: ${_money.format(row['proposed_down_payment'] ?? 0)} • Tenor ${row['tenor_months'] ?? '-'} bulan')),
               const SizedBox(height: 9),
               Row(mainAxisAlignment: MainAxisAlignment.end, children: [
