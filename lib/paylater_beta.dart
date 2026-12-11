@@ -122,6 +122,10 @@ class _MerchantDemoStore extends StatefulWidget {
 class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
   late Future<List<Map<String, dynamic>>> orders;
   String transactionFilter = 'Semua';
+  String transactionQuery = '';
+  String transactionTypeFilter = 'Semua';
+  final TextEditingController transactionSearch = TextEditingController();
+  @override void dispose() { transactionSearch.dispose(); super.dispose(); }
   static final _money = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
   @override void initState() { super.initState(); orders = _loadOrders(); }
   Future<List<Map<String, dynamic>>> _loadOrders() async {
@@ -201,26 +205,56 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
       }),
     ]));
   Widget _transactionsTab(List<Map<String, dynamic>> rows) {
-    const filters = ['Semua', 'Belum Bayar', 'Diproses', 'Dikirim', 'Selesai', 'Dibatalkan', 'Pengembalian Dana'];
+    const filters = ['Semua', 'Menunggu Pembayaran', 'Pesanan Diproses', 'Dikirim', 'Selesai', 'Batal', 'Refund'];
+    const fulfillmentFilters = ['Semua', 'Click & PickUp', 'Pengiriman Dari'];
     bool matches(Map<String, dynamic> row) {
       final status = _status(row).toLowerCase();
       switch (transactionFilter) {
-        case 'Belum Bayar': return status.contains('menunggu pembayaran') || status.contains('belum bayar');
-        case 'Diproses': return status.contains('proses') || status.contains('ditinjau') || status.contains('persetujuan') || status.contains('uang muka');
+        case 'Menunggu Pembayaran': return status.contains('menunggu pembayaran') || status.contains('belum bayar') || status.contains('menunggu uang muka');
+        case 'Pesanan Diproses': return status.contains('proses') || status.contains('ditinjau') || status.contains('persetujuan') || status.contains('uang muka');
         case 'Dikirim': return status.contains('kirim') || status.contains('perjalanan');
         case 'Selesai': return status.contains('selesai') || status.contains('diterima');
-        case 'Dibatalkan': return status.contains('batal') || status.contains('ditolak');
-        case 'Pengembalian Dana': return status.contains('pengembalian') || status.contains('refund');
+        case 'Batal': return status.contains('batal') || status.contains('ditolak');
+        case 'Refund': return status.contains('pengembalian') || status.contains('refund');
         default: return true;
       }
     }
-    final filtered = rows.where(matches).toList();
+    final filtered = rows.where((row) {
+      if (!matches(row)) return false;
+      final q = transactionQuery.trim().toLowerCase();
+      if (q.isNotEmpty && !('${row['order_number'] ?? ''} ${_productName(row)}'.toLowerCase().contains(q))) return false;
+      if (transactionTypeFilter != 'Semua') {
+        final type = (row['fulfillment_type'] ?? row['delivery_type'] ?? row['order_type'] ?? row['shipping_method'] ?? '').toString().toLowerCase();
+        if (type.isNotEmpty) {
+          final pickup = type.contains('pickup') || type.contains('pick up') || type.contains('ambil');
+          if (transactionTypeFilter == 'Click & PickUp' && !pickup) return false;
+          if (transactionTypeFilter == 'Pengiriman Dari' && pickup) return false;
+        }
+      }
+      return true;
+    }).toList();
     return RefreshIndicator(onRefresh: () async { setState(() => orders = _loadOrders()); await orders; },
       child: ListView(padding: const EdgeInsets.all(12), children: [
-        const Text('Transaksi', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 4),
-        const Text('Riwayat dan perkembangan transaksi di merchant ini.', style: TextStyle(color: Colors.black54, fontSize: 12)),
+        const Text('Transaksi', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 10),
+        SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: filters.map((filter) =>
+          InkWell(onTap: () => setState(() => transactionFilter = filter), child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: transactionFilter == filter ? const Color(0xFFC83245) : Colors.transparent, width: 2))),
+            child: Text(filter, style: TextStyle(color: transactionFilter == filter ? const Color(0xFFC83245) : const Color(0xFFAAAAAA), fontWeight: FontWeight.w800, fontSize: 13)),
+          ))).toList())),
+        const Divider(height: 1),
         const SizedBox(height: 12),
+        TextField(controller: transactionSearch, onChanged: (v) => setState(() => transactionQuery = v),
+          decoration: InputDecoration(hintText: 'Cari no. transaksi / nama produk', prefixIcon: const Icon(Icons.search, color: Color(0xFFAAAAAA)),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: const BorderSide(color: Color(0xFFE0E0E0))),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: const BorderSide(color: Color(0xFFE0E0E0))))),
+        const SizedBox(height: 10),
+        Row(children: [const Text('Filter', style: TextStyle(color: Color(0xFF999999))), const SizedBox(width: 10),
+          Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: fulfillmentFilters.map((filter) =>
+            Padding(padding: const EdgeInsets.only(right: 7), child: ChoiceChip(label: Text(filter), selected: transactionTypeFilter == filter,
+              onSelected: (_) => setState(() => transactionTypeFilter = filter)))).toList())))]),
+        const SizedBox(height: 10),
         SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: filters.map((filter) =>
           Padding(padding: const EdgeInsets.only(right: 7), child: ChoiceChip(
             label: Text(filter), selected: transactionFilter == filter,
