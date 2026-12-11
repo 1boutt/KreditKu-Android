@@ -3244,8 +3244,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
   @override
   Widget build(BuildContext context) => Column(children: [
     Padding(padding:const EdgeInsets.fromLTRB(14,12,14,4),child:Align(alignment:Alignment.centerLeft,child:Text(widget.merchantName==null?'MyPay':'Pesanan '+widget.merchantName!,style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900)))),
-    Expanded(child: TabBarView(children: [
-FutureBuilder<Map<String,dynamic>>(future: _loadCicilanData(), builder:(context,snap) {
+    Expanded(child: FutureBuilder<Map<String,dynamic>>(future: _loadCicilanData(), builder:(context,snap) {
         if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
         if(snap.hasError)return const Center(child:Text('Data cicilan dan pembayaran belum dapat dimuat. Tarik layar ke bawah untuk mencoba lagi.'));
         final data=snap.data??{};
@@ -3307,8 +3306,8 @@ FutureBuilder<Map<String,dynamic>>(future: _loadCicilanData(), builder:(context,
           ],
         ]));
       }),
-    ])),
-  ]));
+    ),
+  ]);
 }
 
 String statusLabel(dynamic status,[dynamic statusSource]) {
