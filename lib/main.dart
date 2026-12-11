@@ -2629,6 +2629,13 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     final all=List<Map<String,dynamic>>.from(result[0] as List);
     final downPayments=List<Map<String,dynamic>>.from(result[1] as List);
     final paymentRows=List<Map<String,dynamic>>.from(result[2] as List);
+    if(widget.merchantName!=null){
+      final allowedApps=all.map((c)=>c['application_id'].toString()).toSet();
+      downPayments.removeWhere((p)=>!allowedApps.contains(p['application_id'].toString()));
+      final allowedInstallments=all.expand((c)=>List<Map<String,dynamic>>.from(c['installments']??[]))
+        .map((i)=>i['id'].toString()).toSet();
+      paymentRows.removeWhere((p)=>!allowedInstallments.contains((p['installment_id']??'').toString()));
+    }
     final verifiedApps=downPayments.where((p)=>p['status']=='verified').map((p)=>p['application_id'].toString()).toSet();
     return {'contracts':all,'active_contracts':all.where((c)=>verifiedApps.contains(c['application_id'].toString())).toList(),'down_payments':downPayments,'payments':paymentRows};
   }
@@ -2855,7 +2862,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
   }
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(length: 2, child: Column(children: [
+  Widget build(BuildContext context) => DefaultTabController(length: 2, initialIndex: 1, child: Column(children: [
     Padding(padding:const EdgeInsets.fromLTRB(14,12,14,4),child:Align(alignment:Alignment.centerLeft,child:Text(widget.merchantName==null?'MyPay':'Pesanan '+widget.merchantName!,style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900)))),
     const TabBar(tabs: [Tab(text:'Pengajuan'), Tab(text:'Kontrak & Jadwal')]),
     Expanded(child: TabBarView(children: [
