@@ -935,7 +935,7 @@ class KreditKuUpdateService {
                     const SizedBox(height: 12),
                     LinearProgressIndicator(
                       value: totalBytes > 0
-                          ? (downloadedBytes / totalBytes).clamp(0.0, 1.0)
+                          ? (downloadedBytes / totalBytes).clamp(0.0, 1.0).toDouble()
                           : null,
                       minHeight: 8,
                       borderRadius: BorderRadius.circular(8),
