@@ -2587,9 +2587,9 @@ class _CustomerHistoryState extends State<CustomerHistory> {
   final Map<String,String> previousStatuses = {};
   Future<List<Map<String,dynamic>>> applications() async {
     final uid=supabase.auth.currentUser!.id;
-    var request=supabase.from('credit_applications').select('*').eq('customer_id',uid).order('created_at',ascending:false);
+    var request=supabase.from('credit_applications').select('*').eq('customer_id',uid);
     if(widget.merchantName!=null)request=request.eq('merchant_name',widget.merchantName!);
-    final rows=List<Map<String,dynamic>>.from(await request);
+    final rows=List<Map<String,dynamic>>.from(await request.order('created_at',ascending:false));
     if(rows.isEmpty)return rows;
     final productIds=rows.map((r)=>r['product_id'].toString()).toSet().toList();
     final products=List<Map<String,dynamic>>.from(await supabase.from('products').select('id,brand,model').inFilter('id',productIds));
