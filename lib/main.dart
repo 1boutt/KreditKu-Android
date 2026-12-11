@@ -37,11 +37,29 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 class FirebasePushService {
   static bool _initialized = false;
   static bool _syncInProgress = false;
+  static bool _syncRequested = false;
+  static String? _queuedToken;
+  static StreamSubscription<dynamic>? _authSubscription;
+  static final WidgetsBindingObserver _lifecycleObserver =
+      _FirebasePushLifecycleObserver();
 
   static Future<void> initialize() async {
     if (_initialized) return;
     _initialized = true;
+
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+    WidgetsBinding.instance.addObserver(_lifecycleObserver);
+
+    // Central auth listener catches sign-in and restored/refreshed sessions.
+    _authSubscription = supabase.auth.onAuthStateChange.listen((data) {
+      final event = data.event;
+      if (event == AuthChangeEvent.signedIn ||
+          event == AuthChangeEvent.tokenRefreshed ||
+          event == AuthChangeEvent.userUpdated) {
+        unawaited(syncCurrentUser());
+      }
+    });
+
     FirebaseMessaging.onMessage.listen((message) {
       final title = message.notification?.title ??
           (message.data['title'] ?? 'Freshin Gadget').toString();
@@ -61,78 +79,137 @@ class FirebasePushService {
         ),
       );
     });
+
     FirebaseMessaging.onMessageOpenedApp.listen((message) {
       debugPrint('Freshin Gadget notification opened: ${message.data}');
     });
-    FirebaseMessaging.instance.onTokenRefresh.listen((token) async {
-      // A token refresh can happen before login. Re-read the active session
-      // instead of dropping the refreshed token when no user is signed in.
-      await syncCurrentUser(refreshedToken: token);
+
+    FirebaseMessaging.instance.onTokenRefresh.listen((token) {
+      // Keep refreshed tokens queued until an authenticated session is ready.
+      unawaited(syncCurrentUser(refreshedToken: token));
     });
+
+    // Covers sessions restored when the app starts.
     await syncCurrentUser();
   }
 
   static Future<void> syncCurrentUser({String? refreshedToken}) async {
-    if (_syncInProgress) return;
-    final user = supabase.auth.currentUser;
-    if (user == null) {
-      debugPrint('Freshin Gadget FCM: waiting for authenticated user.');
-      return;
+    if (refreshedToken != null && refreshedToken.isNotEmpty) {
+      _queuedToken = refreshedToken;
     }
+    _syncRequested = true;
+
+    // Calls arriving during an active write are queued, not discarded.
+    if (_syncInProgress) return;
+
     _syncInProgress = true;
     try {
+      while (_syncRequested || _queuedToken != null) {
+        _syncRequested = false;
+        final user = supabase.auth.currentUser;
+        if (user == null) {
+          debugPrint('Freshin Gadget FCM: waiting for authenticated user.');
+          break; // A later signed-in event will resume registration.
+        }
+
+        final tokenForThisPass = _queuedToken;
+        _queuedToken = null;
+        await _registerForUser(user.id, refreshedToken: tokenForThisPass);
+      }
+    } catch (error) {
+      debugPrint('Freshin Gadget FCM registration coordinator failed: $error');
+    } finally {
+      _syncInProgress = false;
+      if (_syncRequested && supabase.auth.currentUser != null) {
+        unawaited(syncCurrentUser());
+      }
+    }
+  }
+
+  static Future<void> _registerForUser(
+    String userId, {
+    String? refreshedToken,
+  }) async {
+    try {
       final settings = await FirebaseMessaging.instance.getNotificationSettings();
-      final allowed = settings.authorizationStatus == AuthorizationStatus.authorized ||
+      final allowed =
+          settings.authorizationStatus == AuthorizationStatus.authorized ||
           settings.authorizationStatus == AuthorizationStatus.provisional;
       if (!allowed) {
-        debugPrint('Freshin Gadget FCM: notification permission is not enabled (${settings.authorizationStatus}).');
+        debugPrint(
+          'Freshin Gadget FCM: notification permission is not enabled '
+          '(${settings.authorizationStatus}).',
+        );
         return;
       }
 
-      // Retry transient Firebase/Supabase startup races. The token is
-      // confirmed in Supabase before registration is considered complete.
       Object? lastError;
       for (var attempt = 1; attempt <= 4; attempt++) {
         try {
-          final token = refreshedToken ?? await FirebaseMessaging.instance.getToken();
+          final token = refreshedToken ??
+              await FirebaseMessaging.instance.getToken();
           if (token == null || token.isEmpty) {
             throw StateError('Firebase returned an empty device token.');
           }
-          final saved = await _saveToken(token, expectedUserId: user.id);
+
+          final saved = await _saveToken(token, expectedUserId: userId);
           if (saved) {
-            debugPrint('Freshin Gadget FCM: device token registered for user ${user.id}.');
+            debugPrint(
+              'Freshin Gadget FCM: device token registered successfully '
+              'for user $userId.',
+            );
             return;
           }
           throw StateError('Supabase did not confirm the saved device token.');
         } catch (error) {
           lastError = error;
-          debugPrint('Freshin Gadget FCM registration attempt $attempt failed: $error');
+          debugPrint(
+            'Freshin Gadget FCM registration attempt $attempt failed: $error',
+          );
           if (attempt < 4) {
             await Future.delayed(Duration(seconds: attempt * 2));
           }
         }
       }
-      debugPrint('Freshin Gadget FCM registration exhausted retries: $lastError');
+      debugPrint(
+        'Freshin Gadget FCM registration exhausted retries: $lastError',
+      );
     } catch (error) {
       debugPrint('Freshin Gadget FCM registration failed: $error');
-    } finally {
-      _syncInProgress = false;
     }
   }
 
-  static Future<bool> _saveToken(String token, {String? expectedUserId}) async {
+  static Future<bool> _saveToken(
+    String token, {
+    String? expectedUserId,
+  }) async {
     final user = supabase.auth.currentUser;
-    if (user == null || token.isEmpty || (expectedUserId != null && user.id != expectedUserId)) {
+    if (user == null ||
+        token.isEmpty ||
+        (expectedUserId != null && user.id != expectedUserId)) {
       return false;
     }
+
     try {
-      final result = await supabase.from('device_push_tokens').upsert({
-        'token': token,
-        'user_id': user.id,
-        'platform': Platform.isAndroid ? 'android' : Platform.operatingSystem,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }, onConflict: 'token').select('token,user_id').maybeSingle();
-      return result != null && result['token'] == token && result['user_id'] == user.id;
+      final result = await supabase
+          .from('device_push_tokens')
+          .upsert({
+            'token': token,
+            'user_id': user.id,
+            'platform': Platform.isAndroid ? 'android' : Platform.operatingSystem,
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          }, onConflict: 'token')
+          .select('token,user_id')
+          .maybeSingle();
+
+      final confirmed =
+          result != null &&
+          result['token'] == token &&
+          result['user_id'] == user.id;
+      if (!confirmed) {
+        debugPrint('Freshin Gadget FCM: Supabase did not confirm token ownership.');
+      }
+      return confirmed;
     } catch (error) {
       debugPrint('Freshin Gadget FCM token save failed: $error');
       return false;
@@ -144,13 +221,25 @@ class FirebasePushService {
     try {
       final token = await FirebaseMessaging.instance.getToken();
       if (user != null && token != null) {
-        await supabase.from('device_push_tokens').delete()
-            .eq('token', token).eq('user_id', user.id);
+        await supabase
+            .from('device_push_tokens')
+            .delete()
+            .eq('token', token)
+            .eq('user_id', user.id);
       }
     } catch (error) {
       debugPrint('Freshin Gadget FCM token cleanup failed: $error');
     }
     await supabase.auth.signOut();
+  }
+}
+
+class _FirebasePushLifecycleObserver extends WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(FirebasePushService.syncCurrentUser());
+    }
   }
 }
 
