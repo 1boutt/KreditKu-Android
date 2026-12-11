@@ -202,7 +202,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
               const Text('Bayar dengan MyPay PayLater\nAyo tunggu apalagi cek sekarang produk incaran mu', style: TextStyle(color: Colors.white, fontSize: 12, height: 1.45)),
             ])),
           const SizedBox(height: 14),
-          Text('Home Produk  •  \${widget.products.length} produk', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          const Text('Home Produk', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
           const SizedBox(height: 4),
           const Text('Katalog produk yang tersimpan di MyPay', style: TextStyle(color: Colors.black54, fontSize: 12)),
           const SizedBox(height: 8),
