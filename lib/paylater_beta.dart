@@ -350,7 +350,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
     }).toList();
     return RefreshIndicator(onRefresh: () async { setState(() => orders = _loadOrders()); await orders; },
       child: ListView(padding: const EdgeInsets.all(12), children: [
-        const Text('Transaksi', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+        Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(gradient:LinearGradient(colors:[widget.merchant.color,widget.merchant.color.withValues(alpha:.72)]),borderRadius:BorderRadius.circular(14)),child:Row(children:[CircleAvatar(backgroundColor:Colors.white,child:Text(widget.merchant.mark,style:TextStyle(color:widget.merchant.color,fontWeight:FontWeight.w900))),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Transaksi ${widget.merchant.name}',style:const TextStyle(color:Colors.white,fontSize:16,fontWeight:FontWeight.w900)),const Text('Riwayat pesanan dan pembayaran',style:TextStyle(color:Colors.white70,fontSize:11))]))])),
         const SizedBox(height: 10),
         SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: filters.map((filter) =>
           InkWell(onTap: () => setState(() => transactionFilter = filter), child: Container(
@@ -395,7 +395,9 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
           final unpaidCash = cash && (row['purchase_type'] == 'paylater' ? (row['payment_status'] != 'dp_paid' && row['payment_status'] != 'cancelled') : (row['payment_status'] ?? 'unpaid') != 'paid');
           final approved = !cash && row['status'] == 'approved';
           final created = DateTime.tryParse((row['created_at'] ?? '').toString());
-          return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(13),
+          return Card(margin: const EdgeInsets.only(bottom: 10), color: widget.merchant.color.withValues(alpha:.045),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15), side: BorderSide(color: widget.merchant.color.withValues(alpha:.24))),
+            child: Padding(padding: const EdgeInsets.all(13),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 const Icon(Icons.receipt_long_outlined, color: Color(0xFF145DA0)),
@@ -500,9 +502,6 @@ class MerchantProfileTab extends StatelessWidget {
 Widget _merchantBrandCard(_Merchant merchant) => Card(child:Container(width:double.infinity,padding:const EdgeInsets.all(18),
   decoration:BoxDecoration(gradient:LinearGradient(colors:[merchant.color,merchant.color.withValues(alpha:.72)]),borderRadius:BorderRadius.circular(12)),
   child:Row(children:[Container(width:54,height:54,alignment:Alignment.center,decoration:const BoxDecoration(color:Colors.white,shape:BoxShape.circle),child:Text(merchant.mark,style:TextStyle(color:merchant.color,fontSize:20,fontWeight:FontWeight.w900))),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(merchant.name,style:const TextStyle(color:Colors.white,fontSize:18,fontWeight:FontWeight.w900)),const Text('Merchant di MyPay',style:TextStyle(color:Colors.white70,fontSize:12))]))])));
-String _merchantWebsite(String name)=>switch(name){
-  'Erafone'=>'www.erafone.com','Erablue'=>'www.erablue.id','Topsell'=>'www.topsellbelanja.com','Sentraponsel'=>'www.sentraponsel.com',_=>'www.mi.co.id/id'
-};
 Map<String,dynamic> _merchantContact(String name){
   switch(name){
     case 'Erablue': return {'contacts':[
