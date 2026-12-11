@@ -106,10 +106,13 @@ class PayLaterMerchantDirectory extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 child: Row(children: [
                   Container(
-                    width: 52, height: 52,
-                    decoration: BoxDecoration(color: merchant.color, borderRadius: BorderRadius.circular(15)),
+                    width: 52, height: 52, padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15),
+                      border: Border.all(color: merchant.color.withValues(alpha: .18))),
                     alignment: Alignment.center,
-                    child: ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.network(merchant.logoUrl, width: 44, height: 44, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Text(merchant.mark, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)))),
+                    child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.network(
+                      merchant.logoUrl, width: 44, height: 44, fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => Text(merchant.mark, style: TextStyle(color: merchant.color, fontWeight: FontWeight.w900)))),
                   ),
                   const SizedBox(width: 13),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -259,11 +262,30 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
     ));
   }
   Widget _catalogTab() {
-    final brands = widget.products.map((p) => (p['brand'] ?? '').toString().trim())
-      .where((v) => v.isNotEmpty).toSet().toList()..sort();
+    final rawBrands = widget.products.map((p) => (p['brand'] ?? '').toString().trim().toUpperCase())
+      .where((v) => v.isNotEmpty).toSet();
+    final brandGroups = <String, List<String>>{
+      'iPhone': ['APPLE', 'IPHONE'],
+      'Samsung': ['SAMSUNG'],
+      'Xiaomi': ['XIAOMI', 'REDMI', 'POCO'],
+      'Vivo': ['VIVO'],
+      'OPPO': ['OPPO'],
+      'Realme': ['REALME'],
+      'Infinix': ['INFINIX'],
+      'Tecno': ['TECNO'],
+      'Huawei': ['HUAWEI'],
+      'Honor': ['HONOR'],
+    };
+    final brands = <String>[
+      ...brandGroups.keys.where((label) => brandGroups[label]!.any(rawBrands.contains)),
+      ...rawBrands.where((brand) => !brandGroups.values.any((group) => group.contains(brand)))
+        .map((brand) => brand[0] + brand.substring(1).toLowerCase()),
+    ]..sort();
+    final selectedCodes = brandGroups[selectedBrandFilter] ??
+      (selectedBrandFilter == 'Semua' ? rawBrands.toList() : [selectedBrandFilter.toUpperCase()]);
     final visibleProducts = selectedBrandFilter == 'Semua'
       ? widget.products
-      : widget.products.where((p) => (p['brand'] ?? '').toString().trim().toUpperCase() == selectedBrandFilter.toUpperCase()).toList();
+      : widget.products.where((p) => selectedCodes.contains((p['brand'] ?? '').toString().trim().toUpperCase())).toList();
     return RefreshIndicator(
       onRefresh: () async { setState(() => orders = _loadOrders()); await orders; },
       child: CustomScrollView(slivers: [
