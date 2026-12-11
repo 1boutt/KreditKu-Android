@@ -422,8 +422,19 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
         SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: filters.map((filter) =>
           InkWell(onTap: () => setState(() => transactionFilter = filter), child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
-            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: transactionFilter == filter ? const Color(0xFFC83245) : Colors.transparent, width: 2))),
-            child: Text(filter, style: TextStyle(color: transactionFilter == filter ? const Color(0xFFC83245) : const Color(0xFFAAAAAA), fontWeight: FontWeight.w800, fontSize: 13)),
+            decoration: BoxDecoration(
+              color: transactionFilter==filter && widget.merchant.name!='Erafone'
+                ? widget.merchant.color.withValues(alpha:.12) : Colors.transparent,
+              borderRadius: BorderRadius.circular(widget.merchant.name=='Erablue'?24:widget.merchant.name=='Topsell'?8:widget.merchant.name=='Sentraponsel'?4:0),
+              border: widget.merchant.name=='Topsell'
+                ? Border.all(color:transactionFilter==filter?widget.merchant.color:const Color(0xFFE4E7EB))
+                : widget.merchant.name=='Erafone'
+                  ? Border(bottom:BorderSide(color:transactionFilter==filter?widget.merchant.color:Colors.transparent,width:2))
+                  : null,
+            ),
+            child: Text(filter, style: TextStyle(
+              color: transactionFilter==filter?widget.merchant.color:const Color(0xFF7A8492),
+              fontWeight: FontWeight.w800, fontSize: widget.merchant.name=='Sentraponsel'?12:13)),
           ))).toList())),
         const Divider(height: 1),
         const SizedBox(height: 12),
