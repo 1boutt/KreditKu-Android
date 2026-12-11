@@ -1278,7 +1278,7 @@ String refundStatusLabel(dynamic value) {
   }
 }
 
-Future<bool> showRefundRequestDialog(BuildContext context, {required String orderType, required String orderId, required String orderNumber}) async {
+Future<bool> showRefundRequestDialog(BuildContext context, {required String orderType, required String orderId, required String orderNumber, String? merchantName}) async {
   final identity = TextEditingController();
   final bank = TextEditingController();
   final account = TextEditingController();
@@ -1303,13 +1303,7 @@ Future<bool> showRefundRequestDialog(BuildContext context, {required String orde
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(value: reason, isExpanded: true,
           decoration: const InputDecoration(labelText: 'Alasan pembatalan', border: OutlineInputBorder()),
-          items: const [
-            DropdownMenuItem(value: 'Berubah pikiran', child: Text('Berubah pikiran')),
-            DropdownMenuItem(value: 'Tidak jadi membeli HP', child: Text('Tidak jadi membeli HP')),
-            DropdownMenuItem(value: 'Menemukan produk lain', child: Text('Menemukan produk lain')),
-            DropdownMenuItem(value: 'Tidak mampu melanjutkan cicilan', child: Text('Tidak mampu melanjutkan cicilan')),
-            DropdownMenuItem(value: 'Alasan lainnya', child: Text('Alasan lainnya')),
-          ],
+          items: refundReasons.map((value) => DropdownMenuItem(value:value,child:Text(value))).toList(),
           onChanged: submitting ? null : (value) => setDialogState(() => reason = value ?? reason)),
         const SizedBox(height: 10),
         TextField(controller: note, maxLines: 3, decoration: const InputDecoration(labelText: 'Keterangan tambahan (opsional)', border: OutlineInputBorder())),
@@ -2244,6 +2238,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         if(mounted)await refresh();
       },
       onPayCashOrder:_showCashPurchasePaymentChooser,
+      onRefundOrder:(orderType,orderId,orderNumber)=>showRefundRequestDialog(
+        context,orderType:orderType,orderId:orderId,orderNumber:orderNumber,merchantName:merchantName),
       onOpenCreditOrders:(merchantName) async {
         await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>Scaffold(
           appBar:AppBar(title:Text('$merchantName • Pembayaran')),
