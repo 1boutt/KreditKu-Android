@@ -417,6 +417,111 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
       })),
     ])));
 }
+
+class MerchantProfileTab extends StatelessWidget {
+  const MerchantProfileTab({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final user = Supabase.instance.client.auth.currentUser;
+    return FutureBuilder<Map<String,dynamic>?>(
+      future: user == null ? Future.value(null) : Supabase.instance.client
+        .from('profiles').select('full_name,phone').eq('id',user.id).maybeSingle(),
+      builder: (context,snapshot) {
+        if(snapshot.connectionState != ConnectionState.done) return const Center(child:CircularProgressIndicator());
+        if(snapshot.hasError || snapshot.data == null) return const Center(child:Text('Profil belum dapat dimuat.'));
+        final p=snapshot.data!;
+        return ListView(padding:const EdgeInsets.all(16),children:[
+          Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('Profil Saya',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
+            const SizedBox(height:12),
+            ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.person_outline),title:const Text('Nama lengkap'),subtitle:Text((p['full_name']??'-').toString())),
+            ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.phone_outlined),title:const Text('No handphone'),subtitle:Text((p['phone']??'-').toString())),
+            ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.email_outlined),title:const Text('Alamat Email'),subtitle:Text(user?.email??'-')),
+          ]))),
+          Card(child:ListTile(
+            leading:const Icon(Icons.location_on_outlined),
+            title:const Text('Daftar alamat',style:TextStyle(fontWeight:FontWeight.w800)),
+            subtitle:const Text('Lihat, tambahkan, dan simpan alamat pengiriman'),
+            trailing:const Icon(Icons.chevron_right),
+            onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MerchantAddressesPage())),
+          )),
+        ]);
+      },
+    );
+  }
+}
+
+class MerchantAddressesPage extends StatefulWidget {
+  const MerchantAddressesPage({super.key});
+  @override State<MerchantAddressesPage> createState()=>_MerchantAddressesPageState();
+}
+class _MerchantAddressesPageState extends State<MerchantAddressesPage> {
+  late Future<List<Map<String,dynamic>>> addresses;
+  @override void initState(){super.initState();addresses=_load();}
+  Future<List<Map<String,dynamic>>> _load() async {
+    final uid=Supabase.instance.client.auth.currentUser!.id;
+    return List<Map<String,dynamic>>.from(await Supabase.instance.client.from('customer_addresses')
+      .select('*').eq('customer_id',uid).order('created_at',ascending:false));
+  }
+  Future<void> _addAddress() async {
+    final street=TextEditingController(),rt=TextEditingController(),village=TextEditingController(),
+      district=TextEditingController(),city=TextEditingController(),postal=TextEditingController();
+    final formKey=GlobalKey<FormState>();
+    final saved=await showModalBottomSheet<bool>(context:context,isScrollControlled:true,useSafeArea:true,
+      builder:(ctx)=>Padding(
+        padding:EdgeInsets.fromLTRB(16,16,16,16+MediaQuery.of(ctx).viewInsets.bottom),
+        child:Form(key:formKey,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+          const Text('Tambah alamat',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
+          const SizedBox(height:14),
+          for(final item in <(TextEditingController,String)>[(street,'Nama jalan'),(rt,'RT/RW'),(village,'KELURAHAN'),(district,'KECAMATAN'),(city,'KOTA'),(postal,'KODE POS')])
+            Padding(padding:const EdgeInsets.only(bottom:10),child:TextFormField(controller:item.$1,
+              keyboardType:item.$2=='KODE POS'?TextInputType.number:TextInputType.text,
+              decoration:InputDecoration(labelText:item.$2,border:const OutlineInputBorder()),
+              validator:(v)=>v==null||v.trim().isEmpty?'Wajib diisi':null)),
+          SizedBox(width:double.infinity,child:FilledButton(
+            onPressed:() async {
+              if(!formKey.currentState!.validate())return;
+              try{
+                await Supabase.instance.client.from('customer_addresses').insert({
+                  'customer_id':Supabase.instance.client.auth.currentUser!.id,
+                  'street':street.text.trim(),'rt_rw':rt.text.trim(),'kelurahan':village.text.trim(),
+                  'kecamatan':district.text.trim(),'city':city.text.trim(),'postal_code':postal.text.trim()
+                });
+                if(ctx.mounted)Navigator.pop(ctx,true);
+              }catch(e){
+                if(ctx.mounted)ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content:Text('Alamat belum dapat disimpan. Periksa koneksi lalu coba lagi.')));
+              }
+            },
+            child:const Text('Simpan'),
+          )),
+        ]))),
+      ));
+    for(final c in [street,rt,village,district,city,postal]){c.dispose();}
+    if(saved==true&&mounted){
+      setState(()=>addresses=_load());
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Alamat berhasil disimpan.')));
+    }
+  }
+  @override Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:const Text('Daftar alamat')),
+    body:FutureBuilder<List<Map<String,dynamic>>>(future:addresses,builder:(context,snapshot){
+      if(snapshot.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+      if(snapshot.hasError)return Center(child:TextButton(onPressed:()=>setState(()=>addresses=_load()),child:const Text('Muat ulang alamat')));
+      final rows=snapshot.data??[];
+      return ListView(padding:const EdgeInsets.all(16),children:[
+        SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:_addAddress,icon:const Icon(Icons.add_location_alt_outlined),label:const Text('Tambahkan alamat'))),
+        const SizedBox(height:12),
+        if(rows.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Text('Belum ada alamat tersimpan.',textAlign:TextAlign.center)),
+        ...rows.map((a)=>Card(child:ListTile(
+          leading:const Icon(Icons.location_on_outlined),
+          title:Text((a['street']??'-').toString(),style:const TextStyle(fontWeight:FontWeight.w800)),
+          subtitle:Text('RT/RW ${a['rt_rw']??'-'}, ${a['kelurahan']??'-'}, ${a['kecamatan']??'-'}, ${a['city']??'-'}, ${a['postal_code']??'-'}'),
+        ))),
+      ]);
+    }),
+  );
+}
+
 class _Merchant {
   final String name, mark, description;
   final Color color;
