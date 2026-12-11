@@ -2531,8 +2531,8 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
         supabase.from('profiles').select('full_name,phone,shipping_address').eq('id',uid).maybeSingle(),
         supabase.from('paylater_accounts').select('credit_limit,used_limit,status').eq('customer_id',uid).maybeSingle(),
       ]);
-      final profile=rows[0] as Map<String,dynamic>?;
-      final account=rows[1] as Map<String,dynamic>?;
+      final profile=rows[0];
+      final account=rows[1];
       if(!mounted)return;
       name.text=(profile?['full_name']??'').toString();
       phone.text=(profile?['phone']??'').toString();
