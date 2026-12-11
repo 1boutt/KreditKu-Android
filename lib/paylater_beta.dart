@@ -6,7 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 typedef MerchantProductAction = Future<void> Function(Map<String, dynamic> product, String merchantName);
 typedef MerchantOrderPaymentAction = Future<void> Function(String orderId);
 typedef MerchantCreditAction = Future<void> Function(String merchantName);
-typedef MerchantRefundAction = Future<bool> Function(String orderType, String orderId, String orderNumber);
+typedef MerchantRefundAction = Future<bool> Function(String merchantName, String orderType, String orderId, String orderNumber);
 
 class PayLaterMerchantDirectory extends StatelessWidget {
   final MerchantProductAction onOpenProduct;
