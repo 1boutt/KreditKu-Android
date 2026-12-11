@@ -1283,7 +1283,14 @@ Future<bool> showRefundRequestDialog(BuildContext context, {required String orde
   final bank = TextEditingController();
   final account = TextEditingController();
   final note = TextEditingController();
-  String reason = 'Berubah pikiran';
+  final refundReasons = switch (merchantName) {
+    'Erafone' => <String>['Barang berbeda dari pesanan','Barang rusak saat diterima','Spesifikasi, warna, atau kapasitas tidak sesuai','Kelengkapan atau aksesori kurang','Cacat produksi','Alasan lainnya'],
+    'Erablue' => <String>['Cacat pabrik / produk tidak berfungsi','Barang berbeda dari pesanan','Barang rusak atau kondisi tidak sesuai saat diterima','Kelengkapan produk tidak lengkap','Alasan lainnya'],
+    'Sentraponsel' => <String>['Barang rusak saat diterima','Barang berbeda dari pesanan','Produk cacat / tidak berfungsi','Kelengkapan produk tidak lengkap','Spesifikasi tidak sesuai','Alasan lainnya'],
+    'Topsell' => <String>['Barang rusak saat diterima','Barang berbeda dari pesanan','Produk cacat / tidak berfungsi','Kelengkapan produk tidak lengkap','Spesifikasi tidak sesuai','Alasan lainnya'],
+    _ => <String>['Barang berbeda dari pesanan','Barang rusak saat diterima','Produk cacat / tidak berfungsi','Spesifikasi, warna, atau kapasitas tidak sesuai','Kelengkapan produk tidak lengkap','Alasan lainnya'],
+  };
+  String reason = refundReasons.first;
   String? formError;
   bool submitting = false;
   final sent = await showDialog<bool>(
