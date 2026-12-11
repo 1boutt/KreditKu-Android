@@ -64,20 +64,44 @@ class PayLaterMerchantDirectory extends StatelessWidget {
           if (snapshot.connectionState == ConnectionState.waiting) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))]),
         const SizedBox(height: 8),
         if (snapshot.hasError) const Card(child: ListTile(leading: Icon(Icons.cloud_off, color: Colors.red), title: Text('Katalog belum dapat dimuat'))),
-        ..._merchants.map((merchant) => Card(margin: const EdgeInsets.only(bottom: 10), clipBehavior: Clip.antiAlias,
-          child: InkWell(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _MerchantDemoStore(
-            merchant: merchant, products: _merchantProducts(merchant.name, products), onOpenProduct: onOpenProduct,
-            onPayCashOrder: onPayCashOrder, onOpenCreditOrders: onOpenCreditOrders))),
-            child: Padding(padding: const EdgeInsets.all(14), child: Row(children: [
-              Container(width: 52, height: 52, decoration: BoxDecoration(color: merchant.color, borderRadius: BorderRadius.circular(15)),
-                alignment: Alignment.center, child: Text(merchant.mark, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900))),
-              const SizedBox(width: 13), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(merchant.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                const SizedBox(height: 3), Text(merchant.description, style: const TextStyle(color: Colors.black54, fontSize: 12)),
-                const SizedBox(height: 5), Text(snapshot.hasData ? '${_merchantProducts(merchant.name, products).length} produk di katalog' : 'Memuat katalog...',
-                  style: const TextStyle(color: Color(0xFF145DA0), fontSize: 10, fontWeight: FontWeight.w700)),
-              ])), const Icon(Icons.chevron_right),
-            ])))),
+        ..._merchants.map((merchant) {
+          return Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => _MerchantDemoStore(
+                  merchant: merchant,
+                  products: _merchantProducts(merchant.name, products),
+                  onOpenProduct: onOpenProduct,
+                  onPayCashOrder: onPayCashOrder,
+                  onOpenCreditOrders: onOpenCreditOrders,
+                )));
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(children: [
+                  Container(
+                    width: 52, height: 52,
+                    decoration: BoxDecoration(color: merchant.color, borderRadius: BorderRadius.circular(15)),
+                    alignment: Alignment.center,
+                    child: Text(merchant.mark, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+                  ),
+                  const SizedBox(width: 13),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(merchant.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                    const SizedBox(height: 3),
+                    Text(merchant.description, style: const TextStyle(color: Colors.black54, fontSize: 12)),
+                    const SizedBox(height: 5),
+                    Text(snapshot.hasData ? '${_merchantProducts(merchant.name, products).length} produk di katalog' : 'Memuat katalog...',
+                      style: const TextStyle(color: Color(0xFF145DA0), fontSize: 10, fontWeight: FontWeight.w700)),
+                  ])),
+                  const Icon(Icons.chevron_right),
+                ]),
+              ),
+            ),
+          );
+        }),
         const SizedBox(height: 8),
         const Text('Catatan: harga dan stok berasal dari data MyPay. Ketersediaan, harga final, pemrosesan pesanan, dan pelacakan sistem resmi mitra memerlukan akses atau konfirmasi mitra.',
           style: TextStyle(fontSize: 11, color: Colors.black54, height: 1.4)),
