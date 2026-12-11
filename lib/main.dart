@@ -739,11 +739,13 @@ class KreditKuUpdateService {
       // GitHub's /releases/latest endpoint can return an older release when
       // releases are published out of order. Select the greatest build number
       // from all published, non-draft, non-prerelease releases instead.
+      final installed = await PackageInfo.fromPlatform();
+      final allowPrerelease = installed.version.toLowerCase().contains('beta');
       Map<String, dynamic>? release;
       List<String>? versionParts;
       var latestBuild = 0;
       for (final item in decoded.whereType<Map<String, dynamic>>()) {
-        if (item['draft'] == true || item['prerelease'] == true) continue;
+        if (item['draft'] == true || (item['prerelease'] == true && !allowPrerelease)) continue;
         final tag = (item['tag_name'] ?? '')
             .toString()
             .replaceFirst(RegExp(r'^v'), '');
@@ -761,7 +763,6 @@ class KreditKuUpdateService {
         return;
       }
 
-      final installed = await PackageInfo.fromPlatform();
       final installedBuild = int.tryParse(installed.buildNumber) ?? 0;
       debugPrint(
         'KreditKu updater: build terpasang=$installedBuild, '
