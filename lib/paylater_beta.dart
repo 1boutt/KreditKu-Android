@@ -390,10 +390,13 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
         Tab(icon: Icon(Icons.receipt_long_outlined), text: 'Transaksi'),
       ])),
       Expanded(child: FutureBuilder<List<Map<String, dynamic>>>(future: orders, builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError) return Center(child: TextButton.icon(onPressed: () => setState(() => orders = _loadOrders()), icon: const Icon(Icons.refresh), label: const Text('Muat ulang pesanan')));
-        final rows = snapshot.data ?? [];
-        return TabBarView(children: [_catalogTab(), MerchantProfileTab(), _transactionsTab(rows)]);
+        final rows = snapshot.data ?? <Map<String,dynamic>>[];
+        final transactionPage = snapshot.hasError
+          ? Center(child: TextButton.icon(onPressed: () => setState(() => orders = _loadOrders()), icon: const Icon(Icons.refresh), label: const Text('Muat ulang transaksi')))
+          : snapshot.connectionState != ConnectionState.done
+            ? const Center(child:CircularProgressIndicator())
+            : _transactionsTab(rows);
+        return TabBarView(children: [_catalogTab(), const MerchantProfileTab(), transactionPage]);
       })),
     ])));
 }
