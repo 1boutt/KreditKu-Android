@@ -253,8 +253,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${widget.merchant.name} Online Store'.toUpperCase(), style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
               const SizedBox(height: 3),
-              Text(_merchantWebsite(widget.merchant.name), style: const TextStyle(color: Colors.white70, fontSize: 10)),
-              const SizedBox(height: 7),
+                const SizedBox(height: 7),
               const Text('Belanja HP impianmu dan bayar dengan MyPay', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
               const SizedBox(height: 5),
               const Text('Belanja sekarang, bayar dengan MyPay PayLater. Pilih produk favoritmu dan lanjutkan dengan proses checkout yang praktis.', style: TextStyle(color: Colors.white, fontSize: 12, height: 1.45)),
