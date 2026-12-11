@@ -522,7 +522,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
     appBar: AppBar(title: Row(children: [
       ClipRRect(borderRadius: BorderRadius.circular(8), child: Container(width: 34, height: 34, color: Colors.white,
         padding: const EdgeInsets.all(3), child: Image.network(widget.merchant.logoUrl, fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => Center(child: Text(widget.merchant.mark, style: TextStyle(color: widget.merchant.color, fontSize: 10, fontWeight: FontWeight.w900))))),
+          errorBuilder: (_, __, ___) => Center(child: Text(widget.merchant.mark, style: TextStyle(color: widget.merchant.color, fontSize: 10, fontWeight: FontWeight.w900))))))),
       const SizedBox(width: 10), Expanded(child: Text(widget.merchant.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
     ])),
     body: FutureBuilder<List<Map<String, dynamic>>>(future: orders, builder: (context, snapshot) {
