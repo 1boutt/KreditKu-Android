@@ -107,6 +107,13 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
     final cash = List<Map<String, dynamic>>.from(await db.from('cash_purchase_orders')
       .select('id,order_number,product_brand,product_model,unit_price,payment_status,payment_method,shipping_status,created_at,merchant_name')
       .eq('customer_id', uid).eq('merchant_name', widget.merchant.name).order('created_at', ascending: false));
+    if (credit.isNotEmpty) {
+      final productIds = credit.map((r) => r['product_id'].toString()).toSet().toList();
+      final products = List<Map<String, dynamic>>.from(
+        await db.from('products').select('id,brand,model').inFilter('id', productIds));
+      final byId = {for (final p in products) p['id'].toString(): p};
+      for (final row in credit) { row['products'] = byId[row['product_id'].toString()]; }
+    }
     final rows = <Map<String, dynamic>>[];
     for (final r in credit) rows.add({...r, '_kind': 'credit'});
     for (final r in cash) rows.add({...r, '_kind': 'cash'});
