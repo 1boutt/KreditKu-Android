@@ -3,7 +3,7 @@ name: Build Freshin Gadget APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, beta-v1.0.0-73]
 
 permissions:
   contents: write
@@ -266,9 +266,9 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           name: Freshin Gadget ${{ steps.version.outputs.version }}
           body: |
-            Freshin Gadget ${{ steps.version.outputs.version }} — rilis stabil.
+            Freshin Gadget ${{ steps.version.outputs.version }} — rilis otomatis sesuai cabang: Beta tetap prerelease, main adalah rilis stabil.
             Perbaikan pemilih merchant/cabang dan metode pengiriman, serta pencocokan kota untuk status ketersediaan cabang.
           files: build/app/outputs/flutter-apk/app-release.apk
-          prerelease: false
-          make_latest: true
+          prerelease: ${{ startsWith(github.ref, 'refs/heads/beta-') }}
+          make_latest: ${{ startsWith(github.ref, 'refs/heads/beta-') && 'false' || 'true' }}
           fail_on_unmatched_files: true
