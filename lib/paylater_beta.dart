@@ -238,7 +238,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(11, 8, 11, 11),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('\${product['brand'] ?? ''} \${product['model'] ?? ''}'.trim(),
+                        Text('${product['brand'] ?? ''} ${product['model'] ?? ''}'.trim(),
                           maxLines: 2, overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, height: 1.25)),
                         const SizedBox(height: 6),
