@@ -1884,25 +1884,72 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     ])),
   );
   Widget _applicationHub()=>ListView(padding:const EdgeInsets.all(16),children:[
-    const ApplicationPromoBanner(),
-    const SizedBox(height:12),
-    const Text('Pengajuan & Layanan',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
+    const Text('Pengajuan PayLater',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900)),
     const SizedBox(height:6),
-    const Text('Ajukan cicilan gadget anda pada lebih 1000 merchant rekanan kami di seluruh indonesia',style:TextStyle(color:Colors.black54)),
+    const Text('Lengkapi data pengajuan agar Admin dapat memeriksa dan menetapkan limit PayLater Anda.',style:TextStyle(color:Colors.black54)),
     const SizedBox(height:14),
-    GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:1.2,children:[
-      _homeTile(Icons.assignment_outlined,'Isi Pengajuan','Verifikasi data diri',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification()))),
-      _homeTile(Icons.shopping_bag_outlined,'Pesanan saya','Pantau pembayaran dan pengiriman',()=>_goTab(9)),
-      _homeTile(Icons.fact_check_outlined,'Cek Status','Lihat hasil pengajuan',()=>_goTab(6)),
-      _homeTile(Icons.account_balance_wallet_outlined,'Pembayaran & Riwayat','Lihat pembayaran dan kuitansi',()=>_goTab(7)),
+    Card(elevation:2,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),child:Padding(
+      padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        const Row(children:[Icon(Icons.assignment_turned_in_outlined,color:Color(0xFF145DA0),size:28),SizedBox(width:10),Expanded(child:Text('Isi Pengajuan',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)))]),
+        const SizedBox(height:6),
+        const Text('Isi atau perbarui data verifikasi diri, pekerjaan, alamat, dan dokumen yang diperlukan.',style:TextStyle(fontSize:12,color:Colors.black54)),
+        const SizedBox(height:12),
+        SizedBox(width:double.infinity,child:FilledButton.icon(
+          onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),
+          icon:const Icon(Icons.edit_document),label:const Text('ISI PENGAJUAN'),
+          style:FilledButton.styleFrom(padding:const EdgeInsets.symmetric(vertical:14)),
+        )),
+      ]),
+    )),
+    const SizedBox(height:14),
+    FutureBuilder<Map<String,dynamic>?>(future:Supabase.instance.client.from('paylater_accounts')
+      .select('credit_limit,used_limit,status').eq('customer_id',Supabase.instance.client.auth.currentUser!.id).maybeSingle(),
+      builder:(context,snap){
+        final row=snap.data;
+        final limit=(row?['credit_limit'] as num?)?.toDouble()??0;
+        final used=(row?['used_limit'] as num?)?.toDouble()??0;
+        final available=(limit-used).clamp(0,double.infinity);
+        final money=NumberFormat.currency(locale:'id_ID',symbol:'Rp ',decimalDigits:0);
+        final active=(row?['status']??'active')=='active';
+        return Container(
+          padding:const EdgeInsets.all(18),
+          decoration:BoxDecoration(
+            borderRadius:BorderRadius.circular(20),
+            gradient:const LinearGradient(colors:[Color(0xFF082B55),Color(0xFF087E9B)],begin:Alignment.topLeft,end:Alignment.bottomRight),
+            boxShadow:[BoxShadow(color:Colors.black.withOpacity(.12),blurRadius:12,offset:const Offset(0,5))],
+          ),
+          child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Row(children:[Icon(Icons.account_balance_wallet,color:Colors.white,size:24),SizedBox(width:8),Text('LIMIT PAYLATER',style:TextStyle(color:Colors.white,fontSize:14,fontWeight:FontWeight.w900,letterSpacing:1))]),
+            const SizedBox(height:12),
+            Text(snap.connectionState!=ConnectionState.done?'Memuat limit Anda...':row==null?'Belum disetujui':money.format(available),
+              style:const TextStyle(color:Colors.white,fontSize:30,fontWeight:FontWeight.w900)),
+            const SizedBox(height:8),
+            if(row!=null)Row(children:[
+              Expanded(child:Text('Limit: '+money.format(limit),style:const TextStyle(color:Colors.white70,fontSize:12))),
+              Expanded(child:Text('Terpakai: '+money.format(used),textAlign:TextAlign.end,style:const TextStyle(color:Colors.white70,fontSize:12))),
+            ])else const Text('Limit akan tampil setelah disetujui dan ditetapkan Admin.',style:TextStyle(color:Colors.white70,fontSize:12)),
+            if(row!=null&&!active)const Padding(padding:EdgeInsets.only(top:8),child:Text('Akun PayLater ditangguhkan. Hubungi Admin.',style:TextStyle(color:Colors.amberAccent,fontWeight:FontWeight.w700))),
+            const SizedBox(height:12),
+            ClipRRect(borderRadius:BorderRadius.circular(10),child:LinearProgressIndicator(
+              minHeight:8,value:limit<=0?0:(used/limit).clamp(0,1),backgroundColor:Colors.white24,color:Colors.amberAccent,
+            )),
+          ]),
+        );
+      }),
+    const SizedBox(height:14),
+    const Text('Layanan Akun',style:TextStyle(fontSize:17,fontWeight:FontWeight.w800)),
+    const SizedBox(height:8),
+    GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:1.25,children:[
+      _homeTile(Icons.fact_check_outlined,'Cek Status','Lihat hasil verifikasi',()=>_goTab(6)),
+      _homeTile(Icons.receipt_long_outlined,'MyPay','Kontrak dan jadwal cicilan',()=>_goTab(7)),
       _homeTile(Icons.notifications_outlined,'Pesan & Notifikasi','Informasi dari Admin',()=>_goTab(8)),
     ]),
-    const SizedBox(height:16),
+    const SizedBox(height:12),
     FutureBuilder<Map<String,dynamic>?>(future:verification,builder:(context,snap){
-      final row=snap.data; final status=(row?['status']??'belum').toString();
-      if(status=='approved')return Card(color:Colors.green.shade50,child:const ListTile(leading:Icon(Icons.verified,color:Colors.green,size:30),title:Text('Data Anda telah terverifikasi'),subtitle:Text('Silakan pilih produk untuk melanjutkan.')));
+      final row=snap.data;final status=(row?['status']??'belum').toString();
+      if(status=='approved')return Card(color:Colors.green.shade50,child:const ListTile(leading:Icon(Icons.verified,color:Colors.green,size:30),title:Text('Data Anda telah terverifikasi'),subtitle:Text('Anda dapat memilih produk melalui menu Mitra.')));
       if(status=='pending'||status=='reviewing')return const Card(child:ListTile(leading:Icon(Icons.hourglass_top,color:Colors.orange),title:Text('Verifikasi sedang diproses'),subtitle:Text('Tim Admin sedang memeriksa data Anda.')));
-      return Card(child:ListTile(leading:const Icon(Icons.info_outline),title:Text(status=='rejected'?'Data perlu diperbaiki':'Mulai pengajuan Anda'),subtitle:Text(status=='rejected'?(row?['admin_note']??'Silakan periksa kembali data Anda.').toString():'Isi pengajuan data diri agar dapat memilih produk.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification()))));
+      return Card(child:ListTile(leading:const Icon(Icons.info_outline),title:Text(status=='rejected'?'Data perlu diperbaiki':'Pengajuan belum diisi'),subtitle:Text(status=='rejected'?(row?['admin_note']??'Silakan periksa kembali data Anda.').toString():'Tekan Isi Pengajuan untuk memulai verifikasi.')));
     }),
   ]);
   Widget _homeTile(IconData icon,String title,String subtitle,VoidCallback action)=>Card(clipBehavior:Clip.antiAlias,elevation:2,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:action,child:Container(decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFFEAF4FF),Color(0xFFFFFFFF)])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Container(width:44,height:44,decoration:BoxDecoration(color:const Color(0xFF145DA0),borderRadius:BorderRadius.circular(13)),child:Icon(icon,size:25,color:Colors.white)),const SizedBox(height:10),Text(title,style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF12345A))),Text(subtitle,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
@@ -2069,7 +2116,24 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
 
   @override Widget build(BuildContext context)=>WillPopScope(onWillPop:_handleBack,child:Scaffold(
     appBar:AppBar(title:const Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text('MyPay',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),Text('By TipZy',style:TextStyle(fontSize:10,fontWeight:FontWeight.w600,color:Color(0xFF1685B9)))]),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
-    body:brandedBackground(tab==0?_home():tab==1?_applicationHub():tab==2?const PayLaterMerchantDirectory():tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage()),
+    body:brandedBackground(tab==0?_home():tab==1?_applicationHub():tab==2?PayLaterMerchantDirectory(
+      onOpenProduct:(product,merchantName) async {
+        final verificationRow=await verification;
+        if(!mounted)return;
+        await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>ProductDetailPage(
+          product:product,verified:verificationRow?['status']=='approved',merchantName:merchantName,
+          onCashOrderCreated:_showCashPurchasePaymentChooser,
+        )));
+        if(mounted)await refresh();
+      },
+      onPayCashOrder:_showCashPurchasePaymentChooser,
+      onOpenCreditOrders:(merchantName) async {
+        await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>Scaffold(
+          appBar:AppBar(title:Text('$merchantName • Pembayaran')),
+          body:CustomerHistory(merchantName:merchantName),
+        )));
+      },
+    ):tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage()),
     floatingActionButton:tab==0?FloatingActionButton.extended(
       onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),
       icon:const Icon(Icons.chat_bubble_outline),label:const Text('Chat Admin'),
@@ -2077,13 +2141,13 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     bottomNavigationBar:NavigationBar(
       height:70,
       labelBehavior:NavigationDestinationLabelBehavior.alwaysShow,
-      selectedIndex: const [0,1,2,9,4].contains(tab) ? [0,1,2,9,4].indexOf(tab) : 0,
-      onDestinationSelected:(index)=>_goTab([0,1,2,9,4][index]),
+      selectedIndex: const [0,1,2,7,4].contains(tab) ? [0,1,2,7,4].indexOf(tab) : 0,
+      onDestinationSelected:(index)=>_goTab([0,1,2,7,4][index]),
       destinations:const [
         NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:'Beranda'),
         NavigationDestination(icon:Icon(Icons.assignment_outlined),selectedIcon:Icon(Icons.assignment),label:'Pengajuan'),
-        NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android),label:'Produk'),
-        NavigationDestination(icon:Icon(Icons.shopping_bag_outlined),selectedIcon:Icon(Icons.shopping_bag),label:'Belanjaku'),
+        NavigationDestination(icon:Icon(Icons.storefront_outlined),selectedIcon:Icon(Icons.storefront),label:'Mitra'),
+        NavigationDestination(icon:Icon(Icons.account_balance_wallet_outlined),selectedIcon:Icon(Icons.account_balance_wallet),label:'MyPay'),
         NavigationDestination(icon:Icon(Icons.person_outline),selectedIcon:Icon(Icons.person),label:'Profil'),
       ],
     ),
@@ -2327,7 +2391,8 @@ class _CustomerContractApprovalPageState extends State<CustomerContractApprovalP
 
 class CashPurchaseAddressPage extends StatefulWidget {
   final Map<String,dynamic> product;
-  const CashPurchaseAddressPage({super.key,required this.product});
+  final String merchantName;
+  const CashPurchaseAddressPage({super.key,required this.product,this.merchantName='MyPay'});
   @override State<CashPurchaseAddressPage> createState()=>_CashPurchaseAddressPageState();
 }
 class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
@@ -2352,7 +2417,7 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
     setState(()=>busy=true);try{
       final productId=widget.product['id'].toString();
       final response=await supabase.functions.invoke('create-cash-purchase-order',body:{
-        'product_id':productId,'product_variant_id':widget.product['selected_variant'] is Map?widget.product['selected_variant']['id']:null,'product_variant_snapshot':widget.product['selected_variant'] is Map?{'id':widget.product['selected_variant']['id'],'sku':widget.product['selected_variant']['sku'],'color':widget.product['selected_color']??widget.product['selected_variant']['color'],'ram':widget.product['selected_variant']['ram'],'storage':widget.product['selected_variant']['storage'],'cash_price':widget.product['cash_price'],'down_payment':widget.product['down_payment']}:<String,dynamic>{},'recipient_name':name.text.trim(),'recipient_phone':phone.text.trim(),
+        'product_id':productId,'merchant_name':widget.merchantName,'product_variant_id':widget.product['selected_variant'] is Map?widget.product['selected_variant']['id']:null,'product_variant_snapshot':widget.product['selected_variant'] is Map?{'id':widget.product['selected_variant']['id'],'sku':widget.product['selected_variant']['sku'],'color':widget.product['selected_color']??widget.product['selected_variant']['color'],'ram':widget.product['selected_variant']['ram'],'storage':widget.product['selected_variant']['storage'],'cash_price':widget.product['cash_price'],'down_payment':widget.product['down_payment']}:<String,dynamic>{},'recipient_name':name.text.trim(),'recipient_phone':phone.text.trim(),
         'shipping_street':street.text.trim(),'shipping_rt_rw':rtRw.text.trim(),
         'shipping_kelurahan':kelurahan.text.trim(),'shipping_kecamatan':kecamatan.text.trim(),
         'shipping_city':city.text.trim(),'shipping_postal_code':postal.text.trim(),
@@ -2509,7 +2574,8 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
 }
 
 class CustomerHistory extends StatefulWidget {
-  const CustomerHistory({super.key});
+  final String? merchantName;
+  const CustomerHistory({super.key,this.merchantName});
   @override
   State<CustomerHistory> createState() => _CustomerHistoryState();
 }
@@ -2521,7 +2587,9 @@ class _CustomerHistoryState extends State<CustomerHistory> {
   final Map<String,String> previousStatuses = {};
   Future<List<Map<String,dynamic>>> applications() async {
     final uid=supabase.auth.currentUser!.id;
-    final rows=List<Map<String,dynamic>>.from(await supabase.from('credit_applications').select('*').eq('customer_id',uid).order('created_at',ascending:false));
+    var request=supabase.from('credit_applications').select('*').eq('customer_id',uid).order('created_at',ascending:false);
+    if(widget.merchantName!=null)request=request.eq('merchant_name',widget.merchantName!);
+    final rows=List<Map<String,dynamic>>.from(await request);
     if(rows.isEmpty)return rows;
     final productIds=rows.map((r)=>r['product_id'].toString()).toSet().toList();
     final products=List<Map<String,dynamic>>.from(await supabase.from('products').select('id,brand,model').inFilter('id',productIds));
@@ -2543,7 +2611,8 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     return rows;
   }
   Future<List<Map<String,dynamic>>> contracts() async {
-    final rows=List<Map<String,dynamic>>.from(await supabase.from('credit_contracts').select('*, installments(*)').eq('customer_id',supabase.auth.currentUser!.id).order('approved_at',ascending:false));
+    final rows=List<Map<String,dynamic>>.from(await supabase.from('credit_contracts').select('*, installments(*), credit_applications(status,merchant_name)').eq('customer_id',supabase.auth.currentUser!.id).order('approved_at',ascending:false));
+    if(widget.merchantName!=null)rows.removeWhere((r){final app=r['credit_applications'] as Map<String,dynamic>?;return app?['merchant_name']!=widget.merchantName;});
     if(rows.isEmpty)return rows;
     final ids=rows.map((r)=>r['product_id'].toString()).toSet().toList();
     final ps=List<Map<String,dynamic>>.from(await supabase.from('products').select('id,brand,model').inFilter('id',ids));
@@ -2787,7 +2856,8 @@ class _CustomerHistoryState extends State<CustomerHistory> {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(length: 2, child: Column(children: [
-    const TabBar(tabs: [Tab(text:'Pengajuan'), Tab(text:'Cicilan')]),
+    Padding(padding:const EdgeInsets.fromLTRB(14,12,14,4),child:Align(alignment:Alignment.centerLeft,child:Text(widget.merchantName==null?'MyPay':'Pesanan '+widget.merchantName!,style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900)))),
+    const TabBar(tabs: [Tab(text:'Pengajuan'), Tab(text:'Kontrak & Jadwal')]),
     Expanded(child: TabBarView(children: [
       FutureBuilder<List<Map<String,dynamic>>>(future: apps, builder:(context,snap) {
         if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
@@ -3262,7 +3332,9 @@ class _ProductCatalogVariantPickerState extends State<ProductCatalogVariantPicke
 class ProductDetailPage extends StatelessWidget {
   final Map<String,dynamic> product;
   final bool verified;
-  const ProductDetailPage({super.key,required this.product,required this.verified});
+  final String merchantName;
+  final Future<void> Function(String orderId)? onCashOrderCreated;
+  const ProductDetailPage({super.key,required this.product,required this.verified,this.merchantName='MyPay',this.onCashOrderCreated});
   @override Widget build(BuildContext context){
     final specs=product['specifications'] is Map?Map<String,dynamic>.from(product['specifications'] as Map):<String,dynamic>{};
     final description=(product['description']??'Spesifikasi produk belum tersedia.').toString();
@@ -3288,8 +3360,11 @@ class ProductDetailPage extends StatelessWidget {
         ProductCatalogVariantPicker(
           product:product,
           verified:verified,
-          onBuy:(chosen)async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>CashPurchaseAddressPage(product:chosen)));},
-          onApply:(chosen)async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:chosen)));},
+          onBuy:(chosen)async{
+            final orderId=await Navigator.push<String>(context,MaterialPageRoute(builder:(_)=>CashPurchaseAddressPage(product:chosen,merchantName:merchantName)));
+            if(orderId!=null&&onCashOrderCreated!=null)await onCashOrderCreated!(orderId);
+          },
+          onApply:(chosen)async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:chosen,merchantName:merchantName)));},
         ),
       ]),
     );
@@ -3298,7 +3373,8 @@ class ProductDetailPage extends StatelessWidget {
 
 class ApplyPage extends StatefulWidget {
   final Map<String,dynamic> product;
-  const ApplyPage({super.key,required this.product});
+  final String merchantName;
+  const ApplyPage({super.key,required this.product,this.merchantName='MyPay'});
   @override State<ApplyPage> createState()=>_ApplyPageState();
 }
 class _ApplyPageState extends State<ApplyPage>{
@@ -3337,7 +3413,7 @@ class _ApplyPageState extends State<ApplyPage>{
     try{
       final uid=supabase.auth.currentUser!.id;
       final app=await supabase.from('credit_applications').insert({
-        'customer_id':uid,'product_id':widget.product['id'],'tenor_months':tenor,'proposed_down_payment':down,
+        'customer_id':uid,'product_id':widget.product['id'],'merchant_name':widget.merchantName,'tenor_months':tenor,'proposed_down_payment':down,
          'product_variant_id':(widget.product['selected_variant'] is Map?widget.product['selected_variant']['id']:null),
          'product_variant_snapshot':widget.product['selected_variant'] is Map?{'id':widget.product['selected_variant']['id'],'sku':widget.product['selected_variant']['sku'],'color':widget.product['selected_color']??widget.product['selected_variant']['color'],'ram':widget.product['selected_variant']['ram'],'storage':widget.product['selected_variant']['storage'],'cash_price':cash}:<String,dynamic>{},
          'product_price_snapshot':cash,
