@@ -3745,6 +3745,10 @@ class ProductDetailPage extends StatelessWidget {
               final orderId=await Navigator.push<String>(context,MaterialPageRoute(builder:(_)=>PayLaterCheckoutPage(product:chosen,merchantName:merchantName)));
               if(orderId!=null&&onCashOrderCreated!=null&&context.mounted) {
                 await onCashOrderCreated!(orderId);
+                // Return to the merchant storefront after the order/payment chooser
+                // closes so the transaction tab can refresh instead of leaving
+                // the customer on a stale detail route.
+                if(context.mounted) Navigator.of(context).pop();
               }
             } catch(error) {
               debugPrint('MyPay merchant checkout return failed: $error');
