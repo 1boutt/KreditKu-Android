@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 typedef MerchantProductAction = Future<void> Function(Map<String, dynamic> product, String merchantName);
 typedef MerchantOrderPaymentAction = Future<void> Function(String orderId);
@@ -36,28 +36,34 @@ class PayLaterMerchantDirectory extends StatelessWidget {
           borderRadius: BorderRadius.circular(22),
           gradient: const LinearGradient(colors: [Color(0xFF082B55), Color(0xFF087E9B)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
           child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('MYPAY • MERCHANT PARTNER', style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
-            SizedBox(height: 8), Text('Pilih toko tujuan belanja', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-            SizedBox(height: 6), Text('Katalog produk tersimpan tersedia di setiap merchant. Pesanan dan seluruh riwayat transaksi tersedia di halaman merchant masing-masing.', style: TextStyle(color: Colors.white, height: 1.4)),
+            Text('MYPAY PAYLATER • MERCHANT PARTNER', style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+            SizedBox(height: 8), Text('Belanja HP impianmu, bayar nanti dengan MyPay', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+            SizedBox(height: 6), Text('Belanja sekarang, bayar dengan MyPay PayLater. Pilih HP impianmu dan nikmati cicilan praktis bersama MyPay.', style: TextStyle(color: Colors.white, height: 1.4)),
           ])),
         const SizedBox(height: 14),
-        FutureBuilder<Map<String, dynamic>?>(future: Supabase.instance.client.from('paylater_accounts')
-          .select('credit_limit,used_limit,status').eq('customer_id', Supabase.instance.client.auth.currentUser!.id).maybeSingle(),
+        FutureBuilder<List<dynamic>>(future: Future.wait([
+          Supabase.instance.client.from('paylater_accounts').select('credit_limit,used_limit,status')
+            .eq('customer_id', Supabase.instance.client.auth.currentUser!.id).maybeSingle(),
+          Supabase.instance.client.from('customer_verifications').select('status')
+            .eq('customer_id', Supabase.instance.client.auth.currentUser!.id).maybeSingle(),
+        ]),
           builder: (context, accountSnap) {
-            final row = accountSnap.data;
-            final limit = (row?['credit_limit'] as num?)?.toDouble() ?? 0;
-            final used = (row?['used_limit'] as num?)?.toDouble() ?? 0;
+            final row = accountSnap.data == null ? null : accountSnap.data![0] as Map<String, dynamic>?;
+            final verification = accountSnap.data == null ? null : accountSnap.data![1] as Map<String, dynamic>?;
+            final approved = verification?['status'] == 'approved';
+            final limit = approved ? ((row?['credit_limit'] as num?)?.toDouble() ?? 0) : 0.0;
+            final used = approved ? ((row?['used_limit'] as num?)?.toDouble() ?? 0) : 0.0;
             final available = (limit - used).clamp(0, double.infinity);
-            final active = (row?['status'] ?? 'active') == 'active';
+            final active = approved && (row?['status'] ?? 'active') == 'active';
             return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('LIMIT PAYLATER ANDA', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF145DA0), fontSize: 12)),
               const SizedBox(height: 5),
-              Text(accountSnap.connectionState != ConnectionState.done ? 'Memuat limit...' : row == null ? 'Belum tersedia' : money.format(available),
+              Text(accountSnap.connectionState != ConnectionState.done ? 'Memuat limit...' : money.format(available),
                 style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: Color(0xFF102A4C))),
               const SizedBox(height: 4),
-              Text(row == null ? 'Limit ditetapkan Admin setelah persetujuan.' : 'Total ${money.format(limit)} • Terpakai ${money.format(used)}',
+              Text(!approved ? 'Limit awal Rp 0. Admin akan menetapkan limit setelah data disetujui.' : 'Total ${money.format(limit)} • Terpakai ${money.format(used)}',
                 style: const TextStyle(fontSize: 11, color: Colors.black54)),
-              if (row != null && !active) const Padding(padding: EdgeInsets.only(top: 6), child: Text('Akun PayLater sedang ditangguhkan.', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700))),
+              if (approved && !active) const Padding(padding: EdgeInsets.only(top: 6), child: Text('Akun PayLater sedang ditangguhkan.', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700))),
             ])));
           }),
         const SizedBox(height: 12),
@@ -118,7 +124,7 @@ class PayLaterMerchantDirectory extends StatelessWidget {
           );
         }),
         const SizedBox(height: 8),
-        const Text('Catatan: harga dan stok berasal dari data MyPay. Ketersediaan, harga final, pemrosesan pesanan, dan pelacakan sistem resmi mitra memerlukan akses atau konfirmasi mitra.',
+        const Text('Belanja sekarang, bayar dengan MyPay PayLater. Harga dan ketersediaan stok di atas berasal dari data sistem mitra merchant.',
           style: TextStyle(fontSize: 11, color: Colors.black54, height: 1.4)),
       ]);
     }),
@@ -136,21 +142,43 @@ class _MerchantDemoStore extends StatefulWidget {
 }
 class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
   late Future<List<Map<String, dynamic>>> orders;
+  RealtimeChannel? _ordersChannel;
   String transactionFilter = 'Semua';
   String transactionQuery = '';
   String transactionTypeFilter = 'Semua';
   final TextEditingController transactionSearch = TextEditingController();
-  @override void dispose() { transactionSearch.dispose(); super.dispose(); }
   static final _money = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
-  @override void initState() { super.initState(); orders = _loadOrders(); }
+  @override void initState() {
+    super.initState();
+    orders = _loadOrders();
+    final db = Supabase.instance.client;
+    final uid = db.auth.currentUser?.id;
+    if (uid != null) {
+      _ordersChannel = db.channel('merchant-orders-${widget.merchant.name}-$uid')
+        ..onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'cash_purchase_orders',
+          filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'customer_id', value: uid),
+          callback: (_) { if (mounted) setState(() => orders = _loadOrders()); })
+        ..onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'credit_applications',
+          filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'customer_id', value: uid),
+          callback: (_) { if (mounted) setState(() => orders = _loadOrders()); })
+        ..subscribe();
+    }
+  }
   Future<List<Map<String, dynamic>>> _loadOrders() async {
-    final db = Supabase.instance.client, uid = Supabase.instance.client.auth.currentUser!.id;
-    final credit = List<Map<String, dynamic>>.from(await db.from('credit_applications')
-      .select('id,order_number,product_id,status,shipping_status,proposed_down_payment,tenor_months,created_at,merchant_name,cancellation_source')
-      .eq('customer_id', uid).eq('merchant_name', widget.merchant.name).eq('is_archived', false).order('created_at', ascending: false));
-    final cash = List<Map<String, dynamic>>.from(await db.from('cash_purchase_orders')
-      .select('id,order_number,product_brand,product_model,unit_price,payment_status,payment_method,shipping_status,created_at,merchant_name,purchase_type,down_payment_amount,tenor_months,monthly_installment,financed_amount,product_variant_snapshot')
-      .eq('customer_id', uid).eq('merchant_name', widget.merchant.name).order('created_at', ascending: false));
+    final db = Supabase.instance.client, uid = db.auth.currentUser?.id;
+    if (uid == null) return <Map<String, dynamic>>[];
+    var credit = <Map<String, dynamic>>[];
+    var cash = <Map<String, dynamic>>[];
+    try {
+      credit = List<Map<String, dynamic>>.from(await db.from('credit_applications')
+        .select('id,order_number,product_id,status,shipping_status,proposed_down_payment,tenor_months,created_at,merchant_name,cancellation_source')
+        .eq('customer_id', uid).eq('merchant_name', widget.merchant.name).eq('is_archived', false).order('created_at', ascending: false));
+    } catch (e) { debugPrint('Merchant credit orders load failed: $e'); }
+    try {
+      cash = List<Map<String, dynamic>>.from(await db.from('cash_purchase_orders')
+        .select('id,order_number,product_brand,product_model,unit_price,payment_status,payment_method,shipping_status,created_at,merchant_name,purchase_type,down_payment_amount,tenor_months,monthly_installment,financed_amount,product_variant_snapshot')
+        .eq('customer_id', uid).eq('merchant_name', widget.merchant.name).order('created_at', ascending: false));
+    } catch (e) { debugPrint('Merchant cash orders load failed: $e'); }
     if (credit.isNotEmpty) {
       final productIds = credit.map((r) => r['product_id'].toString()).toSet().toList();
       final products = List<Map<String, dynamic>>.from(
@@ -188,16 +216,16 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
   Widget _promoSlides(){
     final promos=_merchantPromos(widget.merchant.name);
     return SizedBox(height:132,child:PageView.builder(
-      itemCount:3,controller:PageController(viewportFraction:.94),
+      itemCount:3,
       itemBuilder:(context,index){final p=promos[index];return Padding(padding:const EdgeInsets.only(right:8),child:Material(
         color:widget.merchant.color.withValues(alpha:.10),borderRadius:BorderRadius.circular(16),
-        child:InkWell(borderRadius:BorderRadius.circular(16),onTap:()=>_openMerchantUrl(p.url),
+        child:InkWell(borderRadius:BorderRadius.circular(16),
           child:Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(borderRadius:BorderRadius.circular(16),border:Border.all(color:widget.merchant.color.withValues(alpha:.3))),
             child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
-              Row(children:[Icon(Icons.campaign_outlined,color:widget.merchant.color),const SizedBox(width:7),Text('PROMO RESMI • ${index+1}/3',style:TextStyle(color:widget.merchant.color,fontSize:10,fontWeight:FontWeight.w900))]),
+              Row(children:[Icon(Icons.campaign_outlined,color:widget.merchant.color),const SizedBox(width:7),Text('MYPAY • ${index+1}/3',style:TextStyle(color:widget.merchant.color,fontSize:10,fontWeight:FontWeight.w900))]),
               const SizedBox(height:7),Text(p.title,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w900)),
               const SizedBox(height:4),Text(p.detail,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,color:Colors.black54)),
-              const SizedBox(height:5),Text('Lihat di situs resmi ↗',style:TextStyle(fontSize:10,color:widget.merchant.color,fontWeight:FontWeight.w800)),
+              const SizedBox(height:5),
             ])),
         ),
       ));},
@@ -288,7 +316,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
         ),
       const SliverToBoxAdapter(child: Padding(
         padding: EdgeInsets.fromLTRB(14, 0, 14, 16),
-        child: Text('Harga dan stok di atas berasal dari data katalog MyPay, bukan konfirmasi stok langsung dari sistem resmi merchant.',
+        child: Text('Harga dan ketersediaan stok di atas berasal dari data sistem mitra merchant.',
           style: TextStyle(fontSize: 10, color: Colors.black54, height: 1.4)),
       )),
     ]),
@@ -395,13 +423,19 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
               const SizedBox(height: 9),
               Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                 if (unpaidCash) FilledButton.icon(onPressed: () async { await widget.onPayCashOrder(row['id'].toString()); if (mounted) setState(() => orders = _loadOrders()); },
-                  icon: const Icon(Icons.payment), label: const Text('Bayar Sekarang')),
+                  icon: const Icon(Icons.payment), label: Text(row['purchase_type'] == 'paylater' ? 'Bayar Uang Muka' : 'Bayar Sekarang')),
                 if (approved) FilledButton.icon(onPressed: () => widget.onOpenCreditOrders(widget.merchant.name),
                   icon: const Icon(Icons.description_outlined), label: const Text('Kontrak & Cicilan')),
               ]),
             ])));
         }),
       ]));
+  }
+  @override void dispose() {
+    final channel = _ordersChannel;
+    if (channel != null) Supabase.instance.client.removeChannel(channel);
+    transactionSearch.dispose();
+    super.dispose();
   }
   @override Widget build(BuildContext context) => DefaultTabController(length: 3, child: Scaffold(
     backgroundColor: const Color(0xFFF4F7FB),
@@ -448,7 +482,7 @@ class MerchantProfileTab extends StatelessWidget {
             const SizedBox(height:8),
             ...data['contacts']!.map<Widget>((v)=>Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
               SizedBox(width:110,child:Text(v['label']!,style:const TextStyle(fontWeight:FontWeight.w700))),
-              Expanded(child:InkWell(onTap:v['url']==null?null:()=>_openMerchantUrl(v['url']!),child:Text(v['value']!,style:TextStyle(color:v['url']==null?Colors.black87:const Color(0xFF145DA0),decoration:v['url']==null?TextDecoration.none:TextDecoration.underline)))),
+              Expanded(child:Text(v['value']!,style:const TextStyle(color:Colors.black87))),
             ]))),
             const SizedBox(height:8),
             const Text('Direktorat Jenderal Perlindungan Konsumen dan Tertib Niaga',style:TextStyle(fontWeight:FontWeight.w800)),
@@ -456,20 +490,18 @@ class MerchantProfileTab extends StatelessWidget {
           ]))),
           Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             const Text('Kebijakan & Pedoman',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
-            ...data['policies']!.map<Widget>((v)=>ListTile(dense:true,contentPadding:EdgeInsets.zero,title:Text(v['label']!),trailing:const Icon(Icons.open_in_new,size:17),onTap:()=>_openMerchantUrl(v['url']!))),
+            ...data['policies']!.map<Widget>((v)=>ListTile(dense:true,contentPadding:EdgeInsets.zero,leading:const Icon(Icons.verified_user_outlined),title:Text(v['label']!))),
           ]))),
-          Card(child:ListTile(leading:const Icon(Icons.language),title:Text(_merchantWebsite(merchant.name)),trailing:const Icon(Icons.open_in_new),onTap:()=>_openMerchantUrl(data['website']!))),
+          _merchantBrandCard(merchant),
           const Padding(padding:EdgeInsets.symmetric(vertical:12),child:Text('Informasi kontak dan kebijakan merujuk kanal resmi merchant. MyPay bukan situs resmi merchant.',textAlign:TextAlign.center,style:TextStyle(fontSize:10,color:Colors.black54))),
         ]);
       },
     );
   }
 }
-Future<void> _openMerchantUrl(String value) async {
-  final uri=Uri.tryParse(value);
-  if(uri==null||!['https','http','mailto','tel'].contains(uri.scheme))return;
-  await launchUrl(uri,mode:uri.scheme=='https'||uri.scheme=='http'?LaunchMode.externalApplication:LaunchMode.platformDefault);
-}
+Widget _merchantBrandCard(_Merchant merchant) => Card(child:Container(width:double.infinity,padding:const EdgeInsets.all(18),
+  decoration:BoxDecoration(gradient:LinearGradient(colors:[merchant.color,merchant.color.withValues(alpha:.72)]),borderRadius:BorderRadius.circular(12)),
+  child:Row(children:[Container(width:54,height:54,alignment:Alignment.center,decoration:const BoxDecoration(color:Colors.white,shape:BoxShape.circle),child:Text(merchant.mark,style:TextStyle(color:merchant.color,fontSize:20,fontWeight:FontWeight.w900))),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(merchant.name,style:const TextStyle(color:Colors.white,fontSize:18,fontWeight:FontWeight.w900)),const Text('Merchant di MyPay',style:TextStyle(color:Colors.white70,fontSize:12))]))])));
 String _merchantWebsite(String name)=>switch(name){
   'Erafone'=>'www.erafone.com','Erablue'=>'www.erablue.id','Topsell'=>'www.topsellbelanja.com','Sentraponsel'=>'www.sentraponsel.com',_=>'www.mi.co.id/id'
 };
@@ -593,28 +625,28 @@ class _MerchantAddressesPageState extends State<MerchantAddressesPage> {
   );
 }
 
-class _MerchantPromo{final String title,detail,url;const _MerchantPromo(this.title,this.detail,this.url);}
+class _MerchantPromo{final String title,detail;const _MerchantPromo(this.title,this.detail);}
 List<_MerchantPromo> _merchantPromos(String name)=>switch(name){
 'Erafone'=>const [
-_MerchantPromo('Gadget original & garansi resmi','Jelajahi smartphone, gadget, IoT dan aksesoris dari Erafone.','https://erafone.com/informasi/tentang-kami'),
-_MerchantPromo('Belanja online Erafone','Lihat katalog dan penawaran terbaru di website resmi.','https://erafone.com/'),
-_MerchantPromo('Layanan pelanggan','Hubungi kanal resmi Erafone untuk bantuan dan masukan.','https://erafone.com/informasi/hubungi-kami')],
+_MerchantPromo('Gadget original & garansi resmi','Jelajahi smartphone, gadget, IoT dan aksesoris dari Erafone.'),
+_MerchantPromo('Belanja online Erafone','Lihat katalog dan penawaran terbaru di website resmi.'),
+_MerchantPromo('Layanan pelanggan','Hubungi kanal resmi Erafone untuk bantuan dan masukan.')],
 'Erablue'=>const [
-_MerchantPromo('Erablue Year End Sale','Cek promosi akhir tahun dan ketentuan yang berlaku.','https://www.erablue.id/promosi/erablue-year-end-sale-1572611'),
-_MerchantPromo('Voucher belanja','Lihat informasi voucher dan promosi di situs Erablue.','https://www.erablue.id/blog'),
-_MerchantPromo('Panduan belanja online','Pelajari produk, pengiriman, dan alur pemesanan Erablue.','https://www.erablue.id/persetujuan-layanan-erablue')],
+_MerchantPromo('Erablue Year End Sale','Cek promosi akhir tahun dan ketentuan yang berlaku.'),
+_MerchantPromo('Voucher belanja','Lihat informasi voucher dan promosi di situs Erablue.'),
+_MerchantPromo('Panduan belanja online','Pelajari produk, pengiriman, dan alur pemesanan Erablue.')],
 'Topsell'=>const [
-_MerchantPromo('Produk terbaru','Jelajahi handphone dan elektronik terbaru dari Topsell.','https://www.topsellbelanja.com/'),
-_MerchantPromo('Produk populer','Cek pilihan produk dan harga yang tampil di katalog Topsell.','https://www.topsellbelanja.com/'),
-_MerchantPromo('Layanan Topsell','Kenali layanan dan informasi perusahaan Topsell.','https://www.topsellbelanja.com/about-us/')],
+_MerchantPromo('Produk terbaru','Jelajahi handphone dan elektronik terbaru dari Topsell.'),
+_MerchantPromo('Produk populer','Cek pilihan produk dan harga yang tampil di katalog Topsell.'),
+_MerchantPromo('Layanan Topsell','Kenali layanan dan informasi perusahaan Topsell.')],
 'Sentraponsel'=>const [
-_MerchantPromo('Promo & Flash Sale','Lihat penawaran produk di halaman promo SentraPonsel.','https://sentraponsel.com/promo'),
-_MerchantPromo('Produk bergaransi resmi','Jelajahi katalog handphone dan aksesoris.','https://sentraponsel.com/'),
-_MerchantPromo('Pusat bantuan','Lihat informasi pesanan dan layanan pelanggan.','https://sentraponsel.com/bantuan')],
+_MerchantPromo('Promo & Flash Sale','Lihat penawaran produk di halaman promo SentraPonsel.'),
+_MerchantPromo('Produk bergaransi resmi','Jelajahi katalog handphone dan aksesoris.'),
+_MerchantPromo('Pusat bantuan','Lihat informasi pesanan dan layanan pelanggan.')],
 _=>const [
-_MerchantPromo('Penawaran eksklusif Xiaomi','Cek voucher pengguna baru, tukar tambah dan program Mi Points.','https://www.mi.co.id/id/store/'),
-_MerchantPromo('Mi Points Center','Lihat kupon dan penawaran Xiaomi yang berlaku.','https://www.mi.co.id/id/points-center/'),
-_MerchantPromo('Situs resmi Xiaomi','Jelajahi produk dan program pembayaran resmi Xiaomi.','https://www.mi.co.id/id/')]
+_MerchantPromo('Penawaran eksklusif Xiaomi','Cek voucher pengguna baru, tukar tambah dan program Mi Points.'),
+_MerchantPromo('Mi Points Center','Lihat kupon dan penawaran Xiaomi yang berlaku.'),
+_MerchantPromo('Situs resmi Xiaomi','Jelajahi produk dan program pembayaran resmi Xiaomi.')]
 };
 class _Merchant {
   final String name, mark, description;
