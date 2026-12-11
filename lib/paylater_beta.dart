@@ -121,7 +121,8 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
     return rows;
   }
   String _productName(Map<String, dynamic> row) => row['_kind'] == 'cash'
-    ? '${row['product_brand'] ?? ''} ${row['product_model'] ?? ''}'.trim() : 'Pesanan PayLater';
+    ? '${row['product_brand'] ?? ''} ${row['product_model'] ?? ''}'.trim()
+    : '${row['products']?['brand'] ?? ''} ${row['products']?['model'] ?? ''}'.trim();
   String _status(Map<String, dynamic> row) {
     if (row['_kind'] == 'cash') {
       if ((row['payment_status'] ?? 'unpaid') != 'paid') return 'Menunggu pembayaran';
