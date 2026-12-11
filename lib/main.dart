@@ -4174,6 +4174,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       final approved=status=='approved';
       final requestedLimit=double.tryParse(limitController.text.trim().replaceAll('.','').replaceAll(',','.'));
       if(approved&&(requestedLimit==null||requestedLimit<0))throw Exception('Limit PayLater tidak valid.');
+      await supabase.from('customer_verifications').update({'status':status,'admin_note':note.text.trim(),'reviewed_by':supabase.auth.currentUser!.id,'reviewed_at':DateTime.now().toIso8601String()}).eq('id',row['id']);
       if(approved){
         final existing=await supabase.from('paylater_accounts').select('used_limit').eq('customer_id',row['customer_id']).maybeSingle();
         final used=(existing?['used_limit'] as num?)?.toDouble()??0;
@@ -4186,7 +4187,6 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           'updated_at':DateTime.now().toIso8601String(),
         },onConflict:'customer_id');
       }
-      await supabase.from('customer_verifications').update({'status':status,'admin_note':note.text.trim(),'reviewed_by':supabase.auth.currentUser!.id,'reviewed_at':DateTime.now().toIso8601String()}).eq('id',row['id']);
       await supabase.from('customer_notifications').insert({'customer_id':row['customer_id'],'title':approved?'Verifikasi disetujui':'Verifikasi perlu diperbaiki','message':approved?'Selamat, data Anda telah terverifikasi dan disetujui. Limit awal MyPay PayLater Anda: ${money(requestedLimit)}. Silakan pilih produk untuk berbelanja.':'Data verifikasi Anda perlu diperbaiki. Catatan Admin: ${note.text.trim()}','notification_type':approved?'success':'warning'});
       if(mounted){setState(()=>verifications=loadVerifications());ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(approved?'Verifikasi disetujui dan limit PayLater disimpan.':'Catatan perbaikan dikirim.')));}
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Status verifikasi gagal diperbarui: ${e.toString().replaceFirst('Exception: ','')}')));}
