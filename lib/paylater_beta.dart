@@ -733,10 +733,10 @@ class _Merchant {
   final Color color;
   const _Merchant(this.name, this.mark, this.color, this.description);
   String get logoUrl => switch (name) {
-    'Erafone' => 'https://erafone.com/favicon.ico',
-    'Erablue' => 'https://www.erablue.id/favicon.ico',
-    'Topsell' => 'https://www.topsellbelanja.com/favicon.ico',
-    'Sentraponsel' => 'https://sentraponsel.com/favicon.ico',
-    _ => 'https://www.mi.co.id/favicon.ico',
+    'Erafone' => 'https://www.google.com/s2/favicons?domain=erafone.com&sz=128',
+    'Erablue' => 'https://www.google.com/s2/favicons?domain=erablue.id&sz=128',
+    'Topsell' => 'https://www.google.com/s2/favicons?domain=topsellbelanja.com&sz=128',
+    'Sentraponsel' => 'https://www.google.com/s2/favicons?domain=sentraponsel.com&sz=128',
+    _ => 'https://www.google.com/s2/favicons?domain=mi.co.id&sz=128',
   };
 }
