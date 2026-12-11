@@ -37,7 +37,7 @@ class PayLaterMerchantDirectory extends StatelessWidget {
           child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('MYPAY • MERCHANT PARTNER', style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
             SizedBox(height: 8), Text('Pilih toko tujuan belanja', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-            SizedBox(height: 6), Text('Katalog produk tersimpan tersedia di setiap merchant. Pesanan dan pelacakan berada di halaman merchant masing-masing.', style: TextStyle(color: Colors.white, height: 1.4)),
+            SizedBox(height: 6), Text('Katalog produk tersimpan tersedia di setiap merchant. Pesanan dan seluruh riwayat transaksi tersedia di halaman merchant masing-masing.', style: TextStyle(color: Colors.white, height: 1.4)),
           ])),
         const SizedBox(height: 14),
         FutureBuilder<Map<String, dynamic>?>(future: Supabase.instance.client.from('paylater_accounts')
@@ -121,6 +121,7 @@ class _MerchantDemoStore extends StatefulWidget {
 }
 class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
   late Future<List<Map<String, dynamic>>> orders;
+  String transactionFilter = 'Semua';
   static final _money = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
   @override void initState() { super.initState(); orders = _loadOrders(); }
   Future<List<Map<String, dynamic>>> _loadOrders() async {
@@ -199,26 +200,86 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
         ])));
       }),
     ]));
-  Widget _trackingTab(List<Map<String, dynamic>> rows) => RefreshIndicator(onRefresh: () async { setState(() => orders = _loadOrders()); await orders; },
-    child: ListView(padding: const EdgeInsets.all(12), children: [
-      const Text('Lacak status pesanan', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)), const SizedBox(height: 8),
-      if (rows.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('Belum ada pesanan untuk dilacak.', textAlign: TextAlign.center)),
-      ...rows.map((row) => Card(child: ListTile(leading: const Icon(Icons.local_shipping_outlined, color: Color(0xFF145DA0)),
-        title: Text(_productName(row), style: const TextStyle(fontWeight: FontWeight.w800)),
-        subtitle: Text('No. ${row['order_number'] ?? '-'}\n${_status(row)}'), isThreeLine: true))),
-    ]));
+  Widget _transactionsTab(List<Map<String, dynamic>> rows) {
+    const filters = ['Semua', 'Belum Bayar', 'Diproses', 'Dikirim', 'Selesai', 'Dibatalkan', 'Pengembalian Dana'];
+    bool matches(Map<String, dynamic> row) {
+      final status = _status(row).toLowerCase();
+      switch (transactionFilter) {
+        case 'Belum Bayar': return status.contains('menunggu pembayaran') || status.contains('belum bayar');
+        case 'Diproses': return status.contains('proses') || status.contains('ditinjau') || status.contains('persetujuan') || status.contains('uang muka');
+        case 'Dikirim': return status.contains('kirim') || status.contains('perjalanan');
+        case 'Selesai': return status.contains('selesai') || status.contains('diterima');
+        case 'Dibatalkan': return status.contains('batal') || status.contains('ditolak');
+        case 'Pengembalian Dana': return status.contains('pengembalian') || status.contains('refund');
+        default: return true;
+      }
+    }
+    final filtered = rows.where(matches).toList();
+    return RefreshIndicator(onRefresh: () async { setState(() => orders = _loadOrders()); await orders; },
+      child: ListView(padding: const EdgeInsets.all(12), children: [
+        const Text('Transaksi', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        const Text('Riwayat dan perkembangan transaksi di merchant ini.', style: TextStyle(color: Colors.black54, fontSize: 12)),
+        const SizedBox(height: 12),
+        SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: filters.map((filter) =>
+          Padding(padding: const EdgeInsets.only(right: 7), child: ChoiceChip(
+            label: Text(filter), selected: transactionFilter == filter,
+            onSelected: (_) => setState(() => transactionFilter = filter),
+          ))).toList())),
+        const SizedBox(height: 10),
+        if (filtered.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(
+          rows.isEmpty ? 'Belum ada transaksi pada merchant ini.' : 'Tidak ada transaksi dalam kategori $transactionFilter.',
+          textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54))),
+        ...filtered.map((row) {
+          final cash = row['_kind'] == 'cash';
+          final unpaidCash = cash && (row['payment_status'] ?? 'unpaid') != 'paid';
+          final approved = !cash && row['status'] == 'approved';
+          final created = DateTime.tryParse((row['created_at'] ?? '').toString());
+          return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(13),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Icon(Icons.receipt_long_outlined, color: Color(0xFF145DA0)),
+                const SizedBox(width: 8),
+                Expanded(child: Text('Pesanan #${row['order_number'] ?? '-'}', style: const TextStyle(fontWeight: FontWeight.w800))),
+                Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  decoration: BoxDecoration(color: const Color(0xFFEAF2FA), borderRadius: BorderRadius.circular(20)),
+                  child: Text(cash ? 'Belanja' : 'PayLater', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF145DA0)))),
+              ]),
+              const Divider(height: 18),
+              Text(_productName(row).isEmpty ? 'Produk' : _productName(row), style: const TextStyle(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 5),
+              if (created != null) Text(DateFormat('dd MMM yyyy, HH:mm', 'id_ID').format(created), style: const TextStyle(fontSize: 11, color: Colors.black54)),
+              const SizedBox(height: 7),
+              Row(children: [
+                const Icon(Icons.info_outline, size: 16, color: Color(0xFF145DA0)),
+                const SizedBox(width: 6),
+                Expanded(child: Text(_status(row), style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF145DA0)))),
+              ]),
+              if (cash) Padding(padding: const EdgeInsets.only(top: 5), child: Text('Total transaksi: ${_money.format(row['unit_price'] ?? 0)}')),
+              if (!cash) Padding(padding: const EdgeInsets.only(top: 5), child: Text('Uang muka: ${_money.format(row['proposed_down_payment'] ?? 0)} • Tenor ${row['tenor_months'] ?? '-'} bulan')),
+              const SizedBox(height: 9),
+              Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                if (unpaidCash) FilledButton.icon(onPressed: () => widget.onPayCashOrder(row['id'].toString()),
+                  icon: const Icon(Icons.payment), label: const Text('Bayar Sekarang')),
+                if (approved) FilledButton.icon(onPressed: () => widget.onOpenCreditOrders(widget.merchant.name),
+                  icon: const Icon(Icons.description_outlined), label: const Text('Kontrak & Cicilan')),
+              ]),
+            ])));
+        }),
+      ]));
+  }
   @override Widget build(BuildContext context) => Scaffold(backgroundColor: const Color(0xFFF4F7FB), appBar: AppBar(title: Text(widget.merchant.name)),
     body: DefaultTabController(length: 3, child: Column(children: [
       const Material(color: Colors.white, child: TabBar(tabs: [
         Tab(icon: Icon(Icons.storefront_outlined), text: 'Katalog'),
         Tab(icon: Icon(Icons.shopping_bag_outlined), text: 'Pesanan'),
-        Tab(icon: Icon(Icons.local_shipping_outlined), text: 'Lacak Status'),
+        Tab(icon: Icon(Icons.receipt_long_outlined), text: 'Transaksi'),
       ])),
       Expanded(child: FutureBuilder<List<Map<String, dynamic>>>(future: orders, builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
         if (snapshot.hasError) return Center(child: TextButton.icon(onPressed: () => setState(() => orders = _loadOrders()), icon: const Icon(Icons.refresh), label: const Text('Muat ulang pesanan')));
         final rows = snapshot.data ?? [];
-        return TabBarView(children: [_catalogTab(), _ordersTab(rows), _trackingTab(rows)]);
+        return TabBarView(children: [_catalogTab(), _ordersTab(rows), _transactionsTab(rows)]);
       })),
     ])));
 }
