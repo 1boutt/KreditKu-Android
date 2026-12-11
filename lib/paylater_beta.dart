@@ -13,11 +13,11 @@ class PayLaterMerchantDirectory extends StatelessWidget {
   final MerchantCreditAction onOpenCreditOrders;
   const PayLaterMerchantDirectory({super.key, required this.onOpenProduct, required this.onPayCashOrder, required this.onOpenCreditOrders});
   static const _merchants = <_Merchant>[
-    _Merchant('Erafone', 'ERA', Color(0xFFD32F2F), 'Semua katalog produk MyPay tersedia di sini.'),
+    _Merchant('Erafone', 'ERA', Color(0xFFD32F2F), 'Pilihan smartphone favorit dengan pembayaran MyPay PayLater.'),
     _Merchant('Erablue', 'EB', Color(0xFF1976D2), 'Semua katalog produk MyPay tersedia di sini.'),
     _Merchant('Topsell', 'TOP', Color(0xFFE53935), 'Semua katalog produk MyPay tersedia di sini.'),
     _Merchant('Sentraponsel', 'SP', Color(0xFF1565C0), 'Semua katalog produk MyPay tersedia di sini.'),
-    _Merchant('Xiaomi Online Store', 'mi', Color(0xFFFF6900), 'Khusus perangkat Xiaomi, Redmi, dan POCO.'),
+    _Merchant('Xiaomi Online Store', 'mi', Color(0xFFFF6900), 'Temukan Xiaomi, Redmi, dan POCO, lalu bayar dengan MyPay PayLater.'),
   ];
   Future<List<Map<String, dynamic>>> _loadProducts() async => List<Map<String, dynamic>>.from(
     await Supabase.instance.client.from('products').select().eq('is_active', true).order('brand').order('model'));
@@ -124,7 +124,7 @@ class PayLaterMerchantDirectory extends StatelessWidget {
           );
         }),
         const SizedBox(height: 8),
-        const Text('Belanja sekarang, bayar dengan MyPay PayLater. Harga dan ketersediaan stok di atas berasal dari data sistem mitra merchant.',
+        const Text('Belanja sekarang, bayar dengan MyPay PayLater. Harga dan ketersediaan stok di atas mengikuti data katalog mitra yang tersimpan di MyPay.',
           style: TextStyle(fontSize: 11, color: Colors.black54, height: 1.4)),
       ]);
     }),
