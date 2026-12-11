@@ -5,7 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 typedef MerchantProductAction = Future<void> Function(Map<String, dynamic> product, String merchantName);
 typedef MerchantOrderPaymentAction = Future<void> Function(String orderId);
-typedef MerchantCreditAction = Future<void> Function(String merchantName);
+typedef MerchantCreditAction = Future<void> Function(String merchantName);\ntypedef MerchantRefundAction = Future<bool> Function(String orderType, String orderId, String orderNumber);
 
 class PayLaterMerchantDirectory extends StatelessWidget {
   final MerchantProductAction onOpenProduct;
@@ -192,6 +192,18 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
     for (final r in credit) rows.add({...r, '_kind': 'credit'});
     for (final r in cash) rows.add({...r, '_kind': 'cash'});
     rows.sort((a,b) => (b['created_at'] ?? '').toString().compareTo((a['created_at'] ?? '').toString()));
+    if (rows.isNotEmpty) {
+      try {
+        final ids=rows.map((r)=>r['id'].toString()).toList();
+        final refunds=List<Map<String,dynamic>>.from(await db.from('refund_requests').select('id,order_type,order_id,status')
+          .inFilter('order_id',ids).inFilter('order_type',['cash','credit']));
+        for(final row in rows) {
+          final type=row['_kind']=='cash'?'cash':'credit';
+          final found=refunds.where((x)=>x['order_type']==type&&x['order_id'].toString()==row['id'].toString()).toList();
+          row['refund_request']=found.isEmpty?null:found.first;
+        }
+      } catch(e) { debugPrint('Merchant refund list load failed: $e'); }
+    }
     return rows;
   }
   String _productName(Map<String, dynamic> row) => row['_kind'] == 'cash'
@@ -336,6 +348,44 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
       )),
     ]),
   );
+  Widget _refundsTab(List<Map<String,dynamic>> rows) {
+    final current=rows.where((row) {
+      if(row['refund_request'] is Map)return false;
+      if(row['_kind']=='cash') {
+        final paid=row['purchase_type']=='paylater'?row['payment_status']=='dp_paid':row['payment_status']=='paid';
+        return paid && (row['shipping_status']??'Di proses').toString().toLowerCase().contains('proses');
+      }
+      return row['status']=='approved' && (row['shipping_status']??'Di proses').toString().toLowerCase().contains('proses');
+    }).toList();
+    return RefreshIndicator(onRefresh:()async{setState(()=>orders=_loadOrders());await orders;},
+      child:ListView(padding:const EdgeInsets.all(14),children:[
+        Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(
+          color:widget.merchant.color.withValues(alpha:.08),borderRadius:BorderRadius.circular(16)),
+          child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('PESANAN SAAT INI',style:TextStyle(fontSize:12,fontWeight:FontWeight.w900,letterSpacing:1)),
+            const SizedBox(height:5),const Text('Pilih pesanan yang ingin Anda ajukan refund. Pengajuan akan ditinjau sesuai kebijakan mitra.'),
+          ])),
+        const SizedBox(height:12),
+        if(current.isEmpty)const Padding(padding:EdgeInsets.symmetric(vertical:42),child:Column(children:[
+          Icon(Icons.assignment_return_outlined,size:56,color:Colors.black26),
+          SizedBox(height:10),Text('Tidak ada pesanan yang dapat diajukan refund saat ini.',textAlign:TextAlign.center),
+        ])),
+        ...current.map((row) {
+          final type=row['_kind']=='cash'?'cash':'credit';
+          return Card(child:ListTile(
+            contentPadding:const EdgeInsets.all(12),
+            leading:CircleAvatar(backgroundColor:widget.merchant.color.withValues(alpha:.12),child:Icon(Icons.shopping_bag_outlined,color:widget.merchant.color)),
+            title:Text(_productName(row).isEmpty?'Produk':_productName(row),style:const TextStyle(fontWeight:FontWeight.w800)),
+            subtitle:Text('Pesanan #${row['order_number']??'-'}\nStatus: ${_status(row)}'),
+            isThreeLine:true,
+            trailing:FilledButton(onPressed:()async{
+              final sent=await widget.onRefundOrder(type,row['id'].toString(),(row['order_number']??'-').toString());
+              if(sent&&mounted)setState(()=>orders=_loadOrders());
+            },child:const Text('Ajukan Refund')),
+          ));
+        }),
+      ]));
+  }
   Widget _transactionsTab(List<Map<String, dynamic>> rows) {
     const filters = ['Semua', 'Menunggu Pembayaran', 'Pesanan Diproses', 'Dikirim', 'Selesai', 'Batal', 'Refund'];
     const fulfillmentFilters = ['Semua', 'Click & PickUp', 'Pengiriman Dari'];
@@ -452,7 +502,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
     transactionSearch.dispose();
     super.dispose();
   }
-  @override Widget build(BuildContext context) => DefaultTabController(length: 3, child: Scaffold(
+  @override Widget build(BuildContext context) => DefaultTabController(length: 4, child: Scaffold(
     backgroundColor: const Color(0xFFF4F7FB),
     appBar: AppBar(title: Row(children: [
       ClipRRect(borderRadius: BorderRadius.circular(8), child: Container(width: 34, height: 34, color: Colors.white,
@@ -467,7 +517,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
         : snapshot.connectionState != ConnectionState.done
           ? const Center(child:CircularProgressIndicator())
           : _transactionsTab(rows);
-      return TabBarView(children: [_catalogTab(), MerchantProfileTab(merchant: widget.merchant), transactionPage]);
+      return TabBarView(children: [_catalogTab(), MerchantProfileTab(merchant: widget.merchant), transactionPage, _refundsTab(rows)]);
     }),
     bottomNavigationBar: const Material(color: Colors.white, child: SafeArea(top: false, child: TabBar(tabs: [
       Tab(icon: Icon(Icons.home_outlined), text: 'Home Produk'),
