@@ -219,12 +219,23 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
       itemCount:3,
       itemBuilder:(context,index){final p=promos[index];return Padding(padding:const EdgeInsets.only(right:8),child:Material(
         color:widget.merchant.color.withValues(alpha:.10),borderRadius:BorderRadius.circular(16),
-        child:Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(borderRadius:BorderRadius.circular(16),border:Border.all(color:widget.merchant.color.withValues(alpha:.3))),
-            child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
-              Row(children:[Icon(Icons.campaign_outlined,color:widget.merchant.color),const SizedBox(width:7),Text('MYPAY • ${index+1}/3',style:TextStyle(color:widget.merchant.color,fontSize:10,fontWeight:FontWeight.w900))]),
-              const SizedBox(height:7),Text(p.title,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w900)),
-              const SizedBox(height:4),Text(p.detail,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,color:Colors.black54)),
+        child:Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(
+          gradient:LinearGradient(colors:[widget.merchant.color.withValues(alpha:.10),Colors.white,widget.merchant.color.withValues(alpha:.06)]),
+          borderRadius:BorderRadius.circular(16),border:Border.all(color:widget.merchant.color.withValues(alpha:.3))),
+          child:Row(children:[
+            Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
+              Row(children:[Icon(Icons.local_offer_rounded,color:widget.merchant.color,size:17),const SizedBox(width:6),Text('MYPAY • ${index+1}/3',style:TextStyle(color:widget.merchant.color,fontSize:10,fontWeight:FontWeight.w900))]),
+              const SizedBox(height:7),Text(p.title,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:14,fontWeight:FontWeight.w900)),
+              const SizedBox(height:4),Text(p.detail,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,color:Colors.black54)),
             ])),
+            const SizedBox(width:8),
+            SizedBox(width:92,height:104,child:widget.products.isEmpty
+              ?Icon(Icons.smartphone_rounded,size:54,color:widget.merchant.color.withValues(alpha:.6))
+              :Image.network(Supabase.instance.client.storage.from('product-images').getPublicUrl(
+                (widget.products[index % widget.products.length]['image_path']??'').toString()),
+                fit:BoxFit.contain,
+                errorBuilder:(context,error,stack)=>Icon(Icons.smartphone_rounded,size:54,color:widget.merchant.color.withValues(alpha:.6)))),
+          ])),
         ),
       ));},
     ));
