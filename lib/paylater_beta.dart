@@ -261,9 +261,20 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
             onSelected: (_) => setState(() => transactionFilter = filter),
           ))).toList())),
         const SizedBox(height: 10),
-        if (filtered.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(
-          rows.isEmpty ? 'Belum ada transaksi pada merchant ini.' : 'Tidak ada transaksi dalam kategori $transactionFilter.',
-          textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54))),
+        if (filtered.isEmpty) Padding(padding: const EdgeInsets.fromLTRB(16, 44, 16, 30), child: Column(children: [
+          SizedBox(width: 220, height: 190, child: Stack(alignment: Alignment.center, children: [
+            Container(width: 150, height: 150, decoration: const BoxDecoration(color: Color(0xFFFFF1CF), shape: BoxShape.circle)),
+            const Positioned(left: 20, top: 46, child: Icon(Icons.receipt_long, size: 76, color: Color(0xFFB8B8B8))),
+            const Positioned(right: 22, bottom: 20, child: Icon(Icons.person, size: 112, color: Color(0xFFC83245))),
+            const Positioned(right: 22, top: 12, child: Icon(Icons.auto_awesome, size: 30, color: Color(0xFFE5A21B))),
+          ])),
+          const SizedBox(height: 18),
+          Text(rows.isEmpty ? 'Belum Ada Transaksi Yang Aktif' : 'Tidak Ada Transaksi Yang Sesuai',
+            textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF333333))),
+          const SizedBox(height: 8),
+          Text(rows.isEmpty ? 'Yuk mulai belanja barang favoritmu di ${widget.merchant.name}!' : 'Coba ubah pencarian atau filter transaksi.',
+            textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF555555))),
+        ])),
         ...filtered.map((row) {
           final cash = row['_kind'] == 'cash';
           final unpaidCash = cash && (row['payment_status'] ?? 'unpaid') != 'paid';
