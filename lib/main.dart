@@ -2718,6 +2718,20 @@ class _CashPurchaseOrdersPageState extends State<CashPurchaseOrdersPage>{
     for(final r in rows){final matches=refunds.where((x)=>x['order_id'].toString()==r['id'].toString()).toList();r['refund_request']=matches.isEmpty?null:matches.first;}
     return rows;
   }
+  Future<void> _cancelPayLater(String orderId) async {
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Batalkan pesanan?'),
+      content:const Text('Limit PayLater yang sudah dicadangkan akan dikembalikan jika uang muka belum dibayar.'),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Kembali')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Batalkan'))],
+    ));
+    if(ok!=true)return;
+    try{
+      final response=await supabase.functions.invoke('cancel-paylater-purchase-order',body:{'order_id':orderId});
+      final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
+      if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Pesanan belum dapat dibatalkan.').toString());
+      if(mounted){setState(()=>orders=_load());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan dibatalkan dan limit dikembalikan.')));}
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+  }
   @override Widget build(BuildContext context)=>FutureBuilder<List<Map<String,dynamic>>>(future:orders,builder:(context,snap){
     if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
     if(snap.hasError)return Center(child:TextButton(onPressed:()=>setState(()=>orders=_load()),child:const Text('Muat ulang pembelian')));
@@ -2729,6 +2743,7 @@ class _CashPurchaseOrdersPageState extends State<CashPurchaseOrdersPage>{
       if(r['pickup_store_name']!=null)Text('Toko pengambilan: ${r['pickup_store_name']}\n${r['pickup_store_address']??''}'),
       Text(r['purchase_type']=='paylater' ? 'Uang muka: ${r['payment_status']=='dp_paid'?'Sudah dibayar':r['payment_status']=='pending'?'Menunggu pembayaran':'Belum dibayar'}' : 'Pembayaran: ${r['payment_status']=='paid'?'Lunas':r['payment_status']=='pending'?'Menunggu pembayaran':'Belum dibayar'}'),
       if(r['purchase_type']=='paylater') Text('Tenor: ${r['tenor_months']??'-'} bulan • Cicilan: ${money(r['monthly_installment']??0)}/bulan'),
+      if(r['purchase_type']=='paylater' && r['payment_status']!='dp_paid' && r['payment_status']!='cancelled') Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>_cancelPayLater(r['id'].toString()),icon:const Icon(Icons.cancel_outlined),label:const Text('Batalkan Pesanan'))),
       Text('Pengiriman: ${r['shipping_status']} • ${r['shipping_method']}'),
       if(r['refund_request'] is Map)Padding(padding:const EdgeInsets.only(top:8),child:Text('Pembatalan & Refund: ${refundStatusLabel(r['refund_request']['status'])}',style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF145DA0)))),
       if((r['payment_status']=='paid' || r['payment_status']=='dp_paid') && r['shipping_status']=='Di proses' && r['refund_request']==null)Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>showRefundRequestDialog(context,orderType:'cash',orderId:r['id'].toString(),orderNumber:(r['order_number']??'-').toString()).then((sent){if(sent&&mounted)setState(()=>orders=_load());}),icon:const Icon(Icons.assignment_return_outlined),label:const Text('Ajukan Pembatalan & Refund'))),
