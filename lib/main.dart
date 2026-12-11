@@ -2251,7 +2251,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         if(mounted)await refresh();
       },
       onPayCashOrder:_showCashPurchasePaymentChooser,
-      onRefundOrder:(orderType,orderId,orderNumber)=>showRefundRequestDialog(
+      onRefundOrder:(merchantName,orderType,orderId,orderNumber)=>showRefundRequestDialog(
         context,orderType:orderType,orderId:orderId,orderNumber:orderNumber,merchantName:merchantName),
       onOpenCreditOrders:(merchantName) async {
         await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>Scaffold(
@@ -2954,7 +2954,7 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
       if(paid)Text('Status pengiriman: $shipping')else const Text('Menunggu pembayaran uang muka. Status berubah otomatis setelah pembayaran terkonfirmasi.',style:TextStyle(color:Colors.black54,fontSize:12)),
       const SizedBox(height:6),Text('Tenor: ${r['tenor_months']} bulan • Kurir: ${r['shipping_method']??'JNE (Reguler)'}',style:const TextStyle(fontSize:12,color:Colors.black54)),
       if(r['refund_request'] is Map) Padding(padding:const EdgeInsets.only(top:10),child:Text('Pembatalan & Refund: ${refundStatusLabel(r['refund_request']['status'])}',style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF145DA0)))),
-      if(paid && shipping=='Di proses' && r['refund_request']==null) Padding(padding:const EdgeInsets.only(top:10),child:OutlinedButton.icon(onPressed:()=>showRefundRequestDialog(context,orderType:'credit',orderId:r['id'].toString(),orderNumber:(r['order_number']??'-').toString(),merchantName:widget.merchantName).then((sent){if(sent&&mounted)setState(()=>orders=loadOrders());}),icon:const Icon(Icons.assignment_return_outlined),label:const Text('Ajukan Pembatalan & Refund'))),
+      if(paid && shipping=='Di proses' && r['refund_request']==null) Padding(padding:const EdgeInsets.only(top:10),child:OutlinedButton.icon(onPressed:()=>showRefundRequestDialog(context,orderType:'credit',orderId:r['id'].toString(),orderNumber:(r['order_number']??'-').toString()).then((sent){if(sent&&mounted)setState(()=>orders=loadOrders());}),icon:const Icon(Icons.assignment_return_outlined),label:const Text('Ajukan Pembatalan & Refund'))),
     ])));
   }
   Widget _refundHistoryTab(List<Map<String,dynamic>> rows){
