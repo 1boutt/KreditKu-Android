@@ -231,12 +231,11 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
               const SizedBox(height:4),Text(p.detail,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,color:Colors.black54)),
             ])),
             const SizedBox(width:8),
-            SizedBox(width:92,height:104,child:widget.products.isEmpty
-              ?Icon(Icons.smartphone_rounded,size:54,color:widget.merchant.color.withValues(alpha:.6))
-              :Image.network(Supabase.instance.client.storage.from('product-images').getPublicUrl(
-                (widget.products[index % widget.products.length]['image_path']??'').toString()),
-                fit:BoxFit.contain,
-                errorBuilder:(context,error,stack)=>Icon(Icons.smartphone_rounded,size:54,color:widget.merchant.color.withValues(alpha:.6)))),
+            Container(width:96,height:104,padding:const EdgeInsets.all(10),
+              decoration:BoxDecoration(color:Colors.white.withValues(alpha:.72),borderRadius:BorderRadius.circular(
+                widget.merchant.name=='Erafone'?8:widget.merchant.name=='Erablue'?24:widget.merchant.name=='Topsell'?16:12)),
+              child:Image.network(widget.merchant.logoUrl,fit:BoxFit.contain,
+                errorBuilder:(context,error,stack)=>Icon(Icons.local_offer_rounded,size:52,color:widget.merchant.color))),
           ])),
         ),
       );},
@@ -286,8 +285,14 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: () async {
-                    await widget.onOpenProduct(product, widget.merchant.name);
-                    if (mounted) setState(() => orders = _loadOrders());
+                    try {
+                      await widget.onOpenProduct(product, widget.merchant.name);
+                      if (mounted) setState(() => orders = _loadOrders());
+                    } catch (error) {
+                      debugPrint('Merchant product navigation failed: $error');
+                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Halaman produk belum dapat dibuka. Silakan coba lagi.')));
+                    }
                   },
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Expanded(
@@ -403,7 +408,10 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
           final approved = !cash && row['status'] == 'approved';
           final created = DateTime.tryParse((row['created_at'] ?? '').toString());
           return Card(margin: const EdgeInsets.only(bottom: 10), color: widget.merchant.color.withValues(alpha:.045),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15), side: BorderSide(color: widget.merchant.color.withValues(alpha:.24))),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(widget.merchant.name=='Erafone'?8:widget.merchant.name=='Erablue'?22:widget.merchant.name=='Topsell'?12:18),
+              side: BorderSide(color: widget.merchant.color.withValues(alpha:widget.merchant.name=='Sentraponsel'?0:.24))),
+            elevation: widget.merchant.name=='Topsell'?3:widget.merchant.name=='Erablue'?0:1,
             child: Padding(padding: const EdgeInsets.all(13),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
