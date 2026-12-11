@@ -1300,7 +1300,13 @@ Future<bool> showRefundRequestDialog(BuildContext context, {required String orde
       content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Pesanan: $orderNumber', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF145DA0))),
         const SizedBox(height: 8),
-        const Text('Refund hanya dapat diajukan selama pesanan masih dalam proses dan belum dikirim.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+        Text(switch(merchantName) {
+          'Erafone' => 'Erafone: alasan yang dapat dilaporkan termasuk barang rusak atau spesifikasi tidak sesuai. Sertakan bukti dan hubungi layanan pelanggan resmi.',
+          'Erablue' => 'Erablue: klaim penukaran mengikuti kondisi produk dan kebijakan garansi; cacat pabrik dapat ditangani sesuai syarat penukaran.',
+          'Sentraponsel' => 'Sentraponsel: untuk barang rusak, hubungi CS dalam 24 jam dengan foto/video. Kebijakan retur menyebut batas pengajuan 7 hari setelah diterima.',
+          'Topsell' => 'Topsell: ketentuan retur perlu dikonfirmasi kepada layanan pelanggan sebelum pengajuan diproses.',
+          _ => 'Pengajuan akan diperiksa berdasarkan kondisi barang, bukti foto/video, dan kebijakan mitra terkait.',
+        },style:const TextStyle(fontSize:12,color:Colors.black54)),
         const SizedBox(height: 14),
         TextField(controller: identity, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nama lengkap sesuai KTP', border: OutlineInputBorder())),
         const SizedBox(height: 10),
@@ -3701,8 +3707,16 @@ class ProductDetailPage extends StatelessWidget {
           product:product,
           verified:verified,
           onBuy:(chosen)async{
-            final orderId=await Navigator.push<String>(context,MaterialPageRoute(builder:(_)=>PayLaterCheckoutPage(product:chosen,merchantName:merchantName)));
-            if(orderId!=null&&onCashOrderCreated!=null)await onCashOrderCreated!(orderId);
+            try {
+              final orderId=await Navigator.push<String>(context,MaterialPageRoute(builder:(_)=>PayLaterCheckoutPage(product:chosen,merchantName:merchantName)));
+              if(orderId!=null&&onCashOrderCreated!=null&&context.mounted) {
+                await onCashOrderCreated!(orderId);
+              }
+            } catch(error) {
+              debugPrint('MyPay merchant checkout return failed: $error');
+              if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content:Text('Pesanan tersimpan, tetapi halaman transaksi belum dapat dibuka. Silakan periksa menu Transaksi.')));
+            }
           },
           onApply:(chosen)async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:chosen,merchantName:merchantName)));},
         ),
