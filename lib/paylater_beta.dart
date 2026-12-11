@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class PayLaterMerchantDirectory extends StatelessWidget {
   const PayLaterMerchantDirectory({super.key});
@@ -42,12 +43,33 @@ class PayLaterMerchantDirectory extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: 14),
-      const Card(child: ListTile(
-        leading: CircleAvatar(backgroundColor: Color(0xFFE8F1FA), child: Icon(Icons.account_balance_wallet_outlined, color: Color(0xFF145DA0))),
-        title: Text('Limit PayLater'),
-        subtitle: Text('Limit ditetapkan dan disetujui Admin.'),
-        trailing: Text('Perlu persetujuan', style: TextStyle(fontSize: 11, color: Colors.orange, fontWeight: FontWeight.w700)),
-      )),
+      FutureBuilder<Map<String, dynamic>?>(
+        future: Supabase.instance.client.from('paylater_accounts')
+          .select('credit_limit,used_limit,status')
+          .eq('customer_id', Supabase.instance.client.auth.currentUser!.id)
+          .maybeSingle(),
+        builder: (context, snapshot) {
+          final row = snapshot.data;
+          final limit = (row?['credit_limit'] as num?)?.toDouble() ?? 0;
+          final used = (row?['used_limit'] as num?)?.toDouble() ?? 0;
+          final available = limit - used;
+          final active = (row?['status'] ?? 'active') == 'active';
+          return Card(child: ListTile(
+            leading: const CircleAvatar(backgroundColor: Color(0xFFE8F1FA),
+              child: Icon(Icons.account_balance_wallet_outlined, color: Color(0xFF145DA0))),
+            title: const Text('Limit PayLater'),
+            subtitle: Text(snapshot.connectionState != ConnectionState.done
+              ? 'Memuat limit Anda...'
+              : snapshot.hasError ? 'Limit belum dapat dimuat.'
+              : row == null ? 'Limit akan ditetapkan Admin setelah persetujuan.'
+              : 'Limit: ${_money.format(limit)} • Terpakai: ${_money.format(used)}'),
+            trailing: Text(snapshot.connectionState != ConnectionState.done ? '...' :
+              row == null ? 'Menunggu' : !active ? 'Ditangguhkan' : _money.format(available < 0 ? 0 : available),
+              style: TextStyle(fontSize: 10, color: row == null ? Colors.orange : !active ? Colors.red : Colors.green,
+                fontWeight: FontWeight.w700)),
+          ));
+        },
+      ),
       const SizedBox(height: 10),
       const Text('Daftar Merchant', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
       const SizedBox(height: 8),
