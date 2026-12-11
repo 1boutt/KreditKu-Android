@@ -1661,19 +1661,11 @@ class PartnerMerchantBanner extends StatelessWidget {
   const PartnerMerchantBanner({super.key});
 
   static const List<Map<String, dynamic>> _partners = [
-    {'name':'Topsell Indonesia','mark':'TOP','color':Color(0xFFE53935)},
-    {'name':'Sentral Ponsel','mark':'SP','color':Color(0xFF1565C0)},
-    {'name':'Dunia Ponsel','mark':'DP','color':Color(0xFF00897B)},
     {'name':'Erafone','mark':'ERA','color':Color(0xFFD32F2F)},
-    {'name':'King Ponsel','mark':'KP','color':Color(0xFF6A1B9A)},
-    {'name':'BS Store','mark':'BS','color':Color(0xFF263238)},
     {'name':'Erablue','mark':'EB','color':Color(0xFF1976D2)},
-    {'name':'iBox','mark':'i','color':Color(0xFF212121)},
-    {'name':'King Cell','mark':'KC','color':Color(0xFFEF6C00)},
-    {'name':'Xiaomi Store','mark':'mi','color':Color(0xFFFF6900)},
-    {'name':'Vivo Store','mark':'vivo','color':Color(0xFF1565C0)},
-    {'name':'OPPO Store','mark':'OPPO','color':Color(0xFF2E7D32)},
-    {'name':'Samsung Authorized Store','mark':'SAMSUNG','color':Color(0xFF1428A0)},
+    {'name':'Topsell','mark':'TOP','color':Color(0xFFE53935)},
+    {'name':'Sentraponsel','mark':'SP','color':Color(0xFF1565C0)},
+    {'name':'Xiaomi Online Store','mark':'mi','color':Color(0xFFFF6900)},
   ];
 
   @override
@@ -1695,7 +1687,7 @@ class PartnerMerchantBanner extends StatelessWidget {
           Container(
             padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),
             decoration:BoxDecoration(color:Colors.white.withOpacity(.17),borderRadius:BorderRadius.circular(20),border:Border.all(color:Colors.white30)),
-            child:const Text('FRESHIN GADGET • MITRA RESMI',style:TextStyle(color:Colors.white,fontSize:9.5,fontWeight:FontWeight.w800,letterSpacing:.8)),
+            child:const Text('FRESHIN GADGET • PILIHAN MERCHANT',style:TextStyle(color:Colors.white,fontSize:9.5,fontWeight:FontWeight.w800,letterSpacing:.8)),
           ),
           const Spacer(),
           const Icon(Icons.verified_rounded,color:Colors.white,size:20),
