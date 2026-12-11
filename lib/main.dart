@@ -2506,7 +2506,7 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
   int tenor=12;
   static const allowedTenors=[3,6,9,12,18,24];
   double get price => ((widget.product['selected_variant'] is Map ? widget.product['selected_variant']['cash_price'] : null) as num?)?.toDouble() ?? ((widget.product['cash_price'] as num?)?.toDouble() ?? 0);
-  double get dp => ((widget.product['selected_variant'] is Map ? widget.product['selected_variant']['down_payment'] : null) as num?)?.toDouble() ?? ((widget.product['down_payment'] as num?)?.toDouble() ?? 0);
+  double get dp { final variantDp=((widget.product['selected_variant'] is Map ? widget.product['selected_variant']['down_payment'] : null) as num?)?.toDouble() ?? 0; final productDp=(widget.product['down_payment'] as num?)?.toDouble() ?? 0; return variantDp>0?variantDp:productDp; }
   double get financed => (price-dp).clamp(0,double.infinity);
   double get rate => ((widget.product['monthly_flat_interest'] as num?)?.toDouble() ?? 0);
   double get interest => financed*rate/100*tenor;
