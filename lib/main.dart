@@ -2152,9 +2152,9 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     final tipzy=Map<String,dynamic>.from(status['tipzy'] is Map?status['tipzy'] as Map:<String,dynamic>{});
     final channels=List<Map<String,dynamic>>.from((tipzy['channels'] is List?tipzy['channels'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('Pembayaran Pembelian Tunai'),
+      title:const Text('Pembayaran Uang Muka MyPay'),
       content:SizedBox(width:double.maxFinite,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        Text('Pilih metode pembayaran untuk pesanan MyPay.'),
+        Text('Pilih kanal Tipzy untuk membayar uang muka pesanan. Limit PayLater telah diperiksa saat checkout.'),
         const SizedBox(height:10),
         if(channels.isEmpty)const Text('Metode pembayaran online belum tersedia. Silakan hubungi Admin.'),
         ...channels.map((channel){
@@ -2489,6 +2489,147 @@ class _CustomerContractApprovalPageState extends State<CustomerContractApprovalP
   }
   Widget _line(String label,String value)=>Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(flex:5,child:Text(label,style:const TextStyle(color:Colors.black54))),Expanded(flex:6,child:Text(value,style:const TextStyle(fontWeight:FontWeight.w600)))]));
 }
+
+
+
+class PayLaterCheckoutPage extends StatefulWidget {
+  final Map<String,dynamic> product;
+  final String merchantName;
+  const PayLaterCheckoutPage({super.key,required this.product,required this.merchantName});
+  @override State<PayLaterCheckoutPage> createState()=>_PayLaterCheckoutPageState();
+}
+class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
+  final name=TextEditingController(),phone=TextEditingController(),street=TextEditingController(),rtRw=TextEditingController(),kelurahan=TextEditingController(),kecamatan=TextEditingController(),city=TextEditingController(),postal=TextEditingController();
+  bool shippingSelected=false,busy=false,loadingLimit=true;
+  String? error;
+  double availableLimit=0;
+  int tenor=12;
+  static const allowedTenors=[3,6,9,12,18,24];
+  double get price => ((widget.product['selected_variant'] is Map ? widget.product['selected_variant']['cash_price'] : null) as num?)?.toDouble() ?? ((widget.product['cash_price'] as num?)?.toDouble() ?? 0);
+  double get dp => ((widget.product['selected_variant'] is Map ? widget.product['selected_variant']['down_payment'] : null) as num?)?.toDouble() ?? ((widget.product['down_payment'] as num?)?.toDouble() ?? 0);
+  double get financed => (price-dp).clamp(0,double.infinity);
+  double get rate => ((widget.product['monthly_flat_interest'] as num?)?.toDouble() ?? 0);
+  double get interest => financed*rate/100*tenor;
+  double get monthly => tenor==0?0:(financed+interest)/tenor;
+  List<int> get tenors {
+    final raw=widget.product['available_tenors'];
+    if(raw is List) {
+      final values=raw.map((e)=>int.tryParse(e.toString())).whereType<int>().where(allowedTenors.contains).toSet().toList()..sort();
+      if(values.isNotEmpty)return values;
+    }
+    return allowedTenors;
+  }
+  @override void initState() {
+    super.initState();
+    tenor=tenors.contains(12)?12:tenors.first;
+    _load();
+  }
+  Future<void> _load() async {
+    try {
+      final uid=supabase.auth.currentUser!.id;
+      final rows=await Future.wait([
+        supabase.from('profiles').select('full_name,phone,shipping_address').eq('id',uid).maybeSingle(),
+        supabase.from('paylater_accounts').select('credit_limit,used_limit,status').eq('customer_id',uid).maybeSingle(),
+      ]);
+      final profile=rows[0] as Map<String,dynamic>?;
+      final account=rows[1] as Map<String,dynamic>?;
+      if(!mounted)return;
+      name.text=(profile?['full_name']??'').toString();
+      phone.text=(profile?['phone']??'').toString();
+      street.text=(profile?['shipping_address']??'').toString();
+      final limit=(account?['credit_limit'] as num?)?.toDouble()??0;
+      final used=(account?['used_limit'] as num?)?.toDouble()??0;
+      setState(()=>availableLimit=(account?['status']=='active'?(limit-used).clamp(0,double.infinity):0).toDouble());
+    } catch (_) {}
+    if(mounted)setState(()=>loadingLimit=false);
+  }
+  Future<void> _submit() async {
+    final fields=[name,phone,street,rtRw,kelurahan,kecamatan,city,postal];
+    if(fields.any((c)=>c.text.trim().isEmpty)){setState(()=>error='Lengkapi seluruh data alamat pengiriman.');return;}
+    if(!shippingSelected){setState(()=>error='Centang Pengiriman standar untuk melanjutkan.');return;}
+    if(price<=0||dp<=0||dp>=price){setState(()=>error='Uang muka produk belum tersedia. Silakan hubungi Admin.');return;}
+    if(financed>availableLimit){setState(()=>error='Limit PayLater Anda tidak mencukupi untuk produk ini.');return;}
+    setState(()=>busy=true);
+    try {
+      final chosen=widget.product['selected_variant'] is Map?Map<String,dynamic>.from(widget.product['selected_variant'] as Map):<String,dynamic>{};
+      final response=await supabase.functions.invoke('create-paylater-purchase-order',body:{
+        'product_id':widget.product['id'],
+        'product_variant_id':chosen['id'],
+        'merchant_name':widget.merchantName,
+        'tenor_months':tenor,
+        'shipping_method':'Pengiriman standar',
+        'recipient_name':name.text.trim(),
+        'recipient_phone':phone.text.trim(),
+        'shipping_street':street.text.trim(),
+        'shipping_rt_rw':rtRw.text.trim(),
+        'shipping_kelurahan':kelurahan.text.trim(),
+        'shipping_kecamatan':kecamatan.text.trim(),
+        'shipping_city':city.text.trim(),
+        'shipping_postal_code':postal.text.trim(),
+      });
+      final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
+      if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Checkout belum dapat dibuat.').toString());
+      final order=Map<String,dynamic>.from(payload['order'] as Map);
+      if(!mounted)return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Silahkan lakukan pembayaran uang muka ke ${widget.merchantName} agar pesanan segera di proses.')));
+      Navigator.pop(context,order['id'].toString());
+    } catch(e) {
+      if(mounted)setState(()=>error=e.toString().replaceFirst('Exception: ',''));
+    }
+    if(mounted)setState(()=>busy=false);
+  }
+  Widget _field(TextEditingController c,String label,{TextInputType type=TextInputType.text})=>Padding(padding:const EdgeInsets.only(bottom:9),child:TextField(controller:c,enabled:!busy,keyboardType:type,decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
+  @override void dispose(){for(final c in [name,phone,street,rtRw,kelurahan,kecamatan,city,postal]){c.dispose();}super.dispose();}
+  @override Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:const Text('Checkout MyPay PayLater')),
+    body:ListView(padding:const EdgeInsets.all(16),children:[
+      Card(child:Padding(padding:const EdgeInsets.all(14),child:Row(children:[
+        Container(width:48,height:48,decoration:BoxDecoration(color:const Color(0xFF102A4C),borderRadius:BorderRadius.circular(14)),alignment:Alignment.center,child:const Text('MPY',style:TextStyle(color:Color(0xFFFFD36A),fontWeight:FontWeight.w900))),
+        const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          const Text('MyPay PayLater',style:TextStyle(fontSize:16,fontWeight:FontWeight.w900)),
+          Text('Pembelian dari ${widget.merchantName}',style:const TextStyle(color:Colors.black54,fontSize:12)),
+        ])),
+      ]))),
+      Card(child:ListTile(leading:const Icon(Icons.phone_android),title:Text('${widget.product['brand']??''} ${widget.product['model']??''}'),subtitle:Text('Warna: ${widget.product['selected_color']??'-'} • ${widget.product['selected_memory']??''}\nHarga: ${money(price)}'))),
+      const SizedBox(height:10),
+      Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        const Text('Limit PayLater',style:TextStyle(fontWeight:FontWeight.w800)),
+        const SizedBox(height:5),
+        Text(loadingLimit?'Memeriksa limit...':money(availableLimit),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:Color(0xFF145DA0))),
+        const Text('Limit diperiksa otomatis saat pesanan dibuat. Tidak perlu menunggu persetujuan Admin untuk setiap checkout.',style:TextStyle(fontSize:11,color:Colors.black54)),
+      ]))),
+      const SizedBox(height:10),
+      const Text('Rincian Pembayaran',style:TextStyle(fontSize:17,fontWeight:FontWeight.w800)),
+      _summaryLine('Subtotal',money(price)),
+      _summaryLine('Diskon / voucher',money(0)),
+      _summaryLine('Pengiriman standar', 'Gratis'),
+      _summaryLine('Uang muka',money(dp)),
+      DropdownButtonFormField<int>(value:tenor,decoration:const InputDecoration(labelText:'Tenor PayLater',border:OutlineInputBorder()),items:tenors.map((v)=>DropdownMenuItem(value:v,child:Text('$v bulan'))).toList(),onChanged:busy?null:(v)=>setState(()=>tenor=v??tenor)),
+      const SizedBox(height:8),
+      _summaryLine('Sisa yang menggunakan limit',money(financed)),
+      _summaryLine('Bunga flat per bulan', '$rate%'),
+      _summaryLine('Total bunga',money(interest)),
+      Card(color:const Color(0xFFEAF2FC),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        const Text('Estimasi cicilan bulanan',style:TextStyle(fontWeight:FontWeight.w700)),
+        Text('${money(monthly)} / bulan',style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:Color(0xFF102A4C))),
+        const Text('Nilai mengikuti harga, DP, bunga, dan tenor yang tercatat pada katalog MyPay.',style:TextStyle(fontSize:10,color:Colors.black54)),
+      ]))),
+      const SizedBox(height:14),
+      const Text('Alamat Pengiriman',style:TextStyle(fontSize:17,fontWeight:FontWeight.w800)),
+      _field(name,'Nama penerima'),_field(phone,'No handphone',type:TextInputType.phone),
+      _field(street,'Nama jalan'),_field(rtRw,'RT/RW'),_field(kelurahan,'Kelurahan'),_field(kecamatan,'Kecamatan'),_field(city,'Kota'),_field(postal,'Kode pos',type:TextInputType.number),
+      Card(child:CheckboxListTile(value:shippingSelected,onChanged:busy?null:(v)=>setState(()=>shippingSelected=v??false),controlAffinity:ListTileControlAffinity.leading,title:const Text('Pengiriman standar'),subtitle:const Text('2–5 hari setelah pembayaran • Gratis ongkir'))),
+      Text('Pengiriman diproses oleh ${widget.merchantName}. Pastikan alamat Anda sudah benar.',style:const TextStyle(fontSize:12,color:Colors.black54)),
+      const SizedBox(height:8),
+      const Text('Pembayaran uang muka dilakukan melalui kanal Tipzy yang tersedia. Sisa pembelian menggunakan limit MyPay PayLater.',style:TextStyle(fontSize:12,color:Colors.black54)),
+      const Text('Syarat: tenor dan nilai cicilan mengikuti rincian di atas. Informasi pengembalian/pembatalan mengikuti kebijakan merchant yang berlaku.',style:TextStyle(fontSize:11,color:Colors.black54)),
+      if(error!=null)Padding(padding:const EdgeInsets.only(top:8),child:Text(error!,style:const TextStyle(color:Colors.red,fontWeight:FontWeight.w600))),
+      const SizedBox(height:10),
+      SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:busy||loadingLimit?null:_submit,icon:busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.lock_outline),label:Text(busy?'Memproses pesanan...':'Beli Sekarang & Bayar Uang Muka'))),
+    ]),
+  );
+}
+Widget _summaryLine(String label,String value)=>Padding(padding:const EdgeInsets.symmetric(vertical:3),child:Row(children:[Expanded(child:Text(label,style:const TextStyle(color:Colors.black54))),Text(value,style:const TextStyle(fontWeight:FontWeight.w700))]));
 
 
 class CashPurchaseAddressPage extends StatefulWidget {
@@ -3470,7 +3611,7 @@ class ProductDetailPage extends StatelessWidget {
           product:product,
           verified:verified,
           onBuy:(chosen)async{
-            final orderId=await Navigator.push<String>(context,MaterialPageRoute(builder:(_)=>CashPurchaseAddressPage(product:chosen,merchantName:merchantName)));
+            final orderId=await Navigator.push<String>(context,MaterialPageRoute(builder:(_)=>PayLaterCheckoutPage(product:chosen,merchantName:merchantName)));
             if(orderId!=null&&onCashOrderCreated!=null)await onCashOrderCreated!(orderId);
           },
           onApply:(chosen)async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:chosen,merchantName:merchantName)));},
