@@ -4576,9 +4576,9 @@ class KreditKuMarkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas,Size size) {
     final textPainter=TextPainter(
-      text:const TextSpan(text:'FG',style:TextStyle(
-        color:Colors.white,fontSize:66,fontWeight:FontWeight.w900,
-        letterSpacing:-7,fontFamily:'sans-serif',
+      text:const TextSpan(text:'MPY',style:TextStyle(
+        color:Colors.white,fontSize:42,fontWeight:FontWeight.w900,
+        letterSpacing:-2.5,fontFamily:'sans-serif',
       )),
       textDirection:ui.TextDirection.ltr,
       textAlign:TextAlign.center,
