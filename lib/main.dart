@@ -3550,31 +3550,64 @@ class _ProductCatalogVariantPickerState extends State<ProductCatalogVariantPicke
   Future<List<Map<String,dynamic>>> _load()async{
     final brand=(widget.product['brand']??'').toString();
     final base=_base((widget.product['model']??'').toString());
-    final products=List<Map<String,dynamic>>.from(await supabase.from('products').select('id,brand,model,cash_price,down_payment,stock,is_active,specifications').eq('brand',brand).eq('is_active',true));
+    final products=List<Map<String,dynamic>>.from(await supabase.from('products')
+      .select('id,brand,model,cash_price,down_payment,stock,is_active,specifications')
+      .eq('brand',brand).eq('is_active',true));
     final siblings=products.where((p)=>_base((p['model']??'').toString())==base).toList();
     final ids=siblings.map((p)=>p['id']).where((x)=>x!=null).toList();
     if(ids.isEmpty)return [];
-    final variants=List<Map<String,dynamic>>.from(await supabase.from('product_variants').select('*').inFilter('product_id',ids).order('ram').order('storage'));
+    final variants=List<Map<String,dynamic>>.from(await supabase.from('product_variants')
+      .select('*').inFilter('product_id',ids).order('ram').order('storage'));
     final out=<Map<String,dynamic>>[];
     for(final p in siblings){
-      final matches=variants.where((v)=>v['product_id'].toString()==p['id'].toString()).toList();
-      if(matches.isNotEmpty){
-        for(final v in matches.where((v)=>v['is_active']==true&&((v['stock'] as num?)?.toInt()??0)>0)){
-          out.add({...v,'color':(v['color']??'').toString().trim().isEmpty?'Standar':v['color'],'product_id':p['id'],'product_model':p['model'],'product_cash_price':p['cash_price'],'product_down_payment':p['down_payment'],'product_stock':p['stock']});
+      final productId=p['id'].toString();
+      final matches=variants.where((v)=>v['product_id'].toString()==productId&&v['is_active']==true).toList();
+      for(final v in matches){
+        final stock=(v['stock'] as num?)?.toInt()??0;
+        out.add({...v,
+          'color':(v['color']??'').toString().trim().isEmpty?'Standar':v['color'],
+          'product_id':p['id'],'product_model':p['model'],
+          'product_cash_price':p['cash_price'],'product_down_payment':p['down_payment'],
+          'product_stock':p['stock'],'is_available':stock>0,
+        });
+      }
+      final specs=p['specifications'] is Map?Map<String,dynamic>.from(p['specifications'] as Map):<String,dynamic>{};
+      final model=(p['model']??'').toString();
+      final parsed=RegExp(r'(\d+\s*GB)\s*/\s*(\d+\s*GB)',caseSensitive:false).firstMatch(model);
+      final colors=specs['colors'] is List
+        ?(specs['colors'] as List).map((v)=>v.toString().trim()).where((v)=>v.isNotEmpty).toList()
+        :<String>[];
+      final rawMemory=specs['memory_options'] is List?specs['memory_options'] as List:const [];
+      final memoryOptions=<String>[];
+      for(final option in rawMemory){
+        if(option is Map){
+          final ram=(option['ram']??'').toString().trim();
+          final storage=(option['storage']??'').toString().trim();
+          if(ram.isNotEmpty||storage.isNotEmpty)memoryOptions.add('$ram RAM / $storage');
+        }else{
+          final value=option.toString().trim();
+          if(value.isNotEmpty)memoryOptions.add(value);
         }
-      }else if(((p['stock'] as num?)?.toInt()??0)>0){
-        final model=(p['model']??'').toString();
-        final parsed=RegExp(r'(\\d+\\s*GB)\\s*/\\s*(\\d+\\s*GB)',caseSensitive:false).firstMatch(model);
-        final specs=p['specifications'] is Map?Map<String,dynamic>.from(p['specifications'] as Map):<String,dynamic>{};
-        final colors=specs['colors'] is List?(specs['colors'] as List).map((v)=>v.toString().trim()).where((v)=>v.isNotEmpty).toList():<String>[];
-        final memoryOptions=specs['memory_options'] is List?(specs['memory_options'] as List).map((v)=>v.toString().trim()).where((v)=>v.isNotEmpty).toList():<String>[];
-        final chosenColors=colors.isEmpty?['Standar']:colors;
-        final chosenMemories=memoryOptions.isEmpty?['${parsed?.group(1)??'Standar'} RAM / ${parsed?.group(2)??'Standar'}']:memoryOptions;
-        for(final c in chosenColors){
-          for(final m in chosenMemories){
-            final match=RegExp(r'(\\d+\\s*GB)\\s*/\\s*(\\d+\\s*GB)',caseSensitive:false).firstMatch(m);
-            out.add({'id':null,'product_id':p['id'],'product_model':p['model'],'product_cash_price':p['cash_price'],'product_down_payment':p['down_payment'],'product_stock':p['stock'],'color':c,'ram':match?.group(1)??m,'storage':match?.group(2)??'','cash_price':p['cash_price'],'down_payment':p['down_payment'],'stock':p['stock'],'is_active':true});
-          }
+      }
+      if(memoryOptions.isEmpty&&parsed!=null)memoryOptions.add('${parsed.group(1)} RAM / ${parsed.group(2)}');
+      if(memoryOptions.isEmpty)memoryOptions.add('RAM/Memori sesuai produk');
+      final chosenColors=colors.isEmpty?['Standar']:colors;
+      final productStock=(p['stock'] as num?)?.toInt()??0;
+      for(final color in chosenColors){
+        for(final memory in memoryOptions){
+          final match=RegExp(r'(\d+\s*GB)\s*RAM\s*/\s*(\d+\s*GB)',caseSensitive:false).firstMatch(memory)
+            ??RegExp(r'(\d+\s*GB)\s*/\s*(\d+\s*GB)',caseSensitive:false).firstMatch(memory);
+          final ram=match?.group(1)??memory;
+          final storage=match?.group(2)??'';
+          final exists=out.any((r)=>r['product_id'].toString()==productId&&
+            (r['color']??'Standar').toString().trim().toLowerCase()==color.toLowerCase()&&
+            _memory(r).toLowerCase()=='${ram} RAM / ${storage}'.toLowerCase());
+          if(exists)continue;
+          out.add({'id':null,'product_id':p['id'],'product_model':p['model'],
+            'product_cash_price':p['cash_price'],'product_down_payment':p['down_payment'],
+            'product_stock':p['stock'],'color':color,'ram':ram,'storage':storage,
+            'cash_price':p['cash_price'],'down_payment':p['down_payment'],
+            'stock':productStock,'is_active':true,'is_available':productStock>0});
         }
       }
     }
@@ -3643,6 +3676,7 @@ class _ProductCatalogVariantPickerState extends State<ProductCatalogVariantPicke
             ),
             if(selectedRow!=null) ...[
               const SizedBox(height:12),
+              if(selectedRow!['is_available']!=true) const Text('Varian tercatat, tetapi stok belum tersedia. Silakan pilih varian lain atau hubungi Admin.',style:TextStyle(color:Colors.red,fontWeight:FontWeight.w700)),
               Card(color:const Color(0xFFEAF2FC),child:Padding(
                 padding:const EdgeInsets.all(12),
                 child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -3653,7 +3687,7 @@ class _ProductCatalogVariantPickerState extends State<ProductCatalogVariantPicke
             ],
             const SizedBox(height:18),
             SizedBox(width:double.infinity,child:FilledButton(
-              onPressed:selectedColor==null||selectedMemory==null||selectedRow==null?null:()=>Navigator.pop(sheetContext,_chosen(selectedRow!,selectedColor!,selectedMemory!)),
+              onPressed:selectedColor==null||selectedMemory==null||selectedRow==null||selectedRow!['is_available']!=true?null:()=>Navigator.pop(sheetContext,_chosen(selectedRow!,selectedColor!,selectedMemory!)),
               child:Text(buy?'Lanjutkan ke pembelian':'Lanjutkan pengajuan'),
             )),
             const SizedBox(height:4),
