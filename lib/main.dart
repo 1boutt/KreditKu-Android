@@ -1848,6 +1848,7 @@ class CustomerPage extends StatefulWidget {
 }
 class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver {
   int tab=0;
+  bool _chatCollapsed=false;
   final List<int> _tabHistory=[];
   DateTime? _lastBackPressed;
   void _goTab(int next){if(next==tab)return;setState((){_tabHistory.add(tab);tab=next;_lastBackPressed=null;});}
@@ -2250,9 +2251,23 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         )));
       },
     ):tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage()),
-    floatingActionButton:tab==0?FloatingActionButton.extended(
-      onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),
-      icon:const Icon(Icons.chat_bubble_outline),label:const Text('Chat Admin'),
+    floatingActionButton:tab==0?AnimatedSwitcher(
+      duration:const Duration(milliseconds:220),
+      child:_chatCollapsed
+        ?Row(key:const ValueKey('chat-collapsed'),mainAxisSize:MainAxisSize.min,children:[
+            IconButton.filledTonal(tooltip:'Perbesar Chat Customer Service',onPressed:()=>setState(()=>_chatCollapsed=false),icon:const Icon(Icons.open_in_full)),
+            const SizedBox(width:6),
+            FloatingActionButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),
+              tooltip:'Buka Chat Customer Service',child:const Icon(Icons.chat_bubble_rounded)),
+          ])
+        :Row(key:const ValueKey('chat-expanded'),mainAxisSize:MainAxisSize.min,children:[
+            FloatingActionButton.extended(
+              onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),
+              icon:const Icon(Icons.chat_bubble_outline),label:const Text('Chat Customer Service'),
+            ),
+            const SizedBox(width:6),
+            IconButton.filledTonal(tooltip:'Kecilkan Chat',onPressed:()=>setState(()=>_chatCollapsed=true),icon:const Icon(Icons.close)),
+          ]),
     ):null,
     bottomNavigationBar:NavigationBar(
       height:70,
@@ -3379,7 +3394,7 @@ class _CustomerProfileState extends State<CustomerProfile> {
       _section('Kode referral',Icons.card_giftcard,[SelectableText((p['referral_code']??'-').toString(),style:const TextStyle(fontWeight:FontWeight.w700))]),
       _section('Alamat pengiriman',Icons.location_on_outlined,[const Text('Isi alamat lengkap agar pengiriman pesanan berjalan lancar.'),const SizedBox(height:10),TextField(controller:shippingAddress,maxLines:3,decoration:const InputDecoration(labelText:'Alamat pengiriman',hintText:'Jalan, RT/RW, Kelurahan, Kecamatan, Kota, Kode Pos',border:OutlineInputBorder())),const SizedBox(height:10),Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:saveShippingAddress,icon:const Icon(Icons.save),label:const Text('Simpan alamat')))]),
       _section('Syarat dan ketentuan',Icons.gavel_outlined,[const Text('Harap membayar cicilan tepat waktu. Keterlambatan pembayaran dapat dikenakan denda sesuai ketentuan kontrak.'),const SizedBox(height:8),const Text('Peralihan aset yang masih dalam masa kredit dilarang sesuai ketentuan kontrak dan hukum yang berlaku.'),const SizedBox(height:8),CheckboxListTile(contentPadding:EdgeInsets.zero,value:p['terms_accepted']==true,onChanged:p['terms_accepted']==true?null:(v)=>acceptTerms(),controlAffinity:ListTileControlAffinity.leading,title:const Text('Saya menyetujui syarat dan ketentuan yang berlaku')),if(p['terms_accepted']==true)const Text('Persetujuan telah tersimpan.',style:TextStyle(color:Colors.green,fontSize:12))]),
-      _section('Bantuan',Icons.support_agent,[ListTile(contentPadding:EdgeInsets.zero,title:const Text('Live Chat Admin MyPay'),subtitle:const Text('Hubungi Admin melalui aplikasi.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))))]),
+      _section('Bantuan',Icons.support_agent,[ListTile(contentPadding:EdgeInsets.zero,title:const Text('Chat Customer Service MyPay'),subtitle:const Text('Hubungi Admin melalui aplikasi.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))))]),
       const Padding(padding:EdgeInsets.symmetric(vertical:16),child:Text('MYPAY',textAlign:TextAlign.center,style:TextStyle(fontSize:16,fontWeight:FontWeight.w900,letterSpacing:.5,color:Color(0xFF145DA0)))),
     ]));
   });
@@ -4029,7 +4044,7 @@ class _LiveChatPageState extends State<LiveChatPage> {
   }
   @override void dispose(){input.dispose();scroll.dispose();final c=channel;if(c!=null)supabase.removeChannel(c);super.dispose();}
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(widget.isAdmin?'Chat • '+(widget.customerName??'Pelanggan'):'Live Chat Admin MyPay')),
+    appBar:AppBar(title:Text(widget.isAdmin?'Chat • '+(widget.customerName??'Pelanggan') :'Chat Customer Service MyPay')),
     body:loading?const Center(child:CircularProgressIndicator()):failure!=null?Center(child:Text(failure!)):Column(children:[
       Container(width:double.infinity,padding:const EdgeInsets.all(10),color:const Color(0xFFEAF3FC),child:Text(widget.isAdmin?'Percakapan langsung dengan pelanggan.':'Anda sedang terhubung langsung dengan Admin MyPay.',textAlign:TextAlign.center,style:const TextStyle(color:Color(0xFF145DA0)))),
       Expanded(child:messages.isEmpty?const Center(child:Text('Belum ada pesan. Mulai percakapan di bawah.')):ListView.builder(controller:scroll,padding:const EdgeInsets.all(12),itemCount:messages.length,itemBuilder:(context,index){
