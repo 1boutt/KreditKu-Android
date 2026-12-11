@@ -2731,7 +2731,7 @@ class _CashPurchaseOrdersPageState extends State<CashPurchaseOrdersPage>{
       if(r['purchase_type']=='paylater') Text('Tenor: ${r['tenor_months']??'-'} bulan • Cicilan: ${money(r['monthly_installment']??0)}/bulan'),
       Text('Pengiriman: ${r['shipping_status']} • ${r['shipping_method']}'),
       if(r['refund_request'] is Map)Padding(padding:const EdgeInsets.only(top:8),child:Text('Pembatalan & Refund: ${refundStatusLabel(r['refund_request']['status'])}',style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF145DA0)))),
-      if(r['payment_status']=='paid' && r['shipping_status']=='Di proses' && r['refund_request']==null)Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>showRefundRequestDialog(context,orderType:'cash',orderId:r['id'].toString(),orderNumber:(r['order_number']??'-').toString()).then((sent){if(sent&&mounted)setState(()=>orders=_load());}),icon:const Icon(Icons.assignment_return_outlined),label:const Text('Ajukan Pembatalan & Refund'))),
+      if((r['payment_status']=='paid' || r['payment_status']=='dp_paid') && r['shipping_status']=='Di proses' && r['refund_request']==null)Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>showRefundRequestDialog(context,orderType:'cash',orderId:r['id'].toString(),orderNumber:(r['order_number']??'-').toString()).then((sent){if(sent&&mounted)setState(()=>orders=_load());}),icon:const Icon(Icons.assignment_return_outlined),label:const Text('Ajukan Pembatalan & Refund'))),
       if(r['purchase_type']=='paylater' && r['payment_status']!='dp_paid' || r['purchase_type']!='paylater' && r['payment_status']!='paid')Align(alignment:Alignment.centerRight,child:FilledButton(onPressed:()=>widget.onPay(r['id'].toString()),child:Text(r['purchase_type']=='paylater'?'Bayar Uang Muka':'Bayar Sekarang'))),
     ])))).toList()));
   });
@@ -4713,7 +4713,7 @@ class AdminCashOrdersPage extends StatefulWidget {
 }
 class _AdminCashOrdersPageState extends State<AdminCashOrdersPage>{
   late Future<List<Map<String,dynamic>>> orders;
-  static const statuses=['Di proses','Di kirim','Telah sampai tujuan'];
+  static const statuses=['Menunggu pembayaran uang muka','Menunggu diproses merchant','Di proses','Di kirim','Telah sampai tujuan'];
   @override void initState(){super.initState();orders=_load();}
   Future<List<Map<String,dynamic>>> _load()async=>List<Map<String,dynamic>>.from(await supabase.from('cash_purchase_orders').select('*').order('created_at',ascending:false));
   Future<void> _setShipping(Map<String,dynamic> row,String value)async{
@@ -4725,7 +4725,7 @@ class _AdminCashOrdersPageState extends State<AdminCashOrdersPage>{
   @override Widget build(BuildContext context)=>FutureBuilder<List<Map<String,dynamic>>>(future:orders,builder:(context,snap){
     if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
     if(snap.hasError)return Center(child:TextButton(onPressed:()=>setState(()=>orders=_load()),child:const Text('Muat ulang pesanan')));
-    final rows=snap.data??[];if(rows.isEmpty)return const Center(child:Text('Belum ada pembelian tunai.'));
+    final rows=snap.data??[];if(rows.isEmpty)return const Center(child:Text('Belum ada pembelian.'));
     return RefreshIndicator(onRefresh:()async{setState(()=>orders=_load());await orders;},child:ListView(padding:const EdgeInsets.all(12),children:rows.map((r)=>Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text('${r['product_brand']} ${r['product_model']}',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
       Text('No. Pesanan: ${r['order_number']}'),
@@ -4736,7 +4736,7 @@ class _AdminCashOrdersPageState extends State<AdminCashOrdersPage>{
       Text('Penerima: ${r['recipient_name']} • ${r['recipient_phone']}'),
       Text('Alamat: ${r['shipping_street']}, RT/RW ${r['shipping_rt_rw']}, Kel. ${r['shipping_kelurahan']}, Kec. ${r['shipping_kecamatan']}, ${r['shipping_city']} ${r['shipping_postal_code']}'),
       Text('Kurir: ${r['shipping_method']} • Asuransi: ${r['shipping_insurance']==true?'Ya':'Tidak'}'),
-      Text('Pembayaran: ${r['payment_status']=='paid'?'Lunas':r['payment_status']=='pending'?'Menunggu':'Belum dibayar'}'),
+      Text(r['purchase_type']=='paylater' ? (r['payment_status']=='dp_paid'?'Uang muka terbayar • MyPay PayLater':r['payment_status']=='pending'?'Menunggu pembayaran uang muka':'Belum dibayar') : 'Pembayaran: ${r['payment_status']=='paid'?'Lunas':r['payment_status']=='pending'?'Menunggu':'Belum dibayar'}'),
       DropdownButtonFormField<String>(value:(r['shipping_status']??'Di proses').toString(),decoration:const InputDecoration(labelText:'Status pengiriman'),items:statuses.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v){if(v!=null)_setShipping(r,v);}),
     ])))).toList()));
   });
