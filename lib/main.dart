@@ -2579,7 +2579,7 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
           onTap:()=>Navigator.pop(ctx,'bank'),
         ),
       ]))));
-    if(choice!=null&&mounted)setState(()=>{selectedPaymentMethod=choice,error=null,tenor=null});
+    if(choice!=null&&mounted)setState(() { selectedPaymentMethod=choice; error=null; tenor=null; });
   }
   Future<void> _saveAddress() async {
     final fields=[street,rtRw,kelurahan,kecamatan,city,postal];
@@ -2607,7 +2607,7 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
       if(dp<=0||dp>=price){setState(()=>error='Harga produk tidak valid untuk uang muka.');return;}
       if(loadingLimit||financed>availableLimit){setState(()=>error='Limit PayLater Anda tidak mencukupi untuk produk ini.');return;}
     }
-    setState(()=>{busy=true,error=null});
+    setState(() { busy=true; error=null; });
     try {
       final chosen=widget.product['selected_variant'] is Map?Map<String,dynamic>.from(widget.product['selected_variant'] as Map):<String,dynamic>{};
       final common={
@@ -2733,13 +2733,12 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
       if(error!=null)Padding(padding:const EdgeInsets.only(top:8),child:Text(error!,style:const TextStyle(color:Colors.red,fontWeight:FontWeight.w600))),
       const SizedBox(height:10),
       SizedBox(width:double.infinity,child:FilledButton.icon(
-        onPressed:busy||selectedPaymentMethod==null||(selectedPaymentMethod=='mypay'&&(loadingLimit||tenor==null))?_submitIfValid:null,
+        onPressed:busy||selectedPaymentMethod==null?null:_submit,
         icon:busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.payment),
         label:Text(busy?'Memproses pesanan...':'Bayar Sekarang'),
       )),
     ]),
   );
-  VoidCallback? get _submitIfValid => selectedPaymentMethod==null?null:_submit;
 }
 Widget _summaryLine(String label,String value)=>Padding(padding:const EdgeInsets.symmetric(vertical:3),child:Row(children:[Expanded(child:Text(label,style:const TextStyle(color:Colors.black54))),Text(value,style:const TextStyle(fontWeight:FontWeight.w700))]));
 
