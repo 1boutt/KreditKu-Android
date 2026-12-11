@@ -4728,7 +4728,7 @@ class AdminCashOrdersPage extends StatefulWidget {
 }
 class _AdminCashOrdersPageState extends State<AdminCashOrdersPage>{
   late Future<List<Map<String,dynamic>>> orders;
-  static const statuses=['Menunggu pembayaran uang muka','Menunggu diproses merchant','Di proses','Di kirim','Telah sampai tujuan'];
+  static const statuses=['Menunggu pembayaran uang muka','Menunggu diproses merchant','Di proses','Di kirim','Telah sampai tujuan','Dibatalkan pelanggan'];
   @override void initState(){super.initState();orders=_load();}
   Future<List<Map<String,dynamic>>> _load()async=>List<Map<String,dynamic>>.from(await supabase.from('cash_purchase_orders').select('*').order('created_at',ascending:false));
   Future<void> _setShipping(Map<String,dynamic> row,String value)async{
