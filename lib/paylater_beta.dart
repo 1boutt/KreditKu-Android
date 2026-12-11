@@ -169,6 +169,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
   String _status(Map<String, dynamic> row) {
     if (row['_kind'] == 'cash') {
       if (row['purchase_type'] == 'paylater') {
+        if (row['payment_status'] == 'cancelled') return 'Dibatalkan';
         if (row['payment_status'] == 'dp_paid') return (row['shipping_status'] ?? 'Menunggu diproses merchant').toString();
         return 'Menunggu pembayaran uang muka';
       }
@@ -277,7 +278,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
       const SizedBox(height: 8),
       if (rows.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('Belum ada pesanan pada merchant ini.', textAlign: TextAlign.center)),
       ...rows.map((row) {
-        final cash = row['_kind'] == 'cash', unpaidCash = cash && (row['purchase_type'] == 'paylater' ? row['payment_status'] != 'dp_paid' : (row['payment_status'] ?? 'unpaid') != 'paid');
+        final cash = row['_kind'] == 'cash', unpaidCash = cash && (row['purchase_type'] == 'paylater' ? (row['payment_status'] != 'dp_paid' && row['payment_status'] != 'cancelled') : (row['payment_status'] ?? 'unpaid') != 'paid');
         final approved = !cash && row['status'] == 'approved';
         return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(_productName(row), style: const TextStyle(fontWeight: FontWeight.w800)),
