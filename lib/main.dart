@@ -4552,7 +4552,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     if(!brandOptions.contains(brand.text))brandOptions.add(brand.text);
     final price=TextEditingController(text:(existing?['cash_price']??'').toString());
     final dp=TextEditingController(text:(existing?['down_payment']??0).toString());
-    final rate=TextEditingController(text:(existing?['monthly_flat_interest']??0).toString());
+    final rate=TextEditingController(text:(existing?['monthly_flat_interest']??2.7).toString());
     final stock=TextEditingController(text:(existing?['stock']??0).toString());
     final description=TextEditingController(text:(existing?['description']??'').toString());
     final tenors=TextEditingController(text:'3,6,9,12,18,24');
