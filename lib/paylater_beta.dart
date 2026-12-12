@@ -159,6 +159,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
   String selectedBrandFilter = 'Semua';
   String transactionQuery = '';
   String transactionTypeFilter = 'Semua';
+  int selectedMerchantTab = 0;
   final TextEditingController transactionSearch = TextEditingController();
   static final _money = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
   @override void initState() {
@@ -593,18 +594,28 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
       const SizedBox(width: 10),
       Expanded(child: Text(widget.merchant.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
     ])),
-    body: TabBarView(children: [
-      _catalogTab(),
-      MerchantProfileTab(merchant: widget.merchant),
-      _ordersTab(refunds: false),
-      _ordersTab(refunds: true),
-    ]),
-    bottomNavigationBar: const Material(color: Colors.white, child: SafeArea(top: false, child: TabBar(tabs: [
-      Tab(icon: Icon(Icons.home_outlined), text: 'Home Produk'),
-      Tab(icon: Icon(Icons.person_outline), text: 'Profil'),
-      Tab(icon: Icon(Icons.receipt_long_outlined), text: 'Transaksi'),
-      Tab(icon: Icon(Icons.assignment_return_outlined), text: 'Refund'),
-    ]))),
+    body: IndexedStack(
+      index: selectedMerchantTab,
+      children: [
+        _catalogTab(),
+        MerchantProfileTab(merchant: widget.merchant),
+        _ordersTab(refunds: false),
+        _ordersTab(refunds: true),
+      ],
+    ),
+    bottomNavigationBar: BottomNavigationBar(
+      currentIndex: selectedMerchantTab,
+      type: BottomNavigationBarType.fixed,
+      selectedItemColor: widget.merchant.color,
+      unselectedItemColor: Colors.black54,
+      onTap: (index) => setState(() => selectedMerchantTab = index),
+      items: const [
+        BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Home Produk'),
+        BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Profil'),
+        BottomNavigationBarItem(icon: Icon(Icons.receipt_long_outlined), label: 'Transaksi'),
+        BottomNavigationBarItem(icon: Icon(Icons.assignment_return_outlined), label: 'Refund'),
+      ],
+    ),
   ));
 }
 
