@@ -1660,16 +1660,16 @@ class PartnerMerchantBanner extends StatelessWidget {
   const PartnerMerchantBanner({super.key});
 
   static const List<Map<String, dynamic>> _partners = [
-    {'name':'Topsell Indonesia','mark':'TOP','color':Color(0xFFE53935)},
-    {'name':'Sentral Ponsel','mark':'SP','color':Color(0xFF1565C0)},
+    {'name':'Topsell Indonesia','mark':'TOP','slug':'topsell','color':Color(0xFFE53935)},
+    {'name':'SentraPonsel','mark':'SP','slug':'sentraponsel','color':Color(0xFF1565C0)},
     {'name':'Dunia Ponsel','mark':'DP','color':Color(0xFF00897B)},
-    {'name':'Erafone','mark':'ERA','color':Color(0xFFD32F2F)},
+    {'name':'Erafone','mark':'ERA','slug':'erafone','color':Color(0xFFD32F2F)},
     {'name':'King Ponsel','mark':'KP','color':Color(0xFF6A1B9A)},
     {'name':'BS Store','mark':'BS','color':Color(0xFF263238)},
-    {'name':'Erablue','mark':'EB','color':Color(0xFF1976D2)},
+    {'name':'Erablue','mark':'EB','slug':'erablue','color':Color(0xFF1976D2)},
     {'name':'iBox','mark':'i','color':Color(0xFF212121)},
     {'name':'King Cell','mark':'KC','color':Color(0xFFEF6C00)},
-    {'name':'Xiaomi Store','mark':'mi','color':Color(0xFFFF6900)},
+    {'name':'Xiaomi Store','mark':'mi','slug':'xiaomi-store','color':Color(0xFFFF6900)},
     {'name':'Vivo Store','mark':'vivo','color':Color(0xFF1565C0)},
     {'name':'OPPO Store','mark':'OPPO','color':Color(0xFF2E7D32)},
     {'name':'Samsung Authorized Store','mark':'SAMSUNG','color':Color(0xFF1428A0)},
