@@ -755,7 +755,8 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
               ]),
               _orderProgress(row),
               if (cash && row['purchase_type'] == 'paylater') Padding(padding: const EdgeInsets.only(top: 5), child: Text('Uang muka: ${_formatMoney(row['down_payment_amount'])} • Tenor ${row['tenor_months'] ?? '-'} bulan • Cicilan ${_formatMoney(row['monthly_installment'])}/bulan')),
-              if ((cash && (paymentState=='paid' || paymentState=='dp paid')) || (!cash && approved && _status(row).toLowerCase().contains('proses'))) Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_MerchantOrderInvoicePage(row:row,merchant:widget.merchant.name))),icon:const Icon(Icons.receipt_long_outlined),label:const Text('Lihat Invoice'))),
+              final paymentConfirmed = const ['paid','dp paid','confirmed','success','succeeded','settled','completed'].contains(paymentState);
+              if (paymentConfirmed && (cash || approved)) Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_MerchantOrderInvoicePage(row:row,merchant:widget.merchant.name))),icon:const Icon(Icons.receipt_long_outlined),label:const Text('Lihat Invoice'))),
                if (cash && row['purchase_type'] != 'paylater') Padding(padding: const EdgeInsets.only(top: 5), child: Text('Total transaksi: ${_formatMoney(row['unit_price'])}')),
               if (!cash) Padding(padding: const EdgeInsets.only(top: 5), child: Text('Uang muka: ${_formatMoney(row['proposed_down_payment'])} • Tenor ${row['tenor_months'] ?? '-'} bulan')),
               const SizedBox(height: 9),
