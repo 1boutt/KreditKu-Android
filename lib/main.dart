@@ -2149,7 +2149,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     if(orderId!=null&&mounted) await _showCashPurchasePaymentChooser(orderId);
   }
 
-  Future<void> _showCashPurchasePaymentChooser(String orderId) async {
+  Future<void> _showCashPurchasePaymentChooser(String orderId, {BuildContext? routeContext}) async {
+    final uiContext = routeContext ?? context;
     var merchantName = 'MyPay';
     try {
       final order = await supabase.from('cash_purchase_orders').select('merchant_name').eq('id', orderId).maybeSingle();
@@ -2161,13 +2162,13 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       if(response.status>=400||response.data is! Map) throw Exception('Metode pembayaran belum dapat dimuat.');
       status=Map<String,dynamic>.from(response.data as Map);
     } catch(e) {
-      if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+      if(uiContext.mounted) ScaffoldMessenger.of(uiContext).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
       return;
     }
-    if(!mounted)return;
+    if(!uiContext.mounted)return;
     final tipzy=Map<String,dynamic>.from(status['tipzy'] is Map?status['tipzy'] as Map:<String,dynamic>{});
     final channels=List<Map<String,dynamic>>.from((tipzy['channels'] is List?tipzy['channels'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
-    final selectedChannel = await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
+    final selectedChannel = await showDialog<String>(context:uiContext,builder:(ctx)=>AlertDialog(
       title:const Text('Pilih metode pembayaran'),
       content:SizedBox(width:double.maxFinite,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         const Text('Pilih kanal pembayaran untuk menyelesaikan uang muka pesanan Anda.'),
@@ -2189,17 +2190,18 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     ));
     if(selectedChannel!=null){
       final selected=channels.firstWhere((c)=>(c['code']??'').toString()==selectedChannel);
-      await _startTipzyCashPayment(orderId,selectedChannel,merchantName:merchantName,requiresPhone:selected['requires_phone']==true);
+      await _startTipzyCashPayment(orderId,selectedChannel,merchantName:merchantName,requiresPhone:selected['requires_phone']==true,routeContext:uiContext);
     }
   }
 
-  Future<void> _startTipzyCashPayment(String orderId,String channel,{required String merchantName,bool requiresPhone=false}) async {
+  Future<void> _startTipzyCashPayment(String orderId,String channel,{required String merchantName,bool requiresPhone=false,BuildContext? routeContext}) async {
+    final uiContext = routeContext ?? context;
     bool loadingVisible=false;
     try {
       String? phone;
       if(requiresPhone){
         final controller=TextEditingController();
-        phone=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
+        phone=await showDialog<String>(context:uiContext,builder:(ctx)=>AlertDialog(
           title:const Text('Nomor HP Pembayaran'),
           content:TextField(controller:controller,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'Nomor HP aktif')),
           actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,controller.text.trim()),child:const Text('Lanjutkan'))],
@@ -2209,7 +2211,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       }
       final loadingStartedAt=DateTime.now();
       loadingVisible=true;
-      unawaited(showDialog<void>(context:context,barrierDismissible:false,builder:(ctx)=>const PopScope(
+      unawaited(showDialog<void>(context:uiContext,barrierDismissible:false,builder:(ctx)=>const PopScope(
         canPop:false,
         child:Dialog(child:Padding(padding:EdgeInsets.symmetric(horizontal:24,vertical:26),child:Column(
           mainAxisSize:MainAxisSize.min,children:[
@@ -2224,7 +2226,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       });
       final remaining=const Duration(seconds:2)-DateTime.now().difference(loadingStartedAt);
       if(remaining>Duration.zero)await Future<void>.delayed(remaining);
-      if(mounted&&loadingVisible){Navigator.of(context,rootNavigator:true).pop();loadingVisible=false;}
+      if(uiContext.mounted&&loadingVisible){Navigator.of(uiContext,rootNavigator:true).pop();loadingVisible=false;}
       final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
       if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Pembayaran belum dapat dibuat.').toString());
       final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
@@ -2232,7 +2234,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       final fallback=Uri.tryParse((tx['payment_url']??'').toString());
       final redirect=Uri.tryParse((tx['payment_checkout_url']??instructions['ewallet_redirect_url']??instructions['qr_url']??'').toString());
       final amount=money(instructions['payment_total_idr']??tx['amount']??0);
-      await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>TipzyCheckoutPage(
+      await Navigator.push<void>(uiContext,MaterialPageRoute(builder:(_)=>TipzyCheckoutPage(
         transactionId:tx['id'].toString(),
         merchantName:merchantName,
         channelLabel:(instructions['payment_channel_label']??channel).toString(),
@@ -2242,12 +2244,12 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         redirectUrl:redirect!=null&&redirect.scheme=='https'&&redirect.host.isNotEmpty?redirect.toString():null,
         fallbackCheckoutUrl:fallback!=null&&fallback.scheme=='https'&&fallback.host.isNotEmpty?fallback.toString():null,
         instrumentType:(instructions['instrument_type']??'').toString(),expiresAt:tx['expires_at']?.toString(),
-        onChangePaymentMethod:()=>_showCashPurchasePaymentChooser(orderId),
+        onChangePaymentMethod:()=>_showCashPurchasePaymentChooser(orderId,routeContext:uiContext),
       )));
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui setelah konfirmasi Tipzy diterima.')));
+      if(uiContext.mounted)ScaffoldMessenger.of(uiContext).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui setelah konfirmasi Tipzy diterima.')));
     }catch(e){
-      if(mounted&&loadingVisible){Navigator.of(context,rootNavigator:true).pop();loadingVisible=false;}
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+      if(uiContext.mounted&&loadingVisible){Navigator.of(uiContext,rootNavigator:true).pop();loadingVisible=false;}
+      if(uiContext.mounted)ScaffoldMessenger.of(uiContext).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
     }
   }
 
@@ -2270,7 +2272,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         if(!mounted)return;
         await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>ProductDetailPage(
           product:product,verified:verificationRow?['status']=='approved',merchantName:merchantName,
-          onCashOrderCreated:_showCashPurchasePaymentChooser,
+          onCashOrderCreated:(routeContext, orderId) => _showCashPurchasePaymentChooser(orderId, routeContext: routeContext),
         )));
         if(mounted)await refresh();
       },
@@ -3748,7 +3750,7 @@ class ProductDetailPage extends StatelessWidget {
   final Map<String,dynamic> product;
   final bool verified;
   final String merchantName;
-  final Future<void> Function(String orderId)? onCashOrderCreated;
+  final Future<void> Function(BuildContext routeContext, String orderId)? onCashOrderCreated;
   const ProductDetailPage({super.key,required this.product,required this.verified,this.merchantName='MyPay',this.onCashOrderCreated});
   @override Widget build(BuildContext context){
     final specs=product['specifications'] is Map?Map<String,dynamic>.from(product['specifications'] as Map):<String,dynamic>{};
@@ -3779,7 +3781,7 @@ class ProductDetailPage extends StatelessWidget {
             try {
               final orderId=await Navigator.push<String>(context,MaterialPageRoute(builder:(_)=>PayLaterCheckoutPage(product:chosen,merchantName:merchantName)));
               if(orderId!=null&&onCashOrderCreated!=null&&context.mounted) {
-                await onCashOrderCreated!(orderId);
+                await onCashOrderCreated!(context, orderId);
                 // Return to the merchant storefront after the order/payment chooser
                 // closes so the transaction tab can refresh instead of leaving
                 // the customer on a stale detail route.
