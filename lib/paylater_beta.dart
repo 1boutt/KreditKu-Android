@@ -325,9 +325,9 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
       if (payment.contains('cancel')) return 'Dibatalkan';
       if (payment == 'failed' || payment == 'expired' ||
           payment == 'payment failed') return 'Pembayaran gagal';
-      final confirmed = ['paid', 'dp paid', 'confirmed', 'success',
-        'succeeded', 'settled', 'completed'].contains(payment);
-      if (!confirmed) {
+      // Semua metode pembayaran (termasuk uang muka/DP dan transfer bank)
+      // tetap menunggu sampai status pembayaran benar-benar terkonfirmasi paid.
+      if (payment != 'paid') {
         return payLater ? 'Menunggu Pembayaran Uang Muka' : 'Menunggu Pembayaran';
       }
       return _fulfillmentLabel(row);
@@ -584,6 +584,69 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
         }),
       ]));
   }
+  Future<void> _cancelUnpaidCashOrder(Map<String, dynamic> row) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Batalkan pesanan?'),
+        content: const Text(
+          'Pesanan yang belum dibayar akan dibatalkan. Jika pembayaran sudah terkonfirmasi, pesanan tidak dapat dibatalkan melalui tombol ini.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Kembali'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Ya, Batalkan'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      final uid = Supabase.instance.client.auth.currentUser?.id;
+      if (uid == null) throw StateError('Sesi pengguna tidak tersedia.');
+      final changed = await Supabase.instance.client
+          .from('cash_purchase_orders')
+          .update({
+            'payment_status': 'cancelled',
+            'shipping_status': 'Dibatalkan pelanggan',
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          })
+          .eq('id', row['id'].toString())
+          .eq('customer_id', uid)
+          .inFilter('payment_status', ['unpaid', 'pending', 'failed'])
+          .select('id');
+
+      if (!mounted) return;
+      if (changed.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text(
+            'Pesanan tidak dapat dibatalkan karena statusnya sudah berubah atau pembayaran telah terkonfirmasi.',
+          )),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Pesanan berhasil dibatalkan.')),
+        );
+      }
+      await _refreshOrders();
+    } catch (error) {
+      debugPrint('Cancel merchant order failed: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text(
+            'Pesanan belum dapat dibatalkan. Silakan coba kembali.',
+          )),
+        );
+      }
+    }
+  }
+
   Widget _transactionsTab(List<Map<String, dynamic>> rows) {
     const filters = ['Semua', 'Menunggu Pembayaran', 'Pesanan Diproses', 'Dikirim', 'Selesai', 'Batal', 'Refund'];
     const fulfillmentFilters = ['Semua', 'Click & PickUp', 'Pengiriman Dari'];
@@ -663,8 +726,10 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
         ])),
         ...filtered.map((row) {
           final cash = row['_kind'] == 'cash';
-          final paymentState = (row['payment_status'] ?? 'unpaid').toString().toLowerCase();
-          final unpaidCash = cash && !['paid', 'dp_paid', 'cancelled', 'canceled'].contains(paymentState);
+          final paymentState = _cleanOrderStatus(row['payment_status'] ?? 'unpaid');
+          final unpaidCash = cash && paymentState != 'paid' &&
+            !['cancelled', 'canceled'].contains(paymentState);
+          final canCancel = cash && ['unpaid', 'pending', 'failed'].contains(paymentState);
           final approved = !cash && row['status'] == 'approved';
           final created = DateTime.tryParse((row['created_at'] ?? '').toString());
           return Card(margin: const EdgeInsets.only(bottom: 10), color: widget.merchant.color.withValues(alpha:.045),
@@ -697,12 +762,41 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
                if (cash && row['purchase_type'] != 'paylater') Padding(padding: const EdgeInsets.only(top: 5), child: Text('Total transaksi: ${_formatMoney(row['unit_price'])}')),
               if (!cash) Padding(padding: const EdgeInsets.only(top: 5), child: Text('Uang muka: ${_formatMoney(row['proposed_down_payment'])} • Tenor ${row['tenor_months'] ?? '-'} bulan')),
               const SizedBox(height: 9),
-              Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                if (unpaidCash) FilledButton.icon(onPressed: () async { await widget.onPayCashOrder(context, row['id'].toString()); if (mounted) unawaited(_refreshOrders()); },
-                  icon: const Icon(Icons.payment), label: Text(row['purchase_type'] == 'paylater' ? 'Bayar Uang Muka' : 'Bayar Sekarang')),
-                if (approved) FilledButton.icon(onPressed: () => widget.onOpenCreditOrders(widget.merchant.name),
-                  icon: const Icon(Icons.description_outlined), label: const Text('Kontrak & Cicilan')),
-              ]),
+              if (unpaidCash)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () async {
+                        await widget.onPayCashOrder(context, row['id'].toString());
+                        if (mounted) unawaited(_refreshOrders());
+                      },
+                      icon: const Icon(Icons.payment),
+                      label: Text(row['purchase_type'] == 'paylater'
+                          ? 'Bayar Uang Muka' : 'Bayar Sekarang'),
+                    ),
+                    if (canCancel) ...[
+                      const SizedBox(height: 7),
+                      OutlinedButton.icon(
+                        onPressed: () => _cancelUnpaidCashOrder(row),
+                        icon: const Icon(Icons.cancel_outlined, color: Colors.red),
+                        label: const Text('Batalkan Pesanan',
+                          style: TextStyle(color: Colors.red)),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Colors.redAccent),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              if (approved) Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.icon(
+                  onPressed: () => widget.onOpenCreditOrders(widget.merchant.name),
+                  icon: const Icon(Icons.description_outlined),
+                  label: const Text('Kontrak & Cicilan'),
+                ),
+              ),
             ])));
         }),
       ]));
