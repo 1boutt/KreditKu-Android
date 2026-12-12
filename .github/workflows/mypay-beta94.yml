@@ -1,4 +1,4 @@
-name: Build MyPay Beta 94 APK
+name: Build MyPay Beta 95 APK
 
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ jobs:
       - name: Generate Android platform files
         run: flutter create --platforms=android --org id.freshingadget .
 
-      - name: Set Freshin Gadget app identity and launcher icon
+      - name: Set MyPay app identity and launcher icon
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -32,7 +32,7 @@ jobs:
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           text = manifest.read_text()
           text = re.sub(r'android:label="[^"]+"', 'android:label="Freshin Gadget"', text, count=1)
-          text = re.sub(r'android:icon="@[^"]+"', 'android:icon="@drawable/freshin_launcher"', text, count=1)
+          text = re.sub(r'android:icon="@[^"]+"', 'android:icon="@drawable/mypay_launcher"', text, count=1)
           if 'android:scheme="freshingadget"' not in text:
               activity_end = text.find("</activity>")
               if activity_end < 0:
@@ -47,17 +47,17 @@ jobs:
               """
               text = text[:activity_end] + fresh_link + chr(10) + text[activity_end:]
           manifest.write_text(text)
-          drawable = Path("android/app/src/main/res/drawable/freshin_launcher.xml")
+          drawable = Path("android/app/src/main/res/drawable/mypay_launcher.xml")
           drawable.parent.mkdir(parents=True, exist_ok=True)
           drawable.write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="108dp" android:height="108dp"
               android:viewportWidth="108" android:viewportHeight="108">
               <path android:fillColor="#102A4C" android:pathData="M18,8h72c5.5,0 10,4.5 10,10v72c0,5.5 -4.5,10 -10,10h-72c-5.5,0 -10,-4.5 -10,-10v-72c0,-5.5 4.5,-10 10,-10z"/>
-              <path android:fillColor="#FFFFFF" android:pathData="M25,29h28v9h-17v11h15v9h-15v22h-11z"/>
-              <path android:fillColor="#FFFFFF" android:pathData="M76,47h13v31h-9v-5c-4,4 -9,6 -15,6c-13,0 -22,-10 -22,-24c0,-14 10,-24 24,-24c10,0 18,5 21,14l-10,4c-2,-5 -6,-8 -11,-8c-8,0 -13,6 -13,14c0,8 5,14 13,14c6,0 10,-3 11,-8h-2z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M17,78V30h10l27,31V30h10v48H54L27,47v31z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M17,30h10l12,30l12,-30h10L43,78H35z"/>
           </vector>
           """)
-          print("Freshin Gadget label, launcher icon and new auth link configured.")
+          print("MyPay label, MPY launcher icon and auth link configured.")
           PY
 
 
@@ -113,12 +113,12 @@ jobs:
           test -n "$ANDROID_KEYSTORE_PASSWORD" || (echo "Missing GitHub secret: ANDROID_KEYSTORE_PASSWORD"; exit 1)
           test -n "$ANDROID_KEY_ALIAS" || (echo "Missing GitHub secret: ANDROID_KEY_ALIAS"; exit 1)
           test -n "$ANDROID_KEY_PASSWORD" || (echo "Missing GitHub secret: ANDROID_KEY_PASSWORD"; exit 1)
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/freshin-gadget-release.jks"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/mypay-release.jks"
           cat > android/key.properties <<EOF
           storePassword=$ANDROID_KEYSTORE_PASSWORD
           keyPassword=$ANDROID_KEY_PASSWORD
           keyAlias=$ANDROID_KEY_ALIAS
-          storeFile=$RUNNER_TEMP/freshin-gadget-release.jks
+          storeFile=$RUNNER_TEMP/mypay-release.jks
           EOF
           python3 - <<'PY'
           from pathlib import Path
@@ -251,7 +251,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MyPay-Beta-94-APK
+          name: MyPay-Beta-95-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
@@ -267,9 +267,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
-          name: MyPay Beta 94
+          name: MyPay Beta 95
           body: |
-            MyPay Beta 94 — pembaruan lima halaman web mitra dan checkout MyPay.
+            MyPay Beta 95 — perbaikan identitas aplikasi MyPay dan pembaruan lima halaman web mitra.
             Perbaikan pemilih merchant/cabang dan metode pengiriman, serta pencocokan kota untuk status ketersediaan cabang.
           files: build/app/outputs/flutter-apk/app-release.apk
           prerelease: true
