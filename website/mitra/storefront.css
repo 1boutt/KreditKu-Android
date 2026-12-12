@@ -26,3 +26,32 @@
 @media(max-width:600px){.mypay-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.mypay-product-image{height:145px}.mypay-product-info{padding:10px}.mypay-catalog-heading h3{font-size:18px}}
 
 .mypay-stock{font-size:11px;color:#16834a;font-weight:800}
+
+
+/* Identitas visual tiap etalase mitra: layout bersama, karakter toko berbeda. */
+.theme-erafone .topline{background:#b91f2b}
+.theme-erafone .hero{background:linear-gradient(112deg,#c91f2b 0%,#e32932 58%,#ff8a24 100%)}
+.theme-erafone .hero-mark{font-style:italic}
+.theme-erafone .tile{border-radius:9px}
+.theme-erafone .mypay-product-card{border-radius:10px}
+.theme-erablue .topline{background:#064b91}
+.theme-erablue .hero{background:linear-gradient(115deg,#064b91 0%,#0879bd 60%,#17a7c8 100%);border-radius:10px}
+.theme-erablue .tile{border-radius:7px;border-top:3px solid var(--brand)}
+.theme-erablue .mypay-product-card{border-radius:8px}
+.theme-topsell .topline{background:#202b32;color:#f5f8e9}
+.theme-topsell .hero{background:linear-gradient(115deg,#182229 0%,#303e43 72%,#66752b 100%);border-radius:8px}
+.theme-topsell .hero .eyebrow{color:#d9f36a}
+.theme-topsell .mypay-product-card{border-radius:7px;box-shadow:0 5px 18px #17212b16}
+.theme-topsell .mypay-detail{color:#202b32}
+.theme-sentraponsel .topline{background:#06696f}
+.theme-sentraponsel .hero{background:linear-gradient(115deg,#06696f 0%,#0b9294 65%,#f4a340 145%);border-radius:22px}
+.theme-sentraponsel .tile{border-radius:18px}
+.theme-sentraponsel .mypay-product-card{border-radius:18px}
+.theme-xiaomi .topline{background:#191919}
+.theme-xiaomi .wordmark{color:#191919}
+.theme-xiaomi .hero{background:linear-gradient(110deg,#171717 0%,#292929 70%,#ff6900 150%);border-radius:4px}
+.theme-xiaomi .hero .eyebrow{color:#ffb18a}
+.theme-xiaomi .tile{border-radius:4px}
+.theme-xiaomi .mypay-product-card{border-radius:4px;box-shadow:none}
+.theme-xiaomi .mypay-detail{border-radius:3px}
+@media(max-width:600px){.theme-erablue .hero,.theme-topsell .hero,.theme-xiaomi .hero{border-radius:6px}}
