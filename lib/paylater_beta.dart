@@ -156,7 +156,6 @@ class _MerchantDemoStore extends StatefulWidget {
 class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBindingObserver {
   late Future<List<Map<String, dynamic>>> orders;
   RealtimeChannel? _ordersChannel;
-  Timer? _ordersRefreshTimer;
   bool _ordersRefreshInProgress = false;
   String transactionFilter = 'Semua';
   String selectedBrandFilter = 'Semua';
@@ -169,13 +168,8 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
     super.initState();
     orders = _loadOrders();
     WidgetsBinding.instance.addObserver(this);
-    // Realtime is the primary update path; polling is a fallback for delayed
-    // or missed events while the merchant transaction screen is visible.
-    _ordersRefreshTimer = Timer.periodic(const Duration(seconds: 12), (_) {
-      if (mounted && (selectedMerchantTab == 2 || selectedMerchantTab == 3)) {
-        unawaited(_refreshOrders());
-      }
-    });
+    // No periodic polling: keep the transaction screen stable. Realtime,
+    // app resume, and pull-to-refresh update the data without a loading flash.
     final db = Supabase.instance.client;
     final uid = db.auth.currentUser?.id;
     if (uid != null) {
@@ -200,10 +194,11 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
   Future<void> _refreshOrders() async {
     if (!mounted || _ordersRefreshInProgress) return;
     _ordersRefreshInProgress = true;
-    final next = _loadOrders();
-    setState(() => orders = next);
     try {
-      await next;
+      // Fetch in the background; do not replace the FutureBuilder's data with
+      // a new pending Future, which would flash a full-screen loader.
+      final refreshedRows = await _loadOrders();
+      if (mounted) setState(() => orders = Future.value(refreshedRows));
     } catch (error) {
       debugPrint('Merchant transaction refresh failed: $error');
     } finally {
@@ -298,29 +293,59 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
   String _productName(Map<String, dynamic> row) => row['_kind'] == 'cash'
     ? '${row['product_brand'] ?? ''} ${row['product_model'] ?? ''}'.trim()
     : '${row['products']?['brand'] ?? ''} ${row['products']?['model'] ?? ''}'.trim();
+  String _cleanOrderStatus(dynamic value) => (value ?? '')
+      .toString().trim().toLowerCase().replaceAll('_', ' ').replaceAll('-', ' ');
+
+  String _fulfillmentLabel(Map<String, dynamic> row) {
+    final raw = row['shipping_status'] ?? row['fulfillment_status'] ??
+        row['order_status'] ?? '';
+    final value = _cleanOrderStatus(raw);
+    if (value.contains('selesai') || value.contains('completed') ||
+        value.contains('complete') || value.contains('delivered') ||
+        value.contains('diterima') || value.contains('received')) {
+      return 'Pesanan Selesai';
+    }
+    if (value.contains('kirim') || value.contains('shipped') ||
+        value.contains('shipping') || value.contains('perjalanan') ||
+        value.contains('in transit') || value.contains('dalam pengiriman')) {
+      return 'Pesanan Dikirim';
+    }
+    if (value.contains('proses') || value.contains('process') ||
+        value.contains('packing') || value.contains('packed') ||
+        value.contains('prepar')) {
+      return 'Pesanan Diproses';
+    }
+    return 'Pesanan Diproses';
+  }
+
   String _status(Map<String, dynamic> row) {
     if (row['_kind'] == 'cash') {
-      final payment = (row['payment_status'] ?? 'unpaid').toString().toLowerCase();
-      final payLater = (row['purchase_type'] ?? 'cash').toString().toLowerCase() == 'paylater';
-      if (payment == 'cancelled' || payment == 'canceled') return 'Dibatalkan';
-      if (payLater) {
-        if (payment == 'dp_paid' || payment == 'paid') {
-          return (row['shipping_status'] ?? 'Menunggu diproses merchant').toString();
-        }
-        if (payment == 'failed' || payment == 'expired') return 'Pembayaran gagal - silakan bayar kembali';
-        return 'Menunggu pembayaran uang muka';
+      final payment = _cleanOrderStatus(row['payment_status'] ?? 'unpaid');
+      final payLater = _cleanOrderStatus(row['purchase_type']) == 'paylater';
+      if (payment.contains('cancel')) return 'Dibatalkan';
+      if (payment == 'failed' || payment == 'expired' ||
+          payment == 'payment failed') return 'Pembayaran gagal';
+      final confirmed = ['paid', 'dp paid', 'confirmed', 'success',
+        'succeeded', 'settled', 'completed'].contains(payment);
+      if (!confirmed) {
+        return payLater ? 'Menunggu Pembayaran Uang Muka' : 'Menunggu Pembayaran';
       }
-      if (payment == 'paid') return (row['shipping_status'] ?? 'Di proses').toString();
-      if (payment == 'failed' || payment == 'expired') return 'Pembayaran gagal - silakan coba lagi';
-      return 'Menunggu pembayaran';
+      return _fulfillmentLabel(row);
     }
-    switch ((row['status'] ?? 'submitted').toString().toLowerCase()) {
-      case 'approved': return (row['shipping_status'] ?? 'Menunggu uang muka').toString();
-      case 'rejected': return 'Pengajuan ditolak';
-      case 'cancelled': return 'Dibatalkan';
-      case 'reviewing': return 'Sedang ditinjau';
-      default: return 'Menunggu persetujuan';
+
+    final application = _cleanOrderStatus(row['status'] ?? 'submitted');
+    if (application == 'rejected') return 'Pengajuan Ditolak';
+    if (application.contains('cancel')) return 'Dibatalkan';
+    if (application == 'reviewing') return 'Sedang Ditinjau';
+    if (application == 'approved') {
+      final payment = _cleanOrderStatus(row['payment_status']);
+      if (payment.isNotEmpty &&
+          !['paid', 'dp paid', 'confirmed', 'success', 'succeeded', 'settled', 'completed'].contains(payment)) {
+        return 'Menunggu Pembayaran';
+      }
+      return _fulfillmentLabel(row);
     }
+    return 'Menunggu Persetujuan';
   }
 
   num _amount(dynamic value) {
@@ -332,12 +357,11 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
 
   int _progressStage(Map<String, dynamic> row) {
     final status = _status(row).toLowerCase();
-    if (status.contains('batal') || status.contains('ditolak')) return -1;
-    if (status.contains('selesai') || status.contains('sampai') || status.contains('diterima')) return 3;
-    if (status.contains('kirim') || status.contains('perjalanan')) return 2;
-    if (status.contains('proses') ||
-        (row['_kind'] == 'cash' && ['paid', 'dp_paid'].contains((row['payment_status'] ?? '').toString().toLowerCase())) ||
-        (row['_kind'] != 'cash' && row['status'] == 'approved')) return 1;
+    if (status.contains('batal') || status.contains('ditolak') ||
+        status.contains('gagal')) return -1;
+    if (status.contains('selesai')) return 3;
+    if (status.contains('dikirim')) return 2;
+    if (status.contains('diproses')) return 1;
     return 0;
   }
 
@@ -477,7 +501,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
                     onTap: () async {
                       try {
                         await widget.onOpenProduct(product, widget.merchant.name);
-                        if (mounted) setState(() => orders = _loadOrders());
+                        if (mounted) unawaited(_refreshOrders());
                       } catch (error) {
                         debugPrint('Merchant product navigation failed: $error');
                         if (mounted) ScaffoldMessenger.of(context).showSnackBar(
@@ -531,7 +555,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
       }
       return row['status']=='approved' && (row['shipping_status']??'Di proses').toString().toLowerCase().contains('proses');
     }).toList();
-    return RefreshIndicator(onRefresh:()async{setState(()=>orders=_loadOrders());await orders;},
+    return RefreshIndicator(onRefresh:_refreshOrders,
       child:ListView(padding:const EdgeInsets.all(14),children:[
         Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(
           color:widget.merchant.color.withValues(alpha:.08),borderRadius:BorderRadius.circular(16)),
@@ -589,7 +613,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
       }
       return true;
     }).toList();
-    return RefreshIndicator(onRefresh: () async { setState(() => orders = _loadOrders()); await orders; },
+    return RefreshIndicator(onRefresh: _refreshOrders,
       child: ListView(padding: const EdgeInsets.all(12), children: [
         Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(gradient:LinearGradient(colors:[widget.merchant.color,widget.merchant.color.withValues(alpha:.72)]),borderRadius:BorderRadius.circular(14)),child:Row(children:[CircleAvatar(backgroundColor:Colors.white,child:Text(widget.merchant.mark,style:TextStyle(color:widget.merchant.color,fontWeight:FontWeight.w900))),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Transaksi ${widget.merchant.name}',style:const TextStyle(color:Colors.white,fontSize:16,fontWeight:FontWeight.w900)),const Text('Riwayat pesanan dan pembayaran',style:TextStyle(color:Colors.white70,fontSize:11))]))])),
         const SizedBox(height: 10),
@@ -674,7 +698,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
               if (!cash) Padding(padding: const EdgeInsets.only(top: 5), child: Text('Uang muka: ${_formatMoney(row['proposed_down_payment'])} • Tenor ${row['tenor_months'] ?? '-'} bulan')),
               const SizedBox(height: 9),
               Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                if (unpaidCash) FilledButton.icon(onPressed: () async { await widget.onPayCashOrder(context, row['id'].toString()); if (mounted) setState(() => orders = _loadOrders()); },
+                if (unpaidCash) FilledButton.icon(onPressed: () async { await widget.onPayCashOrder(context, row['id'].toString()); if (mounted) unawaited(_refreshOrders()); },
                   icon: const Icon(Icons.payment), label: Text(row['purchase_type'] == 'paylater' ? 'Bayar Uang Muka' : 'Bayar Sekarang')),
                 if (approved) FilledButton.icon(onPressed: () => widget.onOpenCreditOrders(widget.merchant.name),
                   icon: const Icon(Icons.description_outlined), label: const Text('Kontrak & Cicilan')),
@@ -699,7 +723,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
               textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
             const SizedBox(height: 12),
             OutlinedButton.icon(
-              onPressed: () => setState(() => orders = _loadOrders()),
+              onPressed: _refreshOrders,
               icon: const Icon(Icons.refresh),
               label: const Text('Muat ulang transaksi'),
             ),
@@ -714,7 +738,6 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
     },
   );
   @override void dispose() {
-    _ordersRefreshTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     final channel = _ordersChannel;
     if (channel != null) Supabase.instance.client.removeChannel(channel);
