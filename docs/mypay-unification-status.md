@@ -37,6 +37,7 @@
 ## TopSell
 - 97 catalog products in `data/products.json`.
 - CMS includes product fields (SKU, title, category, price, compare-at price, stock, image, description, active state) and store settings.
+- The 97-product JSON snapshot and store settings have been copied into `migration/topsell/` on this work branch; the original TopSell repository remains unchanged.
 - Migrate the catalog and admin management capability into MyPay; preserve product identity and deduplicate by SKU/original ID.
 - Copy images into MyPay Storage only after storage and permissions are ready.
 
@@ -49,4 +50,4 @@
 6. Keep package ID and signing certificate compatible with Beta 95.
 
 ## Current status
-Audit and work branch creation are complete. No production data, Auth users, Storage objects, or Edge Functions have been migrated. No production database has been modified.
+Audit and work branch creation are complete. TopSell's 97-product catalog and store settings are preserved in the MyPay work branch. No production database rows, Auth users, Storage objects, or Edge Functions have been migrated. No production database has been modified.
