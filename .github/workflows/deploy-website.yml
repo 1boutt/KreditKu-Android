@@ -1,7 +1,7 @@
 name: Deploy Freshin Gadget Website
 on:
   push:
-    branches: [main]
+    branches: [main, mypay-partner-storefronts]
     paths:
       - 'website/**'
       - '.github/workflows/deploy-website.yml'
