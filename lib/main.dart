@@ -264,6 +264,17 @@ Future<void> main() async {
 
 final supabase = Supabase.instance.client;
 
+String productImageUrl(Map<String, dynamic> product) {
+  final path = (product['image_path'] ?? '').toString().trim();
+  if (path.startsWith('https://') || path.startsWith('http://')) return path;
+  if (path.isNotEmpty) {
+    return supabase.storage.from('product-images').getPublicUrl(path);
+  }
+  final external = (product['external_image_url'] ?? '').toString().trim();
+  if (external.startsWith('https://') || external.startsWith('http://')) return external;
+  return '';
+}
+
 class DanaCheckoutPage extends StatefulWidget {
   final Uri checkoutUri;
   const DanaCheckoutPage({super.key, required this.checkoutUri});
@@ -2126,7 +2137,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
           GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),itemCount:filtered.length,gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:.66),itemBuilder:(context,index){
             final p=filtered[index];
             return Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ProductDetailPage(product:p,verified:verified))).then((_)=>refresh()),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-              Expanded(child:(p['image_path']??'').toString().isEmpty?const Icon(Icons.phone_android,size:54):Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image,size:40))),
+              Expanded(child:productImageUrl(p).isEmpty?const Icon(Icons.phone_android,size:54):Image.network(productImageUrl(p),fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image,size:40))),
               Padding(padding:const EdgeInsets.all(9),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                 Text('${p['brand']} ${p['model']}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold)),
                 Text(money(p['cash_price']),style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.bold)),
@@ -2139,7 +2150,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
              ])));
           })
         else ...filtered.map((p)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ProductDetailPage(product:p,verified:verified))).then((_)=>refresh()),child:Padding(padding:const EdgeInsets.all(12),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          SizedBox(width:105,height:120,child:(p['image_path']??'').toString().isEmpty?const Icon(Icons.phone_android,size:52):Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image))),
+          SizedBox(width:105,height:120,child:productImageUrl(p).isEmpty?const Icon(Icons.phone_android,size:52):Image.network(productImageUrl(p),fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image))),
           const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text('${p['brand']} ${p['model']}',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
             Text('Harga: ${money(p['cash_price'])}'),Text('Uang muka awal: ${money(p['down_payment'])} • Bunga flat: ${p['monthly_flat_interest']}%'),
@@ -2719,9 +2730,9 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
     appBar:AppBar(title:Text('Laman Checkout (${widget.merchantName})')),
     body:ListView(padding:const EdgeInsets.all(16),children:[
       Card(child:ListTile(
-        leading:SizedBox(width:68,height:68,child:(widget.product['image_path']??'').toString().isEmpty
+        leading:SizedBox(width:68,height:68,child:productImageUrl(widget.product).isEmpty
           ?const Center(child:Icon(Icons.phone_android,size:38,color:Color(0xFF145DA0)))
-          :Image.network(supabase.storage.from('product-images').getPublicUrl(widget.product['image_path'].toString()),fit:BoxFit.contain,
+          :Image.network(productImageUrl(widget.product),fit:BoxFit.contain,
             errorBuilder:(context,error,stack)=>const Center(child:Icon(Icons.broken_image_outlined,size:34)))),
         title:Text('${widget.product['brand']??''} ${widget.product['model']??''}',style:const TextStyle(fontWeight:FontWeight.w800)),
         subtitle:Text('Warna: ${widget.product['selected_color']??'-'} • ${widget.product['selected_memory']??''}\nHarga: ${money(price)}'),
@@ -3806,9 +3817,9 @@ class ProductDetailPage extends StatelessWidget {
     return Scaffold(
       appBar:AppBar(title:const Text('Detail Produk')),
       body:ListView(padding:const EdgeInsets.all(16),children:[
-        if((product['image_path']??'').toString().isNotEmpty)
+        if(productImageUrl(product).isNotEmpty)
           SizedBox(height:230,child:Image.network(
-            supabase.storage.from('product-images').getPublicUrl(product['image_path'].toString()),
+            productImageUrl(product),
             fit:BoxFit.contain,
             errorBuilder:(_,__,___)=>const Icon(Icons.phone_android,size:90),
           )),
@@ -4640,17 +4651,27 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     final rate=TextEditingController(text:(existing?['monthly_flat_interest']??2.7).toString());
     final stock=TextEditingController(text:(existing?['stock']??0).toString());
     final description=TextEditingController(text:(existing?['description']??'').toString());
+    final sku=TextEditingController(text:(existing?['sku']??'').toString());
+    final category=TextEditingController(text:(existing?['category']??'').toString());
+    final compareAt=TextEditingController(text:(existing?['compare_at_price']??'').toString());
+    final productUrl=TextEditingController(text:(existing?['product_url']??'').toString());
+    final externalImageUrl=TextEditingController(text:(existing?['external_image_url']??'').toString());
     final tenors=TextEditingController(text:'3,6,9,12,18,24');
     bool active = existing == null ? true : existing['is_active'] != false;
     XFile? photo;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialogState)=>AlertDialog(
-      title:Text(existing==null?'Tambah HP':'Edit seluruh data produk'),
+      title:Text(existing==null?'Tambah Produk':'Edit seluruh data produk'),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         OutlinedButton.icon(onPressed:() async {final picked=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:85);if(picked!=null)setDialogState(()=>photo=picked);},icon:const Icon(Icons.add_a_photo),label:Text(photo==null?'Pilih / ganti foto produk':'Foto dipilih: ${photo!.name}')),
         if(photo!=null) Padding(padding:const EdgeInsets.only(bottom:10),child:ClipRRect(borderRadius:BorderRadius.circular(10),child:Image.file(File(photo!.path),height:130,fit:BoxFit.contain)))
-        else if((existing?['image_path']??'').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(bottom:10),child:Image.network(supabase.storage.from('product-images').getPublicUrl(existing!['image_path'].toString()),height:130,fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image))),
+        else if(existing!=null && productImageUrl(existing).isNotEmpty) Padding(padding:const EdgeInsets.only(bottom:10),child:Image.network(productImageUrl(existing),height:130,fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image))),
         DropdownButtonFormField<String>(value:brand.text,decoration:const InputDecoration(labelText:'Kategori merek HP',border:OutlineInputBorder()),items:brandOptions.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setDialogState(()=>brand.text=v??brand.text)),
-        field(model,'Model'),field(price,'Harga tunai'),field(dp,'Uang muka standar'),field(rate,'Bunga flat per bulan (%)'),field(stock,'Stok'),
+        field(model,'Model'),
+        TextField(controller:sku,decoration:const InputDecoration(labelText:'SKU',border:OutlineInputBorder())),
+        TextField(controller:category,decoration:const InputDecoration(labelText:'Kategori produk',border:OutlineInputBorder())),
+        field(price,'Harga tunai'),field(compareAt,'Harga coret (opsional)'),field(dp,'Uang muka standar'),field(rate,'Bunga flat per bulan (%)'),field(stock,'Stok'),
+        TextField(controller:productUrl,decoration:const InputDecoration(labelText:'Link halaman produk (opsional)',border:OutlineInputBorder())),
+        TextField(controller:externalImageUrl,decoration:const InputDecoration(labelText:'URL foto eksternal (opsional)',border:OutlineInputBorder())),
         TextField(controller:description,maxLines:3,decoration:const InputDecoration(labelText:'Deskripsi produk',border:OutlineInputBorder())),
         const SizedBox(height:8),
         TextField(controller:tenors,readOnly:true,decoration:const InputDecoration(labelText:'Pilihan tenor standar seluruh produk (bulan)',border:OutlineInputBorder(),helperText:'Seragam: 3, 6, 9, 12, 18, 24 bulan')),
@@ -4667,14 +4688,20 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           await supabase.storage.from('product-images').upload(imagePath,File(photo!.path),fileOptions:FileOptions(contentType:ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg'));
         }
         const parsedTenors=[3,6,9,12,18,24];
-        final data={'brand':brand.text.trim(),'model':model.text.trim(),'description':description.text.trim(),'cash_price':double.parse(price.text),'down_payment':double.parse(dp.text),'monthly_flat_interest':double.parse(rate.text),'available_tenors':parsedTenors,'stock':int.parse(stock.text),'image_path':imagePath,'is_active':active};
+        final compareAtValue=compareAt.text.trim().isEmpty?null:double.parse(compareAt.text);
+        final data={'brand':brand.text.trim(),'model':model.text.trim(),'description':description.text.trim(),'cash_price':double.parse(price.text),'down_payment':double.parse(dp.text),'monthly_flat_interest':double.parse(rate.text),'available_tenors':parsedTenors,'stock':int.parse(stock.text),'image_path':imagePath,'is_active':active,
+          'sku':sku.text.trim().isEmpty?null:sku.text.trim(),
+          'category':category.text.trim().isEmpty?null:category.text.trim(),
+          'compare_at_price':compareAtValue,
+          'product_url':productUrl.text.trim().isEmpty?null:productUrl.text.trim(),
+          'external_image_url':photo!=null?null:(externalImageUrl.text.trim().isEmpty?null:externalImageUrl.text.trim())};
         if(brand.text.trim().isEmpty||model.text.trim().isEmpty||price.text.trim().isEmpty) throw Exception('Lengkapi data produk');
         if(existing==null) {await supabase.from('products').insert(data);}
         else {await supabase.from('products').update(data).eq('id',existing['id']);}
         if(mounted){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(existing==null?'Produk berhasil ditambahkan.':'Seluruh data produk berhasil diperbarui.')));setState(()=>products=loadProducts());}
       } catch(e) {if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Gagal menyimpan produk. Periksa semua isian dan izin database.')));}
     }
-    for(final x in [brand,model,price,dp,rate,stock,description,tenors]){x.dispose();}
+    for(final x in [brand,model,price,dp,rate,stock,description,sku,category,compareAt,productUrl,externalImageUrl,tenors]){x.dispose();}
   }
   Widget field(TextEditingController c,String label)=>Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:c,keyboardType: (label=='Merek' || label=='Model') ? TextInputType.text : const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
   Widget _adminDashboard()=>ListView(padding:const EdgeInsets.all(16),children:[
@@ -4756,7 +4783,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           ? GridView.builder(padding:const EdgeInsets.all(10),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:.72),itemCount:filteredProducts.length,itemBuilder:(context,index){
               final p=filteredProducts[index];
               return Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>addProduct(p),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-                Expanded(child:(p['image_path']??'').toString().isEmpty?const Center(child:Icon(Icons.phone_android,size:52)):Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image,size:42))),
+                Expanded(child:productImageUrl(p).isEmpty?const Center(child:Icon(Icons.phone_android,size:52)):Image.network(productImageUrl(p),fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image,size:42))),
                 Padding(padding:const EdgeInsets.all(9),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                   Text('${p['brand']??''} ${p['model']??''}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold)),
                   const SizedBox(height:4),Text(money(p['cash_price']),style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.bold)),
@@ -4766,7 +4793,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
               ])));
             })
           : ListView(padding:const EdgeInsets.symmetric(horizontal:12),children:filteredProducts.map((p)=>Card(child:ListTile(
-              leading:(p['image_path']??'').toString().isEmpty?const CircleAvatar(child:Icon(Icons.phone_android)):ClipRRect(borderRadius:BorderRadius.circular(8),child:Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),width:64,height:64,fit:BoxFit.cover,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image))),
+              leading:productImageUrl(p).isEmpty?const CircleAvatar(child:Icon(Icons.phone_android)):ClipRRect(borderRadius:BorderRadius.circular(8),child:Image.network(productImageUrl(p),width:64,height:64,fit:BoxFit.cover,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image))),
               title:Text((p['brand']??'').toString()+' '+(p['model']??'').toString()),
               subtitle:Text(money(p['cash_price'])+' • Stok '+p['stock'].toString()+' • Bunga '+p['monthly_flat_interest'].toString()+'% • ${p['is_active']==true?'Aktif':'Nonaktif'}'),
               trailing:IconButton(tooltip:'Edit seluruh data produk',icon:const Icon(Icons.edit),onPressed:()=>addProduct(p)),
