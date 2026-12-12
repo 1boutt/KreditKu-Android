@@ -2881,6 +2881,43 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
   );
 }
 
+class _MyPayInvoicePage extends StatelessWidget {
+  final Map<String,dynamic> order;
+  final String merchant;
+  const _MyPayInvoicePage({required this.order, this.merchant='MyPay'});
+  @override Widget build(BuildContext context) {
+    final number=(order['order_number']??order['id']??'-').toString();
+    final created=DateTime.tryParse((order['created_at']??'').toString())?.toLocal();
+    final paylater=order['purchase_type']=='paylater';
+    final amount=paylater?(order['down_payment_amount']??order['proposed_down_payment']??0):(order['unit_price']??0);
+    final product='${order['product_brand']??''} ${order['product_model']??''}'.trim();
+    Widget line(String label,String value)=>Padding(padding:const EdgeInsets.symmetric(vertical:7),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[SizedBox(width:124,child:Text(label,style:const TextStyle(color:Colors.black54))),Expanded(child:Text(value,style:const TextStyle(fontWeight:FontWeight.w700)))]));
+    return Scaffold(appBar:AppBar(title:const Text('Invoice MyPay')),
+      body:ListView(padding:const EdgeInsets.all(16),children:[Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        const Center(child:Icon(Icons.receipt_long,color:Color(0xFF145DA0),size:42)),
+        const Center(child:Text('INVOICE PEMBAYARAN',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900))),
+        const Center(child:Text('MyPay • Bukti transaksi terkonfirmasi',style:TextStyle(color:Colors.black54,fontSize:12))),
+        const Divider(height:28),
+        line('Nomor Invoice','INV-$number'),
+        line('Nomor Pesanan',number),
+        line('Tanggal Pesanan',created==null?'-':DateFormat('dd MMMM yyyy, HH:mm','id_ID').format(created)),
+        line('Merchant',merchant),
+        line('Produk',product.isEmpty?'Produk MyPay':product),
+        if(order['product_variant_snapshot'] is Map) line('Variasi','${(order['product_variant_snapshot'] as Map)['color']??'-'} • ${(order['product_variant_snapshot'] as Map)['ram']??'-'} RAM / ${(order['product_variant_snapshot'] as Map)['storage']??'-'}'),
+        const Divider(height:24),
+        line(paylater?'Uang Muka Dibayar':'Total Dibayar',money(amount)),
+        if(paylater) line('Tenor','${order['tenor_months']??'-'} bulan'),
+        if(paylater) line('Cicilan per bulan',money(order['monthly_installment']??0)),
+        line('Status Pembayaran',paylater?'Uang muka terkonfirmasi':'Lunas / pembayaran terkonfirmasi'),
+        line('Status Invoice','TERKONFIRMASI'),
+        if(order['shipping_method']!=null)line('Pengiriman',order['shipping_method'].toString()),
+        if(order['pickup_store_name']!=null)line('Toko Pengambilan',order['pickup_store_name'].toString()),
+        const Divider(height:24),
+        const Center(child:Text('Terima kasih telah bertransaksi menggunakan MyPay.',textAlign:TextAlign.center,style:TextStyle(color:Colors.black54))),
+      ])))]));
+  }
+}
+
 class CashPurchaseOrdersPage extends StatefulWidget {
   final Future<void> Function(String orderId) onPay;
   const CashPurchaseOrdersPage({super.key,required this.onPay});
@@ -2922,6 +2959,7 @@ class _CashPurchaseOrdersPageState extends State<CashPurchaseOrdersPage>{
       if(r['product_variant_snapshot'] is Map && (r['product_variant_snapshot'] as Map).isNotEmpty)Text('Variasi: ${((r['product_variant_snapshot'] as Map)['color']??'Warna tidak dicatat')} • ${((r['product_variant_snapshot'] as Map)['ram']??'-')} RAM / ${((r['product_variant_snapshot'] as Map)['storage']??'-')}'),
       if(r['pickup_store_name']!=null)Text('Toko pengambilan: ${r['pickup_store_name']}\n${r['pickup_store_address']??''}'),
       Text(r['purchase_type']=='paylater' ? 'Uang muka: ${r['payment_status']=='dp_paid'?'Sudah dibayar':r['payment_status']=='pending'?'Menunggu pembayaran':'Belum dibayar'}' : 'Pembayaran: ${r['payment_status']=='paid'?'Lunas':r['payment_status']=='pending'?'Menunggu pembayaran':'Belum dibayar'}'),
+      if(r['payment_status']=='paid' || r['payment_status']=='dp_paid') Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_MyPayInvoicePage(order:r,merchant:(r['merchant_name']??'MyPay').toString()))),icon:const Icon(Icons.receipt_long_outlined),label:const Text('Lihat Invoice'))),
       if(r['purchase_type']=='paylater') Text('Tenor: ${r['tenor_months']??'-'} bulan • Cicilan: ${money(r['monthly_installment']??0)}/bulan'),
       if(r['purchase_type']=='paylater' && r['payment_status']!='dp_paid' && r['payment_status']!='cancelled') Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>_cancelPayLater(r['id'].toString()),icon:const Icon(Icons.cancel_outlined),label:const Text('Batalkan Pesanan'))),
       Text('Pengiriman: ${r['shipping_status']} • ${r['shipping_method']}'),
@@ -2987,6 +3025,7 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
       const SizedBox(height:8),Row(children:[Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:5),decoration:BoxDecoration(color:!paid?Colors.orange.shade50:status=='Dikirim'?Colors.green.shade50:Colors.blue.shade50,borderRadius:BorderRadius.circular(20)),child:Text(status,style:TextStyle(fontWeight:FontWeight.bold,color:!paid?Colors.orange.shade800:status=='Dikirim'?Colors.green.shade800:Colors.blue.shade800))),const Spacer(),Text(money(r['proposed_down_payment']),style:const TextStyle(fontWeight:FontWeight.bold))]),
       const SizedBox(height:6),Text('Status pengajuan: ${statusLabel(r['status'],r['cancellation_source'])}'),
       if(paid)Text('Status pengiriman: $shipping')else const Text('Menunggu pembayaran uang muka. Status berubah otomatis setelah pembayaran terkonfirmasi.',style:TextStyle(color:Colors.black54,fontSize:12)),
+      if(paid) Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_MyPayInvoicePage(order:{...r,'product_brand':p['brand'],'product_model':p['model'],'down_payment_amount':r['proposed_down_payment']},merchant:'MyPay PayLater'))),icon:const Icon(Icons.receipt_long_outlined),label:const Text('Lihat Invoice'))),
       const SizedBox(height:6),Text('Tenor: ${r['tenor_months']} bulan • Kurir: ${r['shipping_method']??'JNE (Reguler)'}',style:const TextStyle(fontSize:12,color:Colors.black54)),
       if(r['refund_request'] is Map) Padding(padding:const EdgeInsets.only(top:10),child:Text('Pembatalan & Refund: ${refundStatusLabel(r['refund_request']['status'])}',style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF145DA0)))),
       if(paid && shipping=='Di proses' && r['refund_request']==null) Padding(padding:const EdgeInsets.only(top:10),child:OutlinedButton.icon(onPressed:()=>showRefundRequestDialog(context,orderType:'credit',orderId:r['id'].toString(),orderNumber:(r['order_number']??'-').toString()).then((sent){if(sent&&mounted)setState(()=>orders=loadOrders());}),icon:const Icon(Icons.assignment_return_outlined),label:const Text('Ajukan Pembatalan & Refund'))),
