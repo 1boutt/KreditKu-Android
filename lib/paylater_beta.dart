@@ -1073,3 +1073,21 @@ _MerchantPromo('Mi Points Center','Lihat kupon dan penawaran Xiaomi yang berlaku
 _MerchantPromo('Situs resmi Xiaomi','Jelajahi produk dan program pembayaran resmi Xiaomi.')]
 };
 class _Merchant {
+  final String name;
+  final String mark;
+  final Color color;
+  final String description;
+
+  const _Merchant(this.name, this.mark, this.color, this.description);
+
+  String get logoUrl {
+    final domain = switch (name) {
+      'Erafone' => 'erafone.com',
+      'Erablue' => 'erablue.com',
+      'Topsell' => 'topsell.id',
+      'Sentraponsel' => 'sentraponsel.com',
+      _ => 'mi.com',
+    };
+    return 'https://www.google.com/s2/favicons?domain=$domain&sz=128';
+  }
+}
