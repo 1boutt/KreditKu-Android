@@ -179,44 +179,75 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
     }
   }
   Future<List<Map<String, dynamic>>> _loadOrders() async {
-    final db = Supabase.instance.client, uid = db.auth.currentUser?.id;
+    final db = Supabase.instance.client;
+    final uid = db.auth.currentUser?.id;
     if (uid == null) return <Map<String, dynamic>>[];
-    var credit = <Map<String, dynamic>>[];
-    var cash = <Map<String, dynamic>>[];
-    try {
-      credit = List<Map<String, dynamic>>.from(await db.from('credit_applications')
-        .select('id,order_number,product_id,status,shipping_status,proposed_down_payment,tenor_months,created_at,merchant_name,cancellation_source')
-        .eq('customer_id', uid).eq('merchant_name', widget.merchant.name).eq('is_archived', false).order('created_at', ascending: false));
-    } catch (e) { debugPrint('Merchant credit orders load failed: $e'); }
-    try {
-      cash = List<Map<String, dynamic>>.from(await db.from('cash_purchase_orders')
-        .select('id,order_number,product_brand,product_model,unit_price,payment_status,payment_method,shipping_status,created_at,merchant_name,purchase_type,down_payment_amount,tenor_months,monthly_installment,financed_amount,product_variant_snapshot')
-        .eq('customer_id', uid).eq('merchant_name', widget.merchant.name).order('created_at', ascending: false));
-    } catch (e) { debugPrint('Merchant cash orders load failed: $e'); }
+
+    // Ambil kolom lengkap agar perubahan/variasi skema tabel tidak membuat
+    // seluruh riwayat transaksi gagal dimuat hanya karena satu kolom opsional.
+    final creditRows = List<Map<String, dynamic>>.from(
+      await db.from('credit_applications')
+        .select('*')
+        .eq('customer_id', uid)
+        .order('created_at', ascending: false),
+    );
+    final cashRows = List<Map<String, dynamic>>.from(
+      await db.from('cash_purchase_orders')
+        .select('*')
+        .eq('customer_id', uid)
+        .order('created_at', ascending: false),
+    );
+
+    bool belongsToThisMerchant(Map<String, dynamic> row) {
+      final savedName = (row['merchant_name'] ?? '').toString().trim().toLowerCase();
+      return savedName == widget.merchant.name.trim().toLowerCase();
+    }
+
+    final credit = creditRows
+      .where((row) => row['is_archived'] != true && belongsToThisMerchant(row))
+      .toList();
+    final cash = cashRows.where(belongsToThisMerchant).toList();
+
     if (credit.isNotEmpty) {
       try {
         final productIds = credit.map((r) => r['product_id'].toString()).toSet().toList();
         final products = List<Map<String, dynamic>>.from(
           await db.from('products').select('id,brand,model').inFilter('id', productIds));
         final byId = {for (final p in products) p['id'].toString(): p};
-        for (final row in credit) { row['products'] = byId[row['product_id'].toString()]; }
-      } catch (e) { debugPrint('Merchant product names load failed: $e'); }
+        for (final row in credit) {
+          row['products'] = byId[row['product_id'].toString()];
+        }
+      } catch (e) {
+        debugPrint('Merchant product names load failed: $e');
+      }
     }
+
     final rows = <Map<String, dynamic>>[];
-    for (final r in credit) rows.add({...r, '_kind': 'credit'});
-    for (final r in cash) rows.add({...r, '_kind': 'cash'});
-    rows.sort((a,b) => (b['created_at'] ?? '').toString().compareTo((a['created_at'] ?? '').toString()));
+    for (final row in credit) rows.add({...row, '_kind': 'credit'});
+    for (final row in cash) rows.add({...row, '_kind': 'cash'});
+    rows.sort((a, b) {
+      final dateA = DateTime.tryParse((a['created_at'] ?? '').toString()) ?? DateTime(1970);
+      final dateB = DateTime.tryParse((b['created_at'] ?? '').toString()) ?? DateTime(1970);
+      return dateB.compareTo(dateA);
+    });
+
     if (rows.isNotEmpty) {
       try {
-        final ids=rows.map((r)=>r['id'].toString()).toList();
-        final refunds=List<Map<String,dynamic>>.from(await db.from('refund_requests').select('id,order_type,order_id,status')
-          .inFilter('order_id',ids).inFilter('order_type',['cash','credit']));
-        for(final row in rows) {
-          final type=row['_kind']=='cash'?'cash':'credit';
-          final found=refunds.where((x)=>x['order_type']==type&&x['order_id'].toString()==row['id'].toString()).toList();
-          row['refund_request']=found.isEmpty?null:found.first;
+        final ids = rows.map((r) => r['id'].toString()).toList();
+        final refunds = List<Map<String, dynamic>>.from(
+          await db.from('refund_requests')
+            .select('id,order_type,order_id,status')
+            .inFilter('order_id', ids)
+            .inFilter('order_type', ['cash', 'credit']));
+        for (final row in rows) {
+          final type = row['_kind'] == 'cash' ? 'cash' : 'credit';
+          final found = refunds.where((x) =>
+            x['order_type'] == type && x['order_id'].toString() == row['id'].toString()).toList();
+          row['refund_request'] = found.isEmpty ? null : found.first;
         }
-      } catch(e) { debugPrint('Merchant refund list load failed: $e'); }
+      } catch (e) {
+        debugPrint('Merchant refund list load failed: $e');
+      }
     }
     return rows;
   }
@@ -559,10 +590,23 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
     future: orders,
     builder: (context, snapshot) {
       if (snapshot.hasError) {
-        return Center(child: TextButton.icon(
-          onPressed: () => setState(() => orders = _loadOrders()),
-          icon: const Icon(Icons.refresh),
-          label: const Text('Muat ulang transaksi'),
+        return Center(child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.cloud_off_outlined, size: 42, color: Colors.blueGrey),
+            const SizedBox(height: 10),
+            const Text('Riwayat transaksi belum dapat dimuat.',
+              textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            const Text('Periksa koneksi internet, lalu coba muat ulang.',
+              textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => setState(() => orders = _loadOrders()),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Muat ulang transaksi'),
+            ),
+          ]),
         ));
       }
       if (snapshot.connectionState != ConnectionState.done) {
@@ -608,7 +652,12 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
       type: BottomNavigationBarType.fixed,
       selectedItemColor: widget.merchant.color,
       unselectedItemColor: Colors.black54,
-      onTap: (index) => setState(() => selectedMerchantTab = index),
+      onTap: (index) => setState(() {
+        selectedMerchantTab = index;
+        // Muat ulang saat menu Transaksi/Refund dibuka agar pesanan yang
+        // baru dibuat atau dibayar langsung terlihat tanpa keluar-masuk toko.
+        if (index == 2 || index == 3) orders = _loadOrders();
+      }),
       items: const [
         BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Home Produk'),
         BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Profil'),
