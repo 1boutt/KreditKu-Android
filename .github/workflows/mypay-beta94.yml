@@ -31,7 +31,7 @@ jobs:
           import re
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           text = manifest.read_text()
-          text = re.sub(r'android:label="[^"]+"', 'android:label="Freshin Gadget"', text, count=1)
+          text = re.sub(r'android:label="[^"]+"', 'android:label="MyPay"', text, count=1)
           text = re.sub(r'android:icon="@[^"]+"', 'android:icon="@drawable/mypay_launcher"', text, count=1)
           if 'android:scheme="freshingadget"' not in text:
               activity_end = text.find("</activity>")
@@ -258,7 +258,7 @@ jobs:
       - name: Read app version
         id: version
         run: |
-          VERSION="1.0.0-beta+94"
+          VERSION="1.0.0-beta+95"
           test -n "$VERSION"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
