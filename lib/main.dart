@@ -2231,7 +2231,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       });
       final remaining=const Duration(seconds:2)-DateTime.now().difference(loadingStartedAt);
       if(remaining>Duration.zero)await Future<void>.delayed(remaining);
-      if(loadingVisible){paymentNavigator!.pop();loadingVisible=false;await loadingDialog;}
+      if(loadingVisible){paymentNavigator.pop();loadingVisible=false;await loadingDialog;}
       final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
       if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Pembayaran belum dapat dibuat.').toString());
       final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
@@ -2254,7 +2254,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       )));
       if(uiContext.mounted)ScaffoldMessenger.of(uiContext).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui setelah konfirmasi Tipzy diterima.')));
     }catch(e){
-      if(loadingVisible){paymentNavigator!.pop();loadingVisible=false;await loadingDialog;}
+      if(loadingVisible){paymentNavigator.pop();loadingVisible=false;await loadingDialog;}
       if(uiContext.mounted)ScaffoldMessenger.of(uiContext).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
     }
   }
