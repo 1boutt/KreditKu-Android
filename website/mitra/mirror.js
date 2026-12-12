@@ -14,7 +14,11 @@
  if(nav&&Array.isArray(c.nav)){
    nav.innerHTML=c.nav.map((v,i)=>'<a href="#katalog" data-nav="'+i+'">'+String(v).replace(/[&<>"]/g,'')+'</a>').join("");
    nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{
-     const s=$("#search");if(s){s.value=a.textContent; s.dispatchEvent(new Event("input",{bubbles:true}));}
+     const label=a.textContent.trim().toLowerCase();
+     const tiles=Array.from($("#tiles")?.querySelectorAll(".tile")||[]);
+     const match=tiles.find(t=>t.dataset.category===label);
+     if(match)match.click();
+     else $("#katalog")?.scrollIntoView({behavior:"smooth",block:"start"});
    }));
  }
  const benefits=$("#benefits");
