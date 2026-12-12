@@ -1774,11 +1774,11 @@ class PartnerMerchantBanner extends StatelessWidget {
   const PartnerMerchantBanner({super.key});
 
   static const List<Map<String, dynamic>> _partners = [
-    {'name':'Erafone','mark':'ERA','color':Color(0xFFD32F2F)},
-    {'name':'Erablue','mark':'EB','color':Color(0xFF1976D2)},
-    {'name':'Topsell','mark':'TOP','color':Color(0xFFE53935)},
-    {'name':'Sentraponsel','mark':'SP','color':Color(0xFF1565C0)},
-    {'name':'Xiaomi Online Store','mark':'mi','color':Color(0xFFFF6900)},
+    {'name':'Erafone','mark':'ERA','color':Color(0xFFD32F2F),'logo':'https://www.google.com/s2/favicons?domain=erafone.com&sz=128'},
+    {'name':'Erablue','mark':'EB','color':Color(0xFF1976D2),'logo':'https://www.google.com/s2/favicons?domain=erablue.id&sz=128'},
+    {'name':'Topsell','mark':'TOP','color':Color(0xFFE53935),'logo':'https://www.google.com/s2/favicons?domain=topsellbelanja.com&sz=128'},
+    {'name':'Sentraponsel','mark':'SP','color':Color(0xFF1565C0),'logo':'https://www.google.com/s2/favicons?domain=sentraponsel.com&sz=128'},
+    {'name':'Xiaomi Online Store','mark':'mi','color':Color(0xFFFF6900),'logo':'https://www.google.com/s2/favicons?domain=mi.co.id&sz=128'},
   ];
 
   @override
@@ -1815,7 +1815,7 @@ class PartnerMerchantBanner extends StatelessWidget {
           padding:const EdgeInsets.fromLTRB(12,11,12,12),
           decoration:BoxDecoration(color:Colors.white.withOpacity(.96),borderRadius:BorderRadius.circular(17)),
           child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            const Text('MITRA KAMI !!',style:TextStyle(color:Color(0xFF073B70),fontSize:15,fontWeight:FontWeight.w900,letterSpacing:.7)),
+            const Text('BELANJA DI SINI !!',style:TextStyle(color:Color(0xFF073B70),fontSize:15,fontWeight:FontWeight.w900,letterSpacing:.7)),
             const SizedBox(height:10),
             LayoutBuilder(builder:(context,constraints){
               final itemWidth=(constraints.maxWidth-10)/2;
@@ -1827,10 +1827,11 @@ class PartnerMerchantBanner extends StatelessWidget {
                     width:itemWidth,
                     child:Row(children:[
                       Container(
-                        width:35,height:35,
+                        width:35,height:35,padding:const EdgeInsets.all(4),
                         alignment:Alignment.center,
-                        decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(10),boxShadow:[BoxShadow(color:color.withOpacity(.18),blurRadius:5,offset:const Offset(0,2))]),
-                        child:Text(partner['mark'] as String,textAlign:TextAlign.center,style:TextStyle(color:Colors.white,fontSize:(partner['mark'] as String)=='SAMSUNG'?5.8:10,fontWeight:FontWeight.w900,letterSpacing:-.3)),
+                        decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(10),border:Border.all(color:color.withOpacity(.18)),boxShadow:[BoxShadow(color:color.withOpacity(.12),blurRadius:5,offset:const Offset(0,2))]),
+                        child:Image.network(partner['logo'] as String,fit:BoxFit.contain,
+                          errorBuilder:(_,__,___)=>Text(partner['mark'] as String,textAlign:TextAlign.center,style:TextStyle(color:color,fontSize:10,fontWeight:FontWeight.w900))),
                       ),
                       const SizedBox(width:7),
                       Expanded(child:Text(partner['name'] as String,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFF263746),fontSize:10.8,fontWeight:FontWeight.w700,height:1.15))),
@@ -2166,7 +2167,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     if(!mounted)return;
     final tipzy=Map<String,dynamic>.from(status['tipzy'] is Map?status['tipzy'] as Map:<String,dynamic>{});
     final channels=List<Map<String,dynamic>>.from((tipzy['channels'] is List?tipzy['channels'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
-    await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+    final selectedChannel = await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
       title:const Text('Pilih metode pembayaran'),
       content:SizedBox(width:double.maxFinite,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         const Text('Pilih kanal pembayaran untuk menyelesaikan uang muka pesanan Anda.'),
@@ -2181,14 +2182,19 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         ...channels.map((channel){
           final code=(channel['code']??'').toString();
           final label=(channel['label']??code).toString();
-          return _paymentChoiceTile(ctx,title:label,subtitle:channel['requires_phone']==true?'Perlu nomor HP':'Tersedia',icon:Icons.payment,enabled:tipzy['available']==true&&code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startTipzyCashPayment(orderId,code,merchantName:merchantName,requiresPhone:channel['requires_phone']==true);});
+          return _paymentChoiceTile(ctx,title:label,subtitle:channel['requires_phone']==true?'Perlu nomor HP':'Tersedia',icon:Icons.payment,enabled:tipzy['available']==true&&code.isNotEmpty,onTap:()=>Navigator.pop(ctx,code));
         }),
       ]))),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Nanti'))],
     ));
+    if(selectedChannel!=null){
+      final selected=channels.firstWhere((c)=>(c['code']??'').toString()==selectedChannel);
+      await _startTipzyCashPayment(orderId,selectedChannel,merchantName:merchantName,requiresPhone:selected['requires_phone']==true);
+    }
   }
 
   Future<void> _startTipzyCashPayment(String orderId,String channel,{required String merchantName,bool requiresPhone=false}) async {
+    bool loadingVisible=false;
     try {
       String? phone;
       if(requiresPhone){
@@ -2201,9 +2207,24 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         controller.dispose();
         if(phone==null||phone.isEmpty)return;
       }
+      final loadingStartedAt=DateTime.now();
+      loadingVisible=true;
+      unawaited(showDialog<void>(context:context,barrierDismissible:false,builder:(ctx)=>const PopScope(
+        canPop:false,
+        child:Dialog(child:Padding(padding:EdgeInsets.symmetric(horizontal:24,vertical:26),child:Column(
+          mainAxisSize:MainAxisSize.min,children:[
+            SizedBox(width:34,height:34,child:CircularProgressIndicator(strokeWidth:3)),
+            SizedBox(height:16),
+            Text('Silahkan Tunggu Anda sedang di alihkan ke halaman pembayaran',textAlign:TextAlign.center,style:TextStyle(fontWeight:FontWeight.w700,height:1.4)),
+          ],
+        ))),
+      )));
       final response=await supabase.functions.invoke('tipzy-create-cash-payment',body:{
         'cash_order_id':orderId,'payment_channel':channel,if(phone!=null)'phone':phone,
       });
+      final remaining=const Duration(seconds:2)-DateTime.now().difference(loadingStartedAt);
+      if(remaining>Duration.zero)await Future<void>.delayed(remaining);
+      if(mounted&&loadingVisible){Navigator.of(context,rootNavigator:true).pop();loadingVisible=false;}
       final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
       if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Pembayaran belum dapat dibuat.').toString());
       final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
@@ -2224,7 +2245,10 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         onChangePaymentMethod:()=>_showCashPurchasePaymentChooser(orderId),
       )));
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui setelah konfirmasi Tipzy diterima.')));
-    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+    }catch(e){
+      if(mounted&&loadingVisible){Navigator.of(context,rootNavigator:true).pop();loadingVisible=false;}
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+    }
   }
 
   Widget _paymentChoiceTile(BuildContext ctx,{required String title,required String subtitle,required IconData icon,required bool enabled,required VoidCallback onTap}) {
