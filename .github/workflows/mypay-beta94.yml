@@ -272,6 +272,6 @@ jobs:
             MyPay Beta 95 — perbaikan identitas aplikasi MyPay dan pembaruan lima halaman web mitra.
             Perbaikan pemilih merchant/cabang dan metode pengiriman, serta pencocokan kota untuk status ketersediaan cabang.
           files: build/app/outputs/flutter-apk/app-release.apk
-          prerelease: true
+          prerelease: false
           make_latest: false
           fail_on_unmatched_files: true
