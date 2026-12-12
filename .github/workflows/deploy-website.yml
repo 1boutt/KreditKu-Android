@@ -1,4 +1,4 @@
-name: Deploy Freshin Gadget Website
+name: Deploy MyPay Website
 on:
   push:
     branches: [main, mypay-partner-storefronts]
