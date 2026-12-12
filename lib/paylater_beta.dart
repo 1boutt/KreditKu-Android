@@ -323,11 +323,11 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
       final payment = _cleanOrderStatus(row['payment_status'] ?? 'unpaid');
       final payLater = _cleanOrderStatus(row['purchase_type']) == 'paylater';
       if (payment.contains('cancel')) return 'Dibatalkan';
-      if (payment == 'failed' || payment == 'expired' ||
-          payment == 'payment failed') return 'Pembayaran gagal';
-      // Semua metode pembayaran (termasuk uang muka/DP dan transfer bank)
-      // tetap menunggu sampai status pembayaran benar-benar terkonfirmasi paid.
-      if (payment != 'paid') {
+      // Semua metode pembayaran tetap menunggu sampai gateway/admin
+      // mengonfirmasi pembayaran. dp_paid adalah konfirmasi khusus uang muka.
+      const confirmedPayment = ['paid', 'dp paid', 'confirmed', 'success',
+        'succeeded', 'settled', 'completed'].contains(payment);
+      if (!confirmedPayment) {
         return payLater ? 'Menunggu Pembayaran Uang Muka' : 'Menunggu Pembayaran';
       }
       return _fulfillmentLabel(row);
