@@ -55,3 +55,81 @@
 .theme-xiaomi .mypay-product-card{border-radius:4px;box-shadow:none}
 .theme-xiaomi .mypay-detail{border-radius:3px}
 @media(max-width:600px){.theme-erablue .hero,.theme-topsell .hero,.theme-xiaomi .hero{border-radius:6px}}
+
+
+/* MyPay storefront refresh: premium commerce layout, brand-inspired but independently operated. */
+:root{--radius-card:14px;--shadow-card:0 8px 28px rgba(18,35,54,.07)}
+body{background:#f5f6f8;letter-spacing:-.01em}
+.topline{font-size:11px;letter-spacing:.035em;padding:8px 14px}
+.header{box-shadow:0 3px 18px rgba(20,34,48,.045)}
+.head{padding:17px 0;gap:22px}
+.wordmark{font-size:27px;letter-spacing:-1.3px}
+.search input{border-radius:999px;background:#f4f6f8;padding:13px 18px}
+.icon-btn{border-radius:999px;padding:10px 17px;transition:transform .16s,box-shadow .16s}
+.icon-btn:hover,.mypay-detail:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(15,25,40,.12)}
+.nav{padding:0 0 14px;gap:27px}
+.nav a{position:relative}
+.nav a:hover:after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:2px;background:var(--brand)}
+.wrap{padding-top:25px}
+.crumb{font-size:12px;color:#82909d}
+.hero{min-height:310px;border-radius:20px;padding:clamp(28px,5vw,60px);box-shadow:0 14px 35px rgba(20,30,45,.10)}
+.hero h1{font-size:clamp(32px,4.7vw,54px);max-width:720px;letter-spacing:-1.9px}
+.hero p{font-size:15px;max-width:620px}
+.hero-mark{font-size:clamp(100px,17vw,190px);text-shadow:0 10px 35px rgba(0,0,0,.1)}
+.benefit-row{gap:12px;margin-top:18px}
+.benefit{border-radius:12px;box-shadow:0 3px 12px rgba(20,35,50,.035);display:flex;align-items:center;gap:9px}
+.benefit:before{content:"✓";display:grid;place-items:center;flex:0 0 24px;height:24px;border-radius:50%;background:var(--soft);color:var(--brand);font-weight:900}
+.section{margin-top:38px}
+.section-head h2{font-size:25px;letter-spacing:-.8px}
+.section-head p{font-size:13px}
+.chip{border-radius:999px;padding:10px 17px;transition:.15s}
+.tile-grid{gap:14px}
+.tile{border-radius:13px;padding:18px;box-shadow:0 3px 13px rgba(20,35,50,.035)}
+.tile:hover{box-shadow:0 10px 24px rgba(20,35,50,.09)}
+.promo{border-radius:15px;padding:22px;box-shadow:0 4px 16px rgba(20,35,50,.035)}
+.wide-promo{min-height:150px;display:flex;flex-direction:column;justify-content:center;border-radius:18px;padding:30px}
+.catalog{border:1px solid #e9edf1;border-radius:16px;box-shadow:var(--shadow-card)}
+.mypay-catalog-heading{margin-bottom:18px}
+.mypay-catalog-heading h3{font-size:24px;letter-spacing:-.8px}
+.mypay-product-grid{gap:16px}
+.mypay-product-card{border-radius:14px;box-shadow:var(--shadow-card);transition:transform .18s,box-shadow .18s}
+.mypay-product-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(18,35,54,.12)}
+.mypay-product-image{height:205px;background:linear-gradient(180deg,#fff,#fafbfc)}
+.mypay-product-info{padding:15px;gap:8px}
+.mypay-product-info h4{font-size:14px;min-height:40px}
+.mypay-price{font-size:17px}
+.mypay-detail{border-radius:999px;padding:11px}
+.mypay-detail-dialog{border-radius:20px;box-shadow:0 20px 70px rgba(0,0,0,.25)}
+.notice{background:#fff;border:1px solid var(--line);padding:13px 15px;border-radius:10px;line-height:1.6}
+.footer{margin-top:20px}
+.footer a{font-weight:750}
+.theme-erafone .hero{background:linear-gradient(110deg,#a90f21 0%,#e32932 58%,#ff8a24 115%)}
+.theme-erafone .topline{background:#a90f21}
+.theme-erablue .hero{background:linear-gradient(110deg,#064b91 0%,#0879bd 58%,#19a6c5 115%);border-radius:15px}
+.theme-erablue .topline{background:#064b91}
+.theme-topsell .hero{background:linear-gradient(110deg,#182229 0%,#303e43 65%,#71852b 120%);border-radius:12px}
+.theme-topsell .topline{background:#182229}
+.theme-topsell .mypay-detail{background:#c8ec32;color:#202b32}
+.theme-sentraponsel .hero{background:linear-gradient(110deg,#06696f 0%,#0b9294 65%,#f4a340 130%);border-radius:20px}
+.theme-sentraponsel .topline{background:#06696f}
+.theme-xiaomi .hero{background:linear-gradient(110deg,#171717 0%,#292929 68%,#ff6900 140%);border-radius:5px}
+.theme-xiaomi .topline{background:#191919}
+.theme-xiaomi .wordmark{color:#191919}
+.theme-xiaomi .mypay-detail{background:#ff6900;color:white}
+@media(max-width:760px){
+ .head{padding:12px 0}
+ .wordmark{font-size:23px}
+ .hero{min-height:235px;border-radius:15px;padding:25px 21px}
+ .hero h1{font-size:32px;letter-spacing:-1.1px}
+ .hero p{font-size:13px}
+ .nav{gap:19px}
+ .section{margin-top:30px}
+ .section-head h2{font-size:21px}
+ .mypay-product-grid{gap:10px}
+ .mypay-product-image{height:155px}
+ .mypay-product-info{padding:11px}
+ .mypay-product-info h4{font-size:13px}
+ .mypay-price{font-size:15px}
+ .wide-promo{min-height:125px;padding:22px}
+}
+@media(min-width:1100px){.container{width:min(1280px,calc(100% - 56px))}}
