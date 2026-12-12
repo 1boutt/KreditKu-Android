@@ -230,6 +230,9 @@ jobs:
           print("Android permissions and KreditKu email verification deep link verified.")
           PY
 
+      - name: Validate MyPay storefront JavaScript
+        run: node --input-type=module --check < website/mitra/storefront.js
+
       - name: Install dependencies
         run: flutter pub get
 
