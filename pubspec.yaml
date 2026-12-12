@@ -1,7 +1,7 @@
 name: kreditku
 description: MyPay PayLater - belanja smartphone sekarang, bayar dengan limit PayLater.
 publish_to: 'none'
-version: 1.0.0-beta+87
+version: 1.0.0-beta+88
 environment:
   sdk: '>=3.3.0 <4.0.0'
 dependencies:
