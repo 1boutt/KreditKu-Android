@@ -5,7 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 typedef MerchantProductAction = Future<void> Function(Map<String, dynamic> product, String merchantName);
-typedef MerchantOrderPaymentAction = Future<void> Function(String orderId);
+typedef MerchantOrderPaymentAction = Future<void> Function(BuildContext routeContext, String orderId);
 typedef MerchantCreditAction = Future<void> Function(String merchantName);
 typedef MerchantRefundAction = Future<bool> Function(String merchantName, String orderType, String orderId, String orderNumber);
 
@@ -545,7 +545,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
               if (!cash) Padding(padding: const EdgeInsets.only(top: 5), child: Text('Uang muka: ${_money.format(row['proposed_down_payment'] ?? 0)} • Tenor ${row['tenor_months'] ?? '-'} bulan')),
               const SizedBox(height: 9),
               Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                if (unpaidCash) FilledButton.icon(onPressed: () async { await widget.onPayCashOrder(row['id'].toString()); if (mounted) setState(() => orders = _loadOrders()); },
+                if (unpaidCash) FilledButton.icon(onPressed: () async { await widget.onPayCashOrder(context, row['id'].toString()); if (mounted) setState(() => orders = _loadOrders()); },
                   icon: const Icon(Icons.payment), label: Text(row['purchase_type'] == 'paylater' ? 'Bayar Uang Muka' : 'Bayar Sekarang')),
                 if (approved) FilledButton.icon(onPressed: () => widget.onOpenCreditOrders(widget.merchant.name),
                   icon: const Icon(Icons.description_outlined), label: const Text('Kontrak & Cicilan')),
