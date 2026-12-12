@@ -1694,10 +1694,10 @@ class PartnerMerchantBanner extends StatelessWidget {
           Container(
             padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),
             decoration:BoxDecoration(color:Colors.white.withOpacity(.17),borderRadius:BorderRadius.circular(20),border:Border.all(color:Colors.white30)),
-            child:const Text('FRESHIN GADGET • MITRA RESMI',style:TextStyle(color:Colors.white,fontSize:9.5,fontWeight:FontWeight.w800,letterSpacing:.8)),
+            child:const Text('MYPAY • PILIHAN MITRA',style:TextStyle(color:Colors.white,fontSize:9.5,fontWeight:FontWeight.w800,letterSpacing:.8)),
           ),
           const Spacer(),
-          const Icon(Icons.verified_rounded,color:Colors.white,size:20),
+          const Icon(Icons.storefront_rounded,color:Colors.white,size:20),
         ]),
         const SizedBox(height:13),
         const Text('Upgrade HP-mu sekarang juga!',style:TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.w900,height:1.12)),
