@@ -183,20 +183,31 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
     final uid = db.auth.currentUser?.id;
     if (uid == null) return <Map<String, dynamic>>[];
 
-    // Ambil kolom lengkap agar perubahan/variasi skema tabel tidak membuat
-    // seluruh riwayat transaksi gagal dimuat hanya karena satu kolom opsional.
-    final creditRows = List<Map<String, dynamic>>.from(
-      await db.from('credit_applications')
-        .select('*')
-        .eq('customer_id', uid)
-        .order('created_at', ascending: false),
-    );
-    final cashRows = List<Map<String, dynamic>>.from(
-      await db.from('cash_purchase_orders')
-        .select('*')
-        .eq('customer_id', uid)
-        .order('created_at', ascending: false),
-    );
+    // Muat masing-masing sumber secara terpisah. Kegagalan satu tabel
+    // (misalnya izin/RLS atau variasi skema) tidak boleh mematikan seluruh layar.
+    var creditRows = <Map<String, dynamic>>[];
+    var cashRows = <Map<String, dynamic>>[];
+    Object? creditError;
+    Object? cashError;
+    try {
+      creditRows = List<Map<String, dynamic>>.from(
+        await db.from('credit_applications').select('*').eq('customer_id', uid),
+      );
+    } catch (e) {
+      creditError = e;
+      debugPrint('Merchant credit orders load failed: $e');
+    }
+    try {
+      cashRows = List<Map<String, dynamic>>.from(
+        await db.from('cash_purchase_orders').select('*').eq('customer_id', uid),
+      );
+    } catch (e) {
+      cashError = e;
+      debugPrint('Merchant cash orders load failed: $e');
+    }
+    if (creditError != null && cashError != null) {
+      throw StateError('Riwayat pesanan tidak dapat diakses dari kedua sumber data.');
+    }
 
     bool belongsToThisMerchant(Map<String, dynamic> row) {
       final savedName = (row['merchant_name'] ?? '').toString().trim().toLowerCase();
@@ -622,6 +633,15 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
     transactionSearch.dispose();
     super.dispose();
   }
+  Widget _buildSelectedMerchantTab() {
+    switch (selectedMerchantTab) {
+      case 0: return _catalogTab();
+      case 1: return MerchantProfileTab(merchant: widget.merchant);
+      case 2: return _ordersTab(refunds: false);
+      case 3: return _ordersTab(refunds: true);
+      default: return _catalogTab();
+    }
+  }
   @override Widget build(BuildContext context) => DefaultTabController(length: 4, child: Scaffold(
     backgroundColor: const Color(0xFFF4F7FB),
     appBar: AppBar(title: Row(children: [
@@ -638,15 +658,10 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
       const SizedBox(width: 10),
       Expanded(child: Text(widget.merchant.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
     ])),
-    body: IndexedStack(
-      index: selectedMerchantTab,
-      children: [
-        _catalogTab(),
-        MerchantProfileTab(merchant: widget.merchant),
-        _ordersTab(refunds: false),
-        _ordersTab(refunds: true),
-      ],
-    ),
+    // Render hanya tab yang sedang dipilih. IndexedStack sebelumnya
+    // membangun semua halaman sekaligus; error pada halaman tersembunyi
+    // dapat membuat seluruh area merchant tampak kosong/abu-abu.
+    body: _buildSelectedMerchantTab(),
     bottomNavigationBar: BottomNavigationBar(
       currentIndex: selectedMerchantTab,
       type: BottomNavigationBarType.fixed,
