@@ -1717,7 +1717,13 @@ class PartnerMerchantBanner extends StatelessWidget {
                 spacing:10,runSpacing:10,
                 children:_partners.map((partner){
                   final color=partner['color'] as Color;
-                  return SizedBox(
+                  return InkWell(
+                    borderRadius:BorderRadius.circular(12),
+                    onTap: partner['slug']==null ? null : () async {
+                      final url='https://1boutt.github.io/KreditKu-Android/mitra/'+partner['slug']+'/';
+                      await launchUrl(Uri.parse(url),mode:LaunchMode.inAppBrowserView);
+                    },
+                    child:SizedBox(
                     width:itemWidth,
                     child:Row(children:[
                       Container(
@@ -1729,7 +1735,7 @@ class PartnerMerchantBanner extends StatelessWidget {
                       const SizedBox(width:7),
                       Expanded(child:Text(partner['name'] as String,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFF263746),fontSize:10.8,fontWeight:FontWeight.w700,height:1.15))),
                     ]),
-                  );
+                  ));
                 }).toList(),
               );
             }),
