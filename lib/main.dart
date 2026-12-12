@@ -2254,7 +2254,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       )));
       if(uiContext.mounted)ScaffoldMessenger.of(uiContext).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui setelah konfirmasi Tipzy diterima.')));
     }catch(e){
-      if(loadingVisible){paymentNavigator.pop();loadingVisible=false;await loadingDialog;}
+      if(loadingVisible){paymentNavigator?.pop();loadingVisible=false;await loadingDialog;}
       if(uiContext.mounted)ScaffoldMessenger.of(uiContext).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
     }
   }
