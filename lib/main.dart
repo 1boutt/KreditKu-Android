@@ -741,7 +741,7 @@ class KreditKuUpdateService {
       List<String>? versionParts;
       var latestBuild = 0;
       for (final item in decoded.whereType<Map<String, dynamic>>()) {
-        if (item['draft'] == true || item['prerelease'] == true) continue;
+        if (item['draft'] == true) continue;
         final tag = (item['tag_name'] ?? '')
             .toString()
             .replaceFirst(RegExp(r'^v'), '');
