@@ -633,6 +633,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
     transactionSearch.dispose();
     super.dispose();
   }
+  // Lazy tab rendering keeps inactive merchant pages from affecting the visible page.
   Widget _buildSelectedMerchantTab() {
     switch (selectedMerchantTab) {
       case 0: return _catalogTab();
