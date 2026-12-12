@@ -443,7 +443,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
       ? widget.products
       : widget.products.where((p) => selectedCodes.contains((p['brand'] ?? '').toString().trim().toUpperCase())).toList();
     return RefreshIndicator(
-      onRefresh: () async { setState(() => orders = _loadOrders()); await orders; },
+      onRefresh: _refreshOrders,
       child: CustomScrollView(slivers: [
         SliverToBoxAdapter(child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
