@@ -64,3 +64,42 @@ body{background:#fff}
  .mypay-catalog-heading h3{font-size:18px}
  .section{margin-top:24px}
 }
+
+/* Individual visual language based on each partner's public storefront */
+.theme-erafone{--brand:#e21d2b;--accent:#ff7a22;--soft:#fff0f0;--paper:#fff}
+.theme-erafone .header{border-bottom:2px solid #e21d2b}
+.theme-erafone .hero{background:linear-gradient(105deg,#c8102e 0%,#ef3340 62%,#ff8c36 100%);border-radius:0;min-height:310px}
+.theme-erafone .wordmark{font-style:italic;font-weight:950}
+.theme-erablue{--brand:#0757a5;--accent:#00a8d6;--soft:#e9f5ff;--paper:#f7faff}
+.theme-erablue .topline{background:#063c77}
+.theme-erablue .hero{background:linear-gradient(110deg,#064b91,#087dc3 72%,#17b7d4);border-radius:8px}
+.theme-erablue .wordmark{color:#0757a5;letter-spacing:-1.4px}
+.theme-topsell{--brand:#222d32;--accent:#c8ec32;--soft:#f4f8e7;--paper:#f5f7f4}
+.theme-topsell .topline{background:#202b32;color:#d8f25b}
+.theme-topsell .header{background:#fff}
+.theme-topsell .nav{background:#202b32;color:#fff;padding:12px 14px;margin-bottom:0}
+.theme-topsell .nav a:hover{color:#c8ec32}
+.theme-topsell .hero{background:linear-gradient(115deg,#172329,#35464a);border-radius:8px;min-height:285px}
+.theme-topsell .hero-mark{color:#c8ec32;opacity:.3}
+.theme-topsell .chip.active,.theme-topsell .mypay-product-info>.mpy-btn{background:#202b32;color:#d8f25b}
+.theme-sentraponsel{--brand:#0877bd;--accent:#18b7d7;--soft:#eaf7ff;--paper:#f7f9fb}
+.theme-sentraponsel .topline{background:#073e69}
+.theme-sentraponsel .header{border-bottom:3px solid #0877bd}
+.theme-sentraponsel .hero{background:linear-gradient(110deg,#07518a,#087fc0 60%,#20b8d3);border-radius:7px;min-height:325px}
+.theme-sentraponsel .benefit{border-radius:8px;text-align:center}
+.theme-xiaomi{--brand:#191919;--accent:#ff6900;--soft:#fff1e8;--paper:#fff}
+.theme-xiaomi .topline{background:#191919;color:#fff}
+.theme-xiaomi .header{background:#191919;color:#fff;border-bottom:0}
+.theme-xiaomi .wordmark,.theme-xiaomi .nav a{color:#fff}
+.theme-xiaomi .search input{background:#fff;border-color:#555}
+.theme-xiaomi .icon-btn{background:#292929;color:#fff;border-color:#555}
+.theme-xiaomi .icon-btn.primary{background:#ff6900;border-color:#ff6900;color:#fff}
+.theme-xiaomi .nav{border-top:1px solid #333;padding-top:12px}
+.theme-xiaomi .nav a:hover{color:#ff6900}
+.theme-xiaomi .hero{background:linear-gradient(115deg,#161616,#343434 68%,#ff6900);border-radius:0;min-height:320px}
+.theme-xiaomi .hero-mark{color:#ff6900;opacity:.34}
+.theme-xiaomi .chip.active,.theme-xiaomi .mypay-product-info>.mpy-btn{background:#ff6900;border-color:#ff6900;color:#fff}
+@media(max-width:560px){
+ .theme-topsell .nav,.theme-xiaomi .nav{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}
+ .theme-xiaomi .header .wordmark{color:#ff6900}
+}
