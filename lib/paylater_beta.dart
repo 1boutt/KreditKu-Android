@@ -755,6 +755,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
               ]),
               _orderProgress(row),
               if (cash && row['purchase_type'] == 'paylater') Padding(padding: const EdgeInsets.only(top: 5), child: Text('Uang muka: ${_formatMoney(row['down_payment_amount'])} • Tenor ${row['tenor_months'] ?? '-'} bulan • Cicilan ${_formatMoney(row['monthly_installment'])}/bulan')),
+              if ((cash && (paymentState=='paid' || paymentState=='dp paid')) || (!cash && approved && _status(row).toLowerCase().contains('proses'))) Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_MerchantOrderInvoicePage(row:row,merchant:widget.merchant.name))),icon:const Icon(Icons.receipt_long_outlined),label:const Text('Lihat Invoice'))),
                if (cash && row['purchase_type'] != 'paylater') Padding(padding: const EdgeInsets.only(top: 5), child: Text('Total transaksi: ${_formatMoney(row['unit_price'])}')),
               if (!cash) Padding(padding: const EdgeInsets.only(top: 5), child: Text('Uang muka: ${_formatMoney(row['proposed_down_payment'])} • Tenor ${row['tenor_months'] ?? '-'} bulan')),
               const SizedBox(height: 9),
@@ -1072,6 +1073,26 @@ _MerchantPromo('Penawaran eksklusif Xiaomi','Cek voucher pengguna baru, tukar ta
 _MerchantPromo('Mi Points Center','Lihat kupon dan penawaran Xiaomi yang berlaku.'),
 _MerchantPromo('Situs resmi Xiaomi','Jelajahi produk dan program pembayaran resmi Xiaomi.')]
 };
+class _MerchantOrderInvoicePage extends StatelessWidget {
+  final Map<String,dynamic> row;
+  final String merchant;
+  const _MerchantOrderInvoicePage({required this.row,required this.merchant});
+  @override Widget build(BuildContext context){
+    final number=(row['order_number']??row['id']??'-').toString();
+    final date=DateTime.tryParse((row['created_at']??'').toString())?.toLocal();
+    final paylater=row['purchase_type']=='paylater';
+    final amount=paylater?(row['down_payment_amount']??row['proposed_down_payment']??0):(row['unit_price']??0);
+    Widget line(String label,String value)=>Padding(padding:const EdgeInsets.symmetric(vertical:7),child:Row(children:[SizedBox(width:118,child:Text(label,style:const TextStyle(color:Colors.black54))),Expanded(child:Text(value,style:const TextStyle(fontWeight:FontWeight.w700)))]));
+    return Scaffold(appBar:AppBar(title:const Text('Invoice MyPay')),body:ListView(padding:const EdgeInsets.all(16),children:[Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Center(child:Icon(Icons.receipt_long,color:Color(0xFF145DA0),size:42)),const Center(child:Text('INVOICE PEMBAYARAN',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900))),const Divider(height:28),
+      line('No. Invoice','INV-$number'),line('No. Pesanan',number),line('Tanggal',date==null?'-':DateFormat('dd MMM yyyy, HH:mm','id_ID').format(date)),line('Merchant',merchant),line('Produk',_productName(row).isEmpty?'Produk':_productName(row)),
+      const Divider(height:22),line(paylater?'Uang Muka':'Total Dibayar',_formatMoney(amount)),if(paylater)line('Tenor','${row['tenor_months']??'-'} bulan'),if(paylater)line('Cicilan/Bulan',_formatMoney(row['monthly_installment']??0)),
+      line('Status Pembayaran',paylater?'Uang muka terkonfirmasi':'Lunas / terkonfirmasi'),line('Status Invoice','TERKONFIRMASI'),
+      const Divider(height:22),const Center(child:Text('Terima kasih telah bertransaksi menggunakan MyPay.',textAlign:TextAlign.center,style:TextStyle(color:Colors.black54))),
+    ])))]));
+  }
+}
+
 class _Merchant {
   final String name;
   final String mark;
