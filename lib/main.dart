@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:intl/intl.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'paylater_beta.dart';
 import 'paylater_admin.dart';
 import 'package:http/http.dart' as http;
@@ -252,6 +253,8 @@ class _FirebasePushLifecycleObserver extends WidgetsBindingObserver {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Initialize Indonesian date symbols before any screen formats transaction dates.
+  await initializeDateFormatting('id_ID');
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseAnonKey);
   runApp(const KreditKuApp());
   // Firebase and push-token setup happen after the first frame so they do not
