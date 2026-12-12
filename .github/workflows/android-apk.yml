@@ -7,8 +7,8 @@ on:
       - main
       - beta-v1.0.0-73
       - beta-v1.0.0-82
-      - beta-v1.0.0-83
-      - beta-v1.0.0-84
+      - beta-v1.0.0-85
+      - beta-v1.0.0-85
 
 permissions:
   contents: write
