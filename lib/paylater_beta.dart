@@ -554,6 +554,23 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
         }),
       ]));
   }
+  Widget _ordersTab({required bool refunds}) => FutureBuilder<List<Map<String,dynamic>>>(
+    future: orders,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return Center(child: TextButton.icon(
+          onPressed: () => setState(() => orders = _loadOrders()),
+          icon: const Icon(Icons.refresh),
+          label: const Text('Muat ulang transaksi'),
+        ));
+      }
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      final rows = snapshot.data ?? <Map<String,dynamic>>[];
+      return refunds ? _refundsTab(rows) : _transactionsTab(rows);
+    },
+  );
   @override void dispose() {
     final channel = _ordersChannel;
     if (channel != null) Supabase.instance.client.removeChannel(channel);
@@ -566,37 +583,22 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> {
       ClipRRect(
         borderRadius: BorderRadius.circular(8),
         child: Container(
-          width: 34,
-          height: 34,
-          color: Colors.white,
-          padding: const EdgeInsets.all(3),
-          child: Image.network(
-            widget.merchant.logoUrl,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => Center(
-              child: Text(
-                widget.merchant.mark,
-                style: TextStyle(
-                  color: widget.merchant.color,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
+          width: 34, height: 34, color: Colors.white, padding: const EdgeInsets.all(3),
+          child: Image.network(widget.merchant.logoUrl, fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => Center(child: Text(widget.merchant.mark,
+              style: TextStyle(color: widget.merchant.color, fontSize: 10, fontWeight: FontWeight.w900))),
           ),
         ),
       ),
-      const SizedBox(width: 10), Expanded(child: Text(widget.merchant.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+      const SizedBox(width: 10),
+      Expanded(child: Text(widget.merchant.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
     ])),
-    body: FutureBuilder<List<Map<String, dynamic>>>(future: orders, builder: (context, snapshot) {
-      final rows = snapshot.data ?? <Map<String,dynamic>>[];
-      final transactionPage = snapshot.hasError
-        ? Center(child: TextButton.icon(onPressed: () => setState(() => orders = _loadOrders()), icon: const Icon(Icons.refresh), label: const Text('Muat ulang transaksi')))
-        : snapshot.connectionState != ConnectionState.done
-          ? const Center(child:CircularProgressIndicator())
-          : _transactionsTab(rows);
-      return TabBarView(children: [_catalogTab(), MerchantProfileTab(merchant: widget.merchant), transactionPage, _refundsTab(rows)]);
-    }),
+    body: TabBarView(children: [
+      _catalogTab(),
+      MerchantProfileTab(merchant: widget.merchant),
+      _ordersTab(refunds: false),
+      _ordersTab(refunds: true),
+    ]),
     bottomNavigationBar: const Material(color: Colors.white, child: SafeArea(top: false, child: TabBar(tabs: [
       Tab(icon: Icon(Icons.home_outlined), text: 'Home Produk'),
       Tab(icon: Icon(Icons.person_outline), text: 'Profil'),
