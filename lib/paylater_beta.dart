@@ -570,7 +570,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
           return Card(child:ListTile(
             contentPadding:const EdgeInsets.all(12),
             leading:CircleAvatar(backgroundColor:widget.merchant.color.withValues(alpha:.12),child:Icon(Icons.shopping_bag_outlined,color:widget.merchant.color)),
-            title:Text(_invoiceProductName().isEmpty?'Produk':_invoiceProductName(),style:const TextStyle(fontWeight:FontWeight.w800)),
+            title:Text(_productName(row).isEmpty?'Produk':_productName(row),style:const TextStyle(fontWeight:FontWeight.w800)),
             subtitle:Text('Pesanan #${row['order_number']??'-'}\nStatus: ${_status(row)}'),
             isThreeLine:true,
             trailing:FilledButton(onPressed:()async{
@@ -1098,7 +1098,7 @@ class _MerchantOrderInvoicePage extends StatelessWidget {
     Widget line(String label,String value)=>Padding(padding:const EdgeInsets.symmetric(vertical:7),child:Row(children:[SizedBox(width:118,child:Text(label,style:const TextStyle(color:Colors.black54))),Expanded(child:Text(value,style:const TextStyle(fontWeight:FontWeight.w700)))]));
     return Scaffold(appBar:AppBar(title:const Text('Invoice MyPay')),body:ListView(padding:const EdgeInsets.all(16),children:[Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Center(child:Icon(Icons.receipt_long,color:Color(0xFF145DA0),size:42)),const Center(child:Text('INVOICE PEMBAYARAN',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900))),const Divider(height:28),
-      line('No. Invoice','INV-$number'),line('No. Pesanan',number),line('Tanggal',date==null?'-':DateFormat('dd MMM yyyy, HH:mm','id_ID').format(date)),line('Merchant',merchant),line('Produk',_productName(row).isEmpty?'Produk':_productName(row)),
+      line('No. Invoice','INV-$number'),line('No. Pesanan',number),line('Tanggal',date==null?'-':DateFormat('dd MMM yyyy, HH:mm','id_ID').format(date)),line('Merchant',merchant),line('Produk',_invoiceProductName().isEmpty?'Produk':_invoiceProductName()),
       const Divider(height:22),line(paylater?'Uang Muka':'Total Dibayar',_invoiceMoney(amount)),if(paylater)line('Tenor','${row['tenor_months']??'-'} bulan'),if(paylater)line('Cicilan/Bulan',_invoiceMoney(row['monthly_installment']??0)),
       line('Status Pembayaran',paylater?'Uang muka terkonfirmasi':'Lunas / terkonfirmasi'),line('Status Invoice','TERKONFIRMASI'),
       const Divider(height:22),const Center(child:Text('Terima kasih telah bertransaksi menggunakan MyPay.',textAlign:TextAlign.center,style:TextStyle(color:Colors.black54))),
