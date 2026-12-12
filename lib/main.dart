@@ -2199,6 +2199,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   Future<void> _startTipzyCashPayment(String orderId,String channel,{required String merchantName,bool requiresPhone=false,BuildContext? routeContext}) async {
     final uiContext = routeContext ?? context;
     bool loadingVisible=false;
+    NavigatorState? paymentNavigator;
+    Future<void>? loadingDialog;
     try {
       String? phone;
       if(requiresPhone){
@@ -2212,9 +2214,9 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         if(phone==null||phone.isEmpty)return;
       }
       final loadingStartedAt=DateTime.now();
-      final paymentNavigator=Navigator.of(uiContext,rootNavigator:true);
+      paymentNavigator=Navigator.of(uiContext,rootNavigator:true);
       loadingVisible=true;
-      final loadingDialog=showDialog<void>(context:uiContext,barrierDismissible:false,builder:(ctx)=>const Dialog(
+      loadingDialog=showDialog<void>(context:uiContext,barrierDismissible:false,builder:(ctx)=>const Dialog(
         child:Padding(padding:EdgeInsets.symmetric(horizontal:24,vertical:26),child:Column(
           mainAxisSize:MainAxisSize.min,children:[
             SizedBox(width:34,height:34,child:CircularProgressIndicator(strokeWidth:3)),
@@ -2229,7 +2231,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       });
       final remaining=const Duration(seconds:2)-DateTime.now().difference(loadingStartedAt);
       if(remaining>Duration.zero)await Future<void>.delayed(remaining);
-      if(paymentNavigator.mounted&&loadingVisible){paymentNavigator.pop();loadingVisible=false;await loadingDialog;}
+      if(paymentNavigator?.mounted==true&&loadingVisible){paymentNavigator!.pop();loadingVisible=false;if(loadingDialog!=null)await loadingDialog;}
       final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
       if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Pembayaran belum dapat dibuat.').toString());
       final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
@@ -2252,7 +2254,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       )));
       if(uiContext.mounted)ScaffoldMessenger.of(uiContext).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui setelah konfirmasi Tipzy diterima.')));
     }catch(e){
-      if(paymentNavigator.mounted&&loadingVisible){paymentNavigator.pop();loadingVisible=false;await loadingDialog;}
+      if(paymentNavigator?.mounted==true&&loadingVisible){paymentNavigator!.pop();loadingVisible=false;if(loadingDialog!=null)await loadingDialog;}
       if(uiContext.mounted)ScaffoldMessenger.of(uiContext).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
     }
   }
