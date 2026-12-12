@@ -37,5 +37,5 @@ document.querySelectorAll("#tiles .tile").forEach(t=>t.onclick=()=>{activeBrand=
 search?.addEventListener("input",()=>{query=search.value.trim().toLowerCase();render();});
 $("#cart").onclick=()=>user?cartView():(account(),toast("Masuk untuk menggunakan keranjang."));$("#back").onclick=()=>location.href="../../index.html";ensureAccount();
 (async()=>{const r=await db.from("products").select("*").eq("is_active",true).gt("stock",0).order("created_at",{ascending:false}).limit(60);if(r.error){grid.textContent="Katalog belum dapat dimuat.";return;}products=r.data||[];if((cfg.title||"").toLowerCase().includes("xiaomi"))products=products.filter(p=>["xiaomi","redmi","poco"].includes((p.brand||"").toLowerCase()));render();})();
-db.auth.onAuthStateChange(()=>{refresh();});refresh();
+refresh();
 })();
