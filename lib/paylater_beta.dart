@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
@@ -24,9 +25,13 @@ class PayLaterMerchantDirectory extends StatelessWidget {
   Future<List<Map<String, dynamic>>> _loadProducts() async => List<Map<String, dynamic>>.from(
     await Supabase.instance.client.from('products').select().eq('is_active', true).order('brand').order('model'));
   static List<Map<String, dynamic>> _merchantProducts(String merchant, List<Map<String, dynamic>> all) {
-    if (merchant != 'Xiaomi Online Store') return all;
-    const allowed = {'XIAOMI', 'REDMI', 'POCO'};
-    return all.where((p) => allowed.contains((p['brand'] ?? '').toString().toUpperCase())).toList();
+    if (merchant == 'Xiaomi Online Store') {
+      const allowed = {'XIAOMI', 'REDMI', 'POCO'};
+      return all.where((p) => allowed.contains((p['brand'] ?? '').toString().toUpperCase())).toList();
+    }
+    final shuffled = List<Map<String, dynamic>>.from(all);
+    shuffled.shuffle(math.Random());
+    return shuffled;
   }
   @override Widget build(BuildContext context) => Container(
     color: const Color(0xFFF4F7FB),
