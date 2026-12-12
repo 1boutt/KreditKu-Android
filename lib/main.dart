@@ -360,7 +360,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
         if (status == 'paid') _statusTimer?.cancel();
       }
     } catch (error) {
-      debugPrint('Freshin payment status check failed: $error');
+      debugPrint('MyPay payment status check failed: $error');
     } finally {
       _checkingStatus = false;
     }
@@ -645,7 +645,7 @@ class KreditKuUpdateService {
         headers: const {
           'Cache-Control': 'no-cache, no-store, max-age=0',
           'Pragma': 'no-cache',
-          'User-Agent': 'Freshin-Gadget-Android-Updater',
+          'User-Agent': 'MyPay-Android-Updater',
         },
       ).timeout(const Duration(seconds: 8));
       if (response.statusCode != 200) return null;
@@ -709,7 +709,7 @@ class KreditKuUpdateService {
             'X-GitHub-Api-Version': '2022-11-28',
             'Cache-Control': 'no-cache, no-store, max-age=0',
             'Pragma': 'no-cache',
-            'User-Agent': 'Freshin-Gadget-Android-Updater',
+            'User-Agent': 'MyPay-Android-Updater',
           },
         ).timeout(const Duration(seconds: 8));
         final body = response.statusCode == 200
@@ -1129,7 +1129,7 @@ Future<void> showPaymentImageDialog(BuildContext context, String path, String ti
       FilledButton.icon(onPressed: () async {
         try {
           final bytes = await supabase.storage.from('product-images').download(path);
-          await Gal.putImageBytes(bytes, name: 'FreshinGadget_image');
+          await Gal.putImageBytes(bytes, name: 'MyPay_image');
           if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gambar berhasil disimpan ke galeri.')));
         } catch (_) {
           if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gambar belum dapat diunduh. Periksa koneksi dan izin galeri.')));
