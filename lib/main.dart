@@ -302,6 +302,7 @@ class _DanaCheckoutPageState extends State<DanaCheckoutPage> {
 
 class TipzyCheckoutPage extends StatefulWidget {
   final String transactionId;
+  final String statusTable;
   final String? merchantName;
   final String channelLabel;
   final String amountLabel;
@@ -317,6 +318,7 @@ class TipzyCheckoutPage extends StatefulWidget {
   const TipzyCheckoutPage({
     super.key,
     required this.transactionId,
+    this.statusTable = 'tipzy_payment_transactions',
     this.merchantName,
     required this.channelLabel,
     required this.amountLabel,
@@ -359,7 +361,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
       final userId = supabase.auth.currentUser?.id;
       if (userId == null) return;
       final row = await supabase
-          .from('tipzy_payment_transactions')
+          .from(widget.statusTable)
           .select('status')
           .eq('id', widget.transactionId)
           .eq('customer_id', userId)
@@ -2236,6 +2238,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       final amount=money(instructions['payment_total_idr']??tx['amount']??0);
       await Navigator.push<void>(uiContext,MaterialPageRoute(builder:(_)=>TipzyCheckoutPage(
         transactionId:tx['id'].toString(),
+        statusTable:'cash_purchase_payment_transactions',
         merchantName:merchantName,
         channelLabel:(instructions['payment_channel_label']??channel).toString(),
         amountLabel:amount,qrString:tx['qr_string']?.toString(),
