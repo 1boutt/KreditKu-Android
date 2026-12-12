@@ -8,6 +8,7 @@ on:
       - beta-v1.0.0-73
       - beta-v1.0.0-82
       - beta-v1.0.0-83
+      - beta-v1.0.0-84
 
 permissions:
   contents: write
