@@ -1,5 +1,5 @@
 name: kreditku
-description: Freshin Gadget - katalog gadget, variasi produk, pembelian tunai, cicilan, dan pickup toko berbasis GPS/OpenStreetMap.
+description: MyPay - belanja smartphone, PayLater, pembayaran, dan layanan toko mitra.
 publish_to: 'none'
 version: 1.0.0-beta+94
 environment:
