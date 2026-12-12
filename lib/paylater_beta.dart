@@ -730,7 +730,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
           ]),
         ));
       }
-      if (snapshot.connectionState != ConnectionState.done) {
+      if (snapshot.connectionState != ConnectionState.done && !snapshot.hasData) {
         return const Center(child: CircularProgressIndicator());
       }
       final rows = snapshot.data ?? <Map<String,dynamic>>[];
