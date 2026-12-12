@@ -727,6 +727,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
             !['cancelled', 'canceled'].contains(paymentState);
           final canCancel = cash && ['unpaid', 'pending', 'failed'].contains(paymentState);
           final approved = !cash && row['status'] == 'approved';
+          final paymentConfirmed = const ['paid','dp paid','confirmed','success','succeeded','settled','completed'].contains(paymentState);
           final created = DateTime.tryParse((row['created_at'] ?? '').toString());
           return Card(margin: const EdgeInsets.only(bottom: 10), color: widget.merchant.color.withValues(alpha:.045),
             shape: RoundedRectangleBorder(
@@ -755,7 +756,6 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
               ]),
               _orderProgress(row),
               if (cash && row['purchase_type'] == 'paylater') Padding(padding: const EdgeInsets.only(top: 5), child: Text('Uang muka: ${_formatMoney(row['down_payment_amount'])} • Tenor ${row['tenor_months'] ?? '-'} bulan • Cicilan ${_formatMoney(row['monthly_installment'])}/bulan')),
-              final paymentConfirmed = const ['paid','dp paid','confirmed','success','succeeded','settled','completed'].contains(paymentState);
               if (paymentConfirmed && (cash || approved)) Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_MerchantOrderInvoicePage(row:row,merchant:widget.merchant.name))),icon:const Icon(Icons.receipt_long_outlined),label:const Text('Lihat Invoice'))),
                if (cash && row['purchase_type'] != 'paylater') Padding(padding: const EdgeInsets.only(top: 5), child: Text('Total transaksi: ${_formatMoney(row['unit_price'])}')),
               if (!cash) Padding(padding: const EdgeInsets.only(top: 5), child: Text('Uang muka: ${_formatMoney(row['proposed_down_payment'])} • Tenor ${row['tenor_months'] ?? '-'} bulan')),
