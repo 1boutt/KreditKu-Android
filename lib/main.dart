@@ -2276,7 +2276,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         )));
         if(mounted)await refresh();
       },
-      onPayCashOrder:_showCashPurchasePaymentChooser,
+      onPayCashOrder:(routeContext, orderId)=>_showCashPurchasePaymentChooser(orderId,routeContext:routeContext),
       onRefundOrder:(merchantName,orderType,orderId,orderNumber)=>showRefundRequestDialog(
         context,orderType:orderType,orderId:orderId,orderNumber:orderNumber,merchantName:merchantName),
       onOpenCreditOrders:(merchantName) async {
