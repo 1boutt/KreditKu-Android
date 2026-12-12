@@ -1,0 +1,135 @@
+:root{--ink:#17212b;--muted:#697786;--line:#e7ebef;--paper:#f6f7f9;--surface:#fff;--brand:#e32932;--accent:#ff8a24;--soft:#fff3f0}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}button,input,select{font:inherit}button{cursor:pointer}.container{width:min(1220px,calc(100% - 36px));margin:auto}.topline{padding:8px 16px;text-align:center;background:var(--brand);color:#fff;font-size:12px;font-weight:650}.header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line)}.head{display:flex;align-items:center;gap:18px;padding:15px 0}.wordmark{font-size:25px;font-weight:900;letter-spacing:-1px;color:var(--brand);white-space:nowrap}.search{display:flex;align-items:center;gap:8px;flex:1}.search input{width:100%;min-width:0;border:1px solid var(--line);border-radius:7px;background:#f8fafb;padding:12px 15px;outline:none}.search input:focus{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 12%,transparent)}.icon-actions{display:flex;gap:8px}.icon-btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 12px;font-weight:700;color:var(--ink);white-space:nowrap}.icon-btn.primary{background:var(--brand);color:#fff;border-color:var(--brand)}.nav{display:flex;gap:24px;overflow:auto;white-space:nowrap;padding:0 0 13px;font-size:13px;font-weight:700}.nav a:hover,.nav a:focus{color:var(--brand)}.wrap{padding:24px 0 60px}.crumb{font-size:12px;color:var(--muted);margin:2px 0 16px}.hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;overflow:hidden;border-radius:18px;background:linear-gradient(115deg,var(--brand),var(--accent));color:#fff;padding:clamp(24px,5vw,52px);min-height:260px}.hero-copy{max-width:690px;position:relative;z-index:1}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.15em;font-weight:850;opacity:.85}.hero h1{font-size:clamp(29px,4.4vw,48px);line-height:1.06;letter-spacing:-1.5px;margin:10px 0 12px}.hero p{margin:0;max-width:600px;color:#ffffffdf}.hero-mark{font-size:clamp(80px,14vw,160px);font-weight:950;letter-spacing:-.1em;line-height:1;opacity:.19;white-space:nowrap}.section{margin-top:34px}.section-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:16px}.section-head h2{font-size:23px;letter-spacing:-.6px;margin:0}.section-head p{font-size:13px;color:var(--muted);margin:4px 0 0}.chips{display:flex;gap:9px;overflow:auto;padding:2px 0 10px}.chip{border:1px solid var(--line);border-radius:99px;background:#fff;padding:9px 16px;white-space:nowrap;font-size:13px;font-weight:750}.chip.active{background:var(--brand);color:#fff;border-color:var(--brand)}.tile-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.tile{display:block;background:#fff;border:1px solid var(--line);border-radius:13px;padding:17px;min-width:0;transition:.16s}.tile:hover{border-color:var(--brand);transform:translateY(-2px)}.tile strong{display:block;font-size:15px}.tile small{display:block;color:var(--muted);margin-top:5px;font-size:12px}.catalog{background:#fff;border:1px solid var(--line);border-radius:15px;padding:30px;text-align:center}.catalog-mark{width:48px;height:48px;margin:0 auto 12px;border-radius:15px;background:var(--soft);color:var(--brand);display:grid;place-items:center;font-size:22px;font-weight:900}.catalog h3{margin:0 0 6px;font-size:18px}.catalog p{margin:0 auto;max-width:590px;color:var(--muted);font-size:13px}.catalog .catalog-status{display:inline-flex;margin-top:14px;padding:7px 12px;border-radius:99px;background:#f1f5f9;color:#526171;font-size:11px;font-weight:800}.benefit-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}.benefit{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:13px;font-weight:750}.promo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.promo{background:var(--soft);border:1px solid color-mix(in srgb,var(--brand) 14%,white);border-radius:14px;padding:20px}.promo h3{margin:0 0 5px;font-size:17px}.promo p{margin:0;color:var(--muted);font-size:13px}.filter-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px}.filters{background:#fff;border:1px solid var(--line);border-radius:13px;padding:17px;height:max-content}.filters h3{margin:0 0 15px}.filter-group{border-top:1px solid var(--line);padding:13px 0}.filter-group strong{display:block;font-size:13px;margin-bottom:8px}.filter-group label{display:block;color:var(--muted);font-size:12px;margin:7px 0}.catalog-toolbar{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:14px;font-size:13px;color:var(--muted)}.catalog-toolbar select{border:1px solid var(--line);border-radius:8px;padding:8px;background:white}.wide-promo{border-radius:16px;padding:24px;background:linear-gradient(100deg,var(--brand),var(--accent));color:white}.wide-promo h2{font-size:24px;margin:0 0 5px}.wide-promo p{margin:0;color:#ffffffdf;font-size:13px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.step{background:#fff;border:1px solid var(--line);border-radius:12px;padding:17px}.step b{color:var(--brand);font-size:12px}.step strong{display:block;margin:5px 0}.step p{margin:0;color:var(--muted);font-size:12px}.footer{background:#141b22;color:#dce3e9;padding:30px 0}.footer-inner{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}.footer small{display:block;color:#aab4be;margin-top:5px}.notice{font-size:11px;color:var(--muted);margin:20px 0 0}.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#17212b;color:white;border-radius:99px;padding:11px 17px;z-index:60;display:none;box-shadow:0 8px 30px #0003}.modal{position:fixed;inset:0;background:#101820a8;z-index:50;display:none;place-items:center;padding:18px}.modal.open{display:grid}.dialog{background:#fff;border-radius:17px;padding:24px;max-width:430px;width:100%}.dialog h3{margin:0 0 8px}.dialog p{color:var(--muted);font-size:13px}.dialog button{border:0;border-radius:8px;padding:10px 17px;background:var(--brand);color:white;font-weight:800}.mobile-only{display:none}@media(max-width:760px){.container{width:calc(100% - 28px)}.head{flex-wrap:wrap;gap:10px;padding:12px 0}.wordmark{font-size:22px}.search{order:3;flex-basis:100%}.icon-actions{margin-left:auto}.nav{gap:17px;font-size:12px}.wrap{padding-top:16px}.hero{min-height:220px;padding:25px 21px}.hero-mark{display:none}.tile-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tile{padding:14px}.benefit-row{grid-template-columns:1fr;gap:8px}.filter-layout{grid-template-columns:1fr}.filters{display:none}.promo-grid,.steps{grid-template-columns:1fr}.section-head h2{font-size:20px}.catalog{padding:25px 17px}.catalog-toolbar{align-items:flex-start;flex-direction:column}.footer-inner{display:grid;gap:10px}}
+/* MyPay product cards: keep price and DP presentation consistent with the app. */
+.mypay-catalog-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:0 0 14px}
+.mypay-catalog-heading h3{margin:0 0 5px;font-size:22px}.mypay-catalog-heading p{margin:0;color:var(--muted);font-size:12px}
+#mypayCount{font-size:12px;color:var(--muted);white-space:nowrap}
+.mypay-product-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.mypay-product-card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0;box-shadow:0 4px 16px #13263b0a}
+.mypay-product-image{height:190px;background:#fff;display:grid;place-items:center;padding:12px}
+.mypay-product-image img{width:100%;height:100%;object-fit:contain}.mypay-product-image span{font-size:54px}
+.mypay-product-info{padding:12px;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.mypay-product-brand{font-size:10px;color:var(--brand);font-weight:900;text-transform:uppercase;letter-spacing:.5px}
+.mypay-product-info h4{margin:0;min-height:38px;font-size:13px;line-height:1.4}
+.mypay-price{font-size:16px;color:var(--brand);font-weight:900}
+.mypay-dp,.mypay-tenor{font-size:11px;color:var(--muted)}
+.mypay-detail{width:100%;border:0;border-radius:9px;padding:10px;background:var(--brand);color:#fff;font-weight:800;margin-top:5px;cursor:pointer}
+.mypay-empty{grid-column:1/-1;padding:28px;background:#fff;border:1px dashed var(--line);border-radius:12px;text-align:center;color:var(--muted);font-size:13px}
+.mypay-detail-overlay{display:none;position:fixed;inset:0;z-index:80;background:#111c2bd9;padding:18px;place-items:center}
+.mypay-detail-overlay.open{display:grid}
+.mypay-detail-dialog{position:relative;width:min(100%,460px);max-height:90vh;overflow:auto;background:#fff;border-radius:18px;padding:24px}
+.mypay-detail-close{position:absolute;right:12px;top:8px;border:0;background:#f0f3f6;border-radius:50%;width:34px;height:34px;font-size:22px}
+.mypay-detail-image{width:100%;height:210px;object-fit:contain;margin:8px 0 14px}
+.mypay-detail-content h3{margin:6px 0;font-size:21px}.mypay-detail-content p{font-size:13px;color:var(--muted);line-height:1.5}
+.mypay-checkout-note{margin:16px 0;background:var(--soft);border-radius:10px;padding:12px;font-size:12px;line-height:1.5}
+.mypay-detail-close-action{border:0;border-radius:9px;background:var(--brand);color:#fff;padding:10px 18px;font-weight:800}
+@media(max-width:900px){.mypay-product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.mypay-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.mypay-product-image{height:145px}.mypay-product-info{padding:10px}.mypay-catalog-heading h3{font-size:18px}}
+
+.mypay-stock{font-size:11px;color:#16834a;font-weight:800}
+
+
+/* Identitas visual tiap etalase mitra: layout bersama, karakter toko berbeda. */
+.theme-erafone .topline{background:#b91f2b}
+.theme-erafone .hero{background:linear-gradient(112deg,#c91f2b 0%,#e32932 58%,#ff8a24 100%)}
+.theme-erafone .hero-mark{font-style:italic}
+.theme-erafone .tile{border-radius:9px}
+.theme-erafone .mypay-product-card{border-radius:10px}
+.theme-erablue .topline{background:#064b91}
+.theme-erablue .hero{background:linear-gradient(115deg,#064b91 0%,#0879bd 60%,#17a7c8 100%);border-radius:10px}
+.theme-erablue .tile{border-radius:7px;border-top:3px solid var(--brand)}
+.theme-erablue .mypay-product-card{border-radius:8px}
+.theme-topsell .topline{background:#202b32;color:#f5f8e9}
+.theme-topsell .hero{background:linear-gradient(115deg,#182229 0%,#303e43 72%,#66752b 100%);border-radius:8px}
+.theme-topsell .hero .eyebrow{color:#d9f36a}
+.theme-topsell .mypay-product-card{border-radius:7px;box-shadow:0 5px 18px #17212b16}
+.theme-topsell .mypay-detail{color:#202b32}
+.theme-sentraponsel .topline{background:#06696f}
+.theme-sentraponsel .hero{background:linear-gradient(115deg,#06696f 0%,#0b9294 65%,#f4a340 145%);border-radius:22px}
+.theme-sentraponsel .tile{border-radius:18px}
+.theme-sentraponsel .mypay-product-card{border-radius:18px}
+.theme-xiaomi .topline{background:#191919}
+.theme-xiaomi .wordmark{color:#191919}
+.theme-xiaomi .hero{background:linear-gradient(110deg,#171717 0%,#292929 70%,#ff6900 150%);border-radius:4px}
+.theme-xiaomi .hero .eyebrow{color:#ffb18a}
+.theme-xiaomi .tile{border-radius:4px}
+.theme-xiaomi .mypay-product-card{border-radius:4px;box-shadow:none}
+.theme-xiaomi .mypay-detail{border-radius:3px}
+@media(max-width:600px){.theme-erablue .hero,.theme-topsell .hero,.theme-xiaomi .hero{border-radius:6px}}
+
+
+/* MyPay storefront refresh: premium commerce layout, brand-inspired but independently operated. */
+:root{--radius-card:14px;--shadow-card:0 8px 28px rgba(18,35,54,.07)}
+body{background:#f5f6f8;letter-spacing:-.01em}
+.topline{font-size:11px;letter-spacing:.035em;padding:8px 14px}
+.header{box-shadow:0 3px 18px rgba(20,34,48,.045)}
+.head{padding:17px 0;gap:22px}
+.wordmark{font-size:27px;letter-spacing:-1.3px}
+.search input{border-radius:999px;background:#f4f6f8;padding:13px 18px}
+.icon-btn{border-radius:999px;padding:10px 17px;transition:transform .16s,box-shadow .16s}
+.icon-btn:hover,.mypay-detail:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(15,25,40,.12)}
+.nav{padding:0 0 14px;gap:27px}
+.nav a{position:relative}
+.nav a:hover:after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:2px;background:var(--brand)}
+.wrap{padding-top:25px}
+.crumb{font-size:12px;color:#82909d}
+.hero{min-height:310px;border-radius:20px;padding:clamp(28px,5vw,60px);box-shadow:0 14px 35px rgba(20,30,45,.10)}
+.hero h1{font-size:clamp(32px,4.7vw,54px);max-width:720px;letter-spacing:-1.9px}
+.hero p{font-size:15px;max-width:620px}
+.hero-mark{font-size:clamp(100px,17vw,190px);text-shadow:0 10px 35px rgba(0,0,0,.1)}
+.benefit-row{gap:12px;margin-top:18px}
+.benefit{border-radius:12px;box-shadow:0 3px 12px rgba(20,35,50,.035);display:flex;align-items:center;gap:9px}
+.benefit:before{content:"✓";display:grid;place-items:center;flex:0 0 24px;height:24px;border-radius:50%;background:var(--soft);color:var(--brand);font-weight:900}
+.section{margin-top:38px}
+.section-head h2{font-size:25px;letter-spacing:-.8px}
+.section-head p{font-size:13px}
+.chip{border-radius:999px;padding:10px 17px;transition:.15s}
+.tile-grid{gap:14px}
+.tile{border-radius:13px;padding:18px;box-shadow:0 3px 13px rgba(20,35,50,.035)}
+.tile:hover{box-shadow:0 10px 24px rgba(20,35,50,.09)}
+.promo{border-radius:15px;padding:22px;box-shadow:0 4px 16px rgba(20,35,50,.035)}
+.wide-promo{min-height:150px;display:flex;flex-direction:column;justify-content:center;border-radius:18px;padding:30px}
+.catalog{border:1px solid #e9edf1;border-radius:16px;box-shadow:var(--shadow-card)}
+.mypay-catalog-heading{margin-bottom:18px}
+.mypay-catalog-heading h3{font-size:24px;letter-spacing:-.8px}
+.mypay-product-grid{gap:16px}
+.mypay-product-card{border-radius:14px;box-shadow:var(--shadow-card);transition:transform .18s,box-shadow .18s}
+.mypay-product-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(18,35,54,.12)}
+.mypay-product-image{height:205px;background:linear-gradient(180deg,#fff,#fafbfc)}
+.mypay-product-info{padding:15px;gap:8px}
+.mypay-product-info h4{font-size:14px;min-height:40px}
+.mypay-price{font-size:17px}
+.mypay-detail{border-radius:999px;padding:11px}
+.mypay-detail-dialog{border-radius:20px;box-shadow:0 20px 70px rgba(0,0,0,.25)}
+.notice{background:#fff;border:1px solid var(--line);padding:13px 15px;border-radius:10px;line-height:1.6}
+.footer{margin-top:20px}
+.footer a{font-weight:750}
+.theme-erafone .hero{background:linear-gradient(110deg,#a90f21 0%,#e32932 58%,#ff8a24 115%)}
+.theme-erafone .topline{background:#a90f21}
+.theme-erablue .hero{background:linear-gradient(110deg,#064b91 0%,#0879bd 58%,#19a6c5 115%);border-radius:15px}
+.theme-erablue .topline{background:#064b91}
+.theme-topsell .hero{background:linear-gradient(110deg,#182229 0%,#303e43 65%,#71852b 120%);border-radius:12px}
+.theme-topsell .topline{background:#182229}
+.theme-topsell .mypay-detail{background:#c8ec32;color:#202b32}
+.theme-sentraponsel .hero{background:linear-gradient(110deg,#06696f 0%,#0b9294 65%,#f4a340 130%);border-radius:20px}
+.theme-sentraponsel .topline{background:#06696f}
+.theme-xiaomi .hero{background:linear-gradient(110deg,#171717 0%,#292929 68%,#ff6900 140%);border-radius:5px}
+.theme-xiaomi .topline{background:#191919}
+.theme-xiaomi .wordmark{color:#191919}
+.theme-xiaomi .mypay-detail{background:#ff6900;color:white}
+@media(max-width:760px){
+ .head{padding:12px 0}
+ .wordmark{font-size:23px}
+ .hero{min-height:235px;border-radius:15px;padding:25px 21px}
+ .hero h1{font-size:32px;letter-spacing:-1.1px}
+ .hero p{font-size:13px}
+ .nav{gap:19px}
+ .section{margin-top:30px}
+ .section-head h2{font-size:21px}
+ .mypay-product-grid{gap:10px}
+ .mypay-product-image{height:155px}
+ .mypay-product-info{padding:11px}
+ .mypay-product-info h4{font-size:13px}
+ .mypay-price{font-size:15px}
+ .wide-promo{min-height:125px;padding:22px}
+}
+@media(min-width:1100px){.container{width:min(1280px,calc(100% - 56px))}}

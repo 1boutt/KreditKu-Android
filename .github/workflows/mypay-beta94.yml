@@ -1,0 +1,277 @@
+name: Build MyPay Beta 94 APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [mypay-partner-storefronts]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform files
+        run: flutter create --platforms=android --org id.freshingadget .
+
+      - name: Set Freshin Gadget app identity and launcher icon
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          text = re.sub(r'android:label="[^"]+"', 'android:label="Freshin Gadget"', text, count=1)
+          text = re.sub(r'android:icon="@[^"]+"', 'android:icon="@drawable/freshin_launcher"', text, count=1)
+          if 'android:scheme="freshingadget"' not in text:
+              activity_end = text.find("</activity>")
+              if activity_end < 0:
+                  raise SystemExit("Main Android activity not found")
+              fresh_link = """
+                      <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="freshingadget" android:host="auth-callback" />
+                      </intent-filter>
+              """
+              text = text[:activity_end] + fresh_link + chr(10) + text[activity_end:]
+          manifest.write_text(text)
+          drawable = Path("android/app/src/main/res/drawable/freshin_launcher.xml")
+          drawable.parent.mkdir(parents=True, exist_ok=True)
+          drawable.write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#102A4C" android:pathData="M18,8h72c5.5,0 10,4.5 10,10v72c0,5.5 -4.5,10 -10,10h-72c-5.5,0 -10,-4.5 -10,-10v-72c0,-5.5 4.5,-10 10,-10z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M25,29h28v9h-17v11h15v9h-15v22h-11z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M76,47h13v31h-9v-5c-4,4 -9,6 -15,6c-13,0 -22,-10 -22,-24c0,-14 10,-24 24,-24c10,0 18,5 21,14l-10,4c-2,-5 -6,-8 -11,-8c-8,0 -13,6 -13,14c0,8 5,14 13,14c6,0 10,-3 11,-8h-2z"/>
+          </vector>
+          """)
+          print("Freshin Gadget label, launcher icon and new auth link configured.")
+          PY
+
+
+      - name: Configure Firebase Cloud Messaging
+        run: |
+          set -euo pipefail
+          test -s firebase/google-services.json
+          cp firebase/google-services.json android/app/google-services.json
+          python3 - <<'PY'
+          from pathlib import Path
+
+          settings = Path("android/settings.gradle.kts")
+          s = settings.read_text()
+          if 'id("com.google.gms.google-services")' not in s:
+              marker = "plugins {"
+              pos = s.find(marker)
+              if pos < 0:
+                  raise SystemExit("Gradle settings plugins block not found")
+              pos += len(marker)
+              s = s[:pos] + '\n    id("com.google.gms.google-services") version "4.4.4" apply false' + s[pos:]
+              settings.write_text(s)
+
+          app = Path("android/app/build.gradle.kts")
+          s = app.read_text()
+          if 'id("com.google.gms.google-services")' not in s:
+              marker = "plugins {"
+              pos = s.find(marker)
+              if pos < 0:
+                  raise SystemExit("Android app plugins block not found")
+              pos += len(marker)
+              s = s[:pos] + '\n    id("com.google.gms.google-services")' + s[pos:]
+              app.write_text(s)
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          s = manifest.read_text()
+          permission = 'android.permission.POST_NOTIFICATIONS'
+          if permission not in s:
+              root_end = s.find(">", s.find("<manifest"))
+              s = s[:root_end + 1] + f'\n    <uses-permission android:name="{permission}"/>' + s[root_end + 1:]
+              manifest.write_text(s)
+          print("Firebase configuration, Gradle plugin and notification permission configured.")
+          PY
+
+      - name: Configure permanent Android release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64" || (echo "Missing GitHub secret: ANDROID_KEYSTORE_BASE64"; exit 1)
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || (echo "Missing GitHub secret: ANDROID_KEYSTORE_PASSWORD"; exit 1)
+          test -n "$ANDROID_KEY_ALIAS" || (echo "Missing GitHub secret: ANDROID_KEY_ALIAS"; exit 1)
+          test -n "$ANDROID_KEY_PASSWORD" || (echo "Missing GitHub secret: ANDROID_KEY_PASSWORD"; exit 1)
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/freshin-gadget-release.jks"
+          cat > android/key.properties <<EOF
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=$RUNNER_TEMP/freshin-gadget-release.jks
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("android/app/build.gradle.kts")
+          if not p.exists():
+              raise SystemExit("Expected Flutter Kotlin Gradle file was not generated")
+
+          s = p.read_text()
+          imports = "import java.util.Properties\nimport java.io.FileInputStream\n"
+          if "import java.util.Properties" not in s:
+              s = imports + s
+
+          props = """
+          val keystoreProperties = Properties()
+          val keystorePropertiesFile = rootProject.file("key.properties")
+          keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+
+          """
+          if "val keystoreProperties = Properties()" not in s:
+              marker = 'plugins {'
+              pos = s.find(marker)
+              if pos < 0:
+                  raise SystemExit("Gradle plugins block not found")
+              close = s.find('}', pos)
+              if close < 0:
+                  raise SystemExit("Gradle plugins block is incomplete")
+              s = s[:close + 1] + "\n\n" + props + s[close + 1:]
+
+          signing = """
+              signingConfigs {
+                  create("release") {
+                      keyAlias = keystoreProperties["keyAlias"] as String
+                      keyPassword = keystoreProperties["keyPassword"] as String
+                      storeFile = file(keystoreProperties["storeFile"] as String)
+                      storePassword = keystoreProperties["storePassword"] as String
+                  }
+              }
+
+          """
+          if "create(\"release\")" not in s:
+              marker = "    buildTypes {"
+              if marker not in s:
+                  raise SystemExit("Gradle buildTypes block not found")
+              s = s.replace(marker, signing + marker, 1)
+
+          s = s.replace(
+              'signingConfig = signingConfigs.getByName("debug")',
+              'signingConfig = signingConfigs.getByName("release")'
+          )
+          if 'signingConfig = signingConfigs.getByName("release")' not in s:
+              s = s.replace(
+                  '        release {',
+                  '        release {\n            signingConfig = signingConfigs.getByName("release")',
+                  1
+              )
+          p.write_text(s)
+          print("Permanent Android release signing configured.")
+          PY
+
+      - name: Ensure Android network permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          permissions = [
+              "android.permission.INTERNET",
+              "android.permission.REQUEST_INSTALL_PACKAGES",
+              "android.permission.ACCESS_NETWORK_STATE",
+              "android.permission.ACCESS_FINE_LOCATION",
+              "android.permission.ACCESS_COARSE_LOCATION",
+              "android.permission.READ_CONTACTS",
+              "android.permission.READ_MEDIA_IMAGES",
+              "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+              "android.permission.READ_EXTERNAL_STORAGE",
+          ]
+          root_start = text.find("<manifest")
+          root_end = text.find(">", root_start)
+          if root_start < 0 or root_end < 0:
+              raise SystemExit("Android manifest root not found")
+          additions = []
+          for permission in permissions:
+              if permission not in text:
+                  additions.append(f'    <uses-permission android:name="{permission}"/>')
+          if additions:
+              text = text[:root_end + 1] + chr(10) + chr(10).join(additions) + text[root_end + 1:]
+              manifest.write_text(text)
+          for permission in permissions:
+              if permission not in manifest.read_text():
+                  raise SystemExit(f"Missing Android permission: {permission}")
+
+          deep_link_filter = """
+                  <intent-filter>
+                      <action android:name="android.intent.action.VIEW" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                      <category android:name="android.intent.category.BROWSABLE" />
+                      <data android:scheme="kreditku" android:host="auth-callback" />
+                  </intent-filter>
+          """
+          if 'android:scheme="kreditku"' not in text:
+              activity_end = text.find("</activity>")
+              if activity_end < 0:
+                  raise SystemExit("Main Android activity not found")
+              text = text[:activity_end] + deep_link_filter + chr(10) + text[activity_end:]
+              manifest.write_text(text)
+          if 'android:scheme="kreditku"' not in manifest.read_text():
+              raise SystemExit("KreditKu email verification deep link missing")
+          print("Android permissions and KreditKu email verification deep link verified.")
+          PY
+
+      - name: Validate MyPay storefront JavaScript
+        run: node --input-type=module --check < website/mitra/storefront.js
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze Dart code
+        run: flutter analyze --no-fatal-infos
+
+      - name: Build signed release APK
+        run: flutter build apk --release --obfuscate --split-debug-info=build/symbols
+
+      - name: Verify APK signature
+        run: |
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyPay-Beta-94-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+      - name: Read app version
+        id: version
+        run: |
+          VERSION="1.0.0-beta+94"
+          test -n "$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Publish APK release for in-app updates
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: MyPay Beta 94
+          body: |
+            MyPay Beta 94 — pembaruan lima halaman web mitra dan checkout MyPay.
+            Perbaikan pemilih merchant/cabang dan metode pengiriman, serta pencocokan kota untuk status ketersediaan cabang.
+          files: build/app/outputs/flutter-apk/app-release.apk
+          prerelease: true
+          make_latest: false
+          fail_on_unmatched_files: true

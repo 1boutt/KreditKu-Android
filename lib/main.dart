@@ -1660,16 +1660,16 @@ class PartnerMerchantBanner extends StatelessWidget {
   const PartnerMerchantBanner({super.key});
 
   static const List<Map<String, dynamic>> _partners = [
-    {'name':'Topsell Indonesia','mark':'TOP','color':Color(0xFFE53935)},
-    {'name':'Sentral Ponsel','mark':'SP','color':Color(0xFF1565C0)},
+    {'name':'Topsell Indonesia','mark':'TOP','slug':'topsell','color':Color(0xFFE53935)},
+    {'name':'SentraPonsel','mark':'SP','slug':'sentraponsel','color':Color(0xFF1565C0)},
     {'name':'Dunia Ponsel','mark':'DP','color':Color(0xFF00897B)},
-    {'name':'Erafone','mark':'ERA','color':Color(0xFFD32F2F)},
+    {'name':'Erafone','mark':'ERA','slug':'erafone','color':Color(0xFFD32F2F)},
     {'name':'King Ponsel','mark':'KP','color':Color(0xFF6A1B9A)},
     {'name':'BS Store','mark':'BS','color':Color(0xFF263238)},
-    {'name':'Erablue','mark':'EB','color':Color(0xFF1976D2)},
+    {'name':'Erablue','mark':'EB','slug':'erablue','color':Color(0xFF1976D2)},
     {'name':'iBox','mark':'i','color':Color(0xFF212121)},
     {'name':'King Cell','mark':'KC','color':Color(0xFFEF6C00)},
-    {'name':'Xiaomi Store','mark':'mi','color':Color(0xFFFF6900)},
+    {'name':'Xiaomi Store','mark':'mi','slug':'xiaomi-store','color':Color(0xFFFF6900)},
     {'name':'Vivo Store','mark':'vivo','color':Color(0xFF1565C0)},
     {'name':'OPPO Store','mark':'OPPO','color':Color(0xFF2E7D32)},
     {'name':'Samsung Authorized Store','mark':'SAMSUNG','color':Color(0xFF1428A0)},
@@ -1694,10 +1694,10 @@ class PartnerMerchantBanner extends StatelessWidget {
           Container(
             padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),
             decoration:BoxDecoration(color:Colors.white.withOpacity(.17),borderRadius:BorderRadius.circular(20),border:Border.all(color:Colors.white30)),
-            child:const Text('FRESHIN GADGET • MITRA RESMI',style:TextStyle(color:Colors.white,fontSize:9.5,fontWeight:FontWeight.w800,letterSpacing:.8)),
+            child:const Text('MYPAY • PILIHAN MITRA',style:TextStyle(color:Colors.white,fontSize:9.5,fontWeight:FontWeight.w800,letterSpacing:.8)),
           ),
           const Spacer(),
-          const Icon(Icons.verified_rounded,color:Colors.white,size:20),
+          const Icon(Icons.storefront_rounded,color:Colors.white,size:20),
         ]),
         const SizedBox(height:13),
         const Text('Upgrade HP-mu sekarang juga!',style:TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.w900,height:1.12)),
@@ -1717,7 +1717,13 @@ class PartnerMerchantBanner extends StatelessWidget {
                 spacing:10,runSpacing:10,
                 children:_partners.map((partner){
                   final color=partner['color'] as Color;
-                  return SizedBox(
+                  return InkWell(
+                    borderRadius:BorderRadius.circular(12),
+                    onTap: partner['slug']==null ? null : () async {
+                      final url='https://1boutt.github.io/KreditKu-Android/mitra/'+partner['slug']+'/';
+                      await launchUrl(Uri.parse(url),mode:LaunchMode.inAppBrowserView);
+                    },
+                    child:SizedBox(
                     width:itemWidth,
                     child:Row(children:[
                       Container(
@@ -1729,7 +1735,7 @@ class PartnerMerchantBanner extends StatelessWidget {
                       const SizedBox(width:7),
                       Expanded(child:Text(partner['name'] as String,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFF263746),fontSize:10.8,fontWeight:FontWeight.w700,height:1.15))),
                     ]),
-                  );
+                  ));
                 }).toList(),
               );
             }),
