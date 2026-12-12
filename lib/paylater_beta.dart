@@ -177,8 +177,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
         ..onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'cash_purchase_orders',
           filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'customer_id', value: uid),
           callback: (_) { if (mounted) unawaited(_refreshOrders()); })
-        ..onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'credit_applications',
-          filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'customer_id', value: uid),
+        ..onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'credit_applications',          filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'customer_id', value: uid),
           callback: (_) { if (mounted) unawaited(_refreshOrders()); })
         ..subscribe();
     }
@@ -325,7 +324,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
       if (payment.contains('cancel')) return 'Dibatalkan';
       // Semua metode pembayaran tetap menunggu sampai gateway/admin
       // mengonfirmasi pembayaran. dp_paid adalah konfirmasi khusus uang muka.
-      const confirmedPayment = ['paid', 'dp paid', 'confirmed', 'success',
+      final confirmedPayment = const ['paid', 'dp paid', 'confirmed', 'success',
         'succeeded', 'settled', 'completed'].contains(payment);
       if (!confirmedPayment) {
         return payLater ? 'Menunggu Pembayaran Uang Muka' : 'Menunggu Pembayaran';
@@ -357,8 +356,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
 
   int _progressStage(Map<String, dynamic> row) {
     final status = _status(row).toLowerCase();
-    if (status.contains('batal') || status.contains('ditolak') ||
-        status.contains('gagal')) return -1;
+    if (status.contains('batal') || status.contains('ditolak') ||        status.contains('gagal')) return -1;
     if (status.contains('selesai')) return 3;
     if (status.contains('dikirim')) return 2;
     if (status.contains('diproses')) return 1;
@@ -537,8 +535,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
                 );
               }, childCount: visibleProducts.length),
             ),
-          ),
-        const SliverToBoxAdapter(child: Padding(
+          ),        const SliverToBoxAdapter(child: Padding(
           padding: EdgeInsets.fromLTRB(14, 0, 14, 16),
           child: Text('Harga dan ketersediaan stok mengikuti data katalog yang tersimpan di MyPay.',
             style: TextStyle(fontSize: 10, color: Colors.black54, height: 1.4)),
@@ -717,8 +714,7 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
             const Positioned(right: 22, bottom: 20, child: Icon(Icons.person, size: 112, color: Color(0xFFC83245))),
             const Positioned(right: 22, top: 12, child: Icon(Icons.auto_awesome, size: 30, color: Color(0xFFE5A21B))),
           ])),
-          const SizedBox(height: 18),
-          Text(rows.isEmpty ? 'Belum Ada Transaksi Yang Aktif' : 'Tidak Ada Transaksi Yang Sesuai',
+          const SizedBox(height: 18),          Text(rows.isEmpty ? 'Belum Ada Transaksi Yang Aktif' : 'Tidak Ada Transaksi Yang Sesuai',
             textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF333333))),
           const SizedBox(height: 8),
           Text(rows.isEmpty ? 'Yuk mulai belanja barang favoritmu di ${widget.merchant.name}!' : 'Coba ubah pencarian atau filter transaksi.',
@@ -897,8 +893,7 @@ class MerchantProfileTab extends StatelessWidget {
       future:user==null?Future.value(null):Supabase.instance.client.from('profiles').select('full_name,phone').eq('id',user.id).maybeSingle(),
       builder:(context,snapshot){
         if(snapshot.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
-        if(snapshot.hasError||snapshot.data==null)return const Center(child:Text('Profil belum dapat dimuat.'));
-        final p=snapshot.data!;
+        if(snapshot.hasError||snapshot.data==null)return const Center(child:Text('Profil belum dapat dimuat.'));        final p=snapshot.data!;
         return ListView(padding:const EdgeInsets.all(16),children:[
           Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             _merchantBrandCard(merchant),
@@ -1078,14 +1073,3 @@ _MerchantPromo('Mi Points Center','Lihat kupon dan penawaran Xiaomi yang berlaku
 _MerchantPromo('Situs resmi Xiaomi','Jelajahi produk dan program pembayaran resmi Xiaomi.')]
 };
 class _Merchant {
-  final String name, mark, description;
-  final Color color;
-  const _Merchant(this.name, this.mark, this.color, this.description);
-  String get logoUrl => switch (name) {
-    'Erafone' => 'https://www.google.com/s2/favicons?domain=erafone.com&sz=128',
-    'Erablue' => 'https://www.google.com/s2/favicons?domain=erablue.id&sz=128',
-    'Topsell' => 'https://www.google.com/s2/favicons?domain=topsellbelanja.com&sz=128',
-    'Sentraponsel' => 'https://www.google.com/s2/favicons?domain=sentraponsel.com&sz=128',
-    _ => 'https://www.google.com/s2/favicons?domain=mi.co.id&sz=128',
-  };
-}
