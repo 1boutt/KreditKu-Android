@@ -4717,14 +4717,15 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       _adminMenu(Icons.payments_outlined,'Konfirmasi Uang Muka','Verifikasi pembayaran pelanggan',3),
       _adminMenu(Icons.assignment_return_outlined,'Pembatalan & Refund','Periksa dan proses refund pelanggan',13),
       _adminMenu(Icons.account_balance_wallet_outlined,'Limit PayLater','Atur limit kredit pelanggan',14),
+      _adminMenu(Icons.storefront_outlined,'TopSell Manager','Kelola website TopSell dari aplikasi Admin',15),
     ]),
     const SizedBox(height:8),Card(child:ListTile(leading:const Icon(Icons.refresh),title:const Text('Muat ulang data'),subtitle:const Text('Perbarui saldo dan informasi dashboard'),onTap:refresh)),
   ]);
   Widget _adminMenu(IconData icon,String title,String detail,int target)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>setState(()=>tab=target),child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF4FF),Colors.white])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:30,color:const Color(0xFF145DA0)),const SizedBox(height:8),Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),Text(detail,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(tab==8?'MyPay':tab==4?'Live Chat - MyPay':tab==10?'Company Profile - MyPay':tab==11?'Settlement - MyPay':tab==12?'Pembelian Tunai - MyPay':tab==13?'Pembatalan & Refund - MyPay':tab==14?'Limit PayLater - MyPay':tab==2?'MyPay - Metode Pembayaran':tab==3?'MyPay - Konfirmasi Uang Muka':tab==9?'MyPay - Kode Marketing':showArchivedApplications?'MyPay - Arsip':'MyPay - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Chat Customer Service',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.chat_bubble_outline)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
-    body:brandedBackground(tab==8 ? _adminDashboard() : tab==14 ? const AdminPayLaterLimitsPage() : tab==10 ? const CompanyProfilePage() : tab==11 ? const AdminRevenueHistoryPage() : tab==12 ? const AdminCashOrdersPage() : tab==13 ? const AdminRefundsPage() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
+    appBar:AppBar(title:Text(tab==8?'MyPay':tab==4?'Live Chat - MyPay':tab==10?'Company Profile - MyPay':tab==11?'Settlement - MyPay':tab==12?'Pembelian Tunai - MyPay':tab==13?'Pembatalan & Refund - MyPay':tab==15?'TopSell Manager':tab==14?'Limit PayLater - MyPay':tab==2?'MyPay - Metode Pembayaran':tab==3?'MyPay - Konfirmasi Uang Muka':tab==9?'MyPay - Kode Marketing':showArchivedApplications?'MyPay - Arsip':'MyPay - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Chat Customer Service',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.chat_bubble_outline)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
+    body:brandedBackground(tab==8 ? _adminDashboard() : tab==15 ? const TopSellManagerPage() : tab==14 ? const AdminPayLaterLimitsPage() : tab==10 ? const CompanyProfilePage() : tab==11 ? const AdminRevenueHistoryPage() : tab==12 ? const AdminCashOrdersPage() : tab==13 ? const AdminRefundsPage() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off,size:42),const Text('Data pengajuan belum dapat dimuat.'),Text(snap.error.toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:11,color:Colors.red)),TextButton.icon(onPressed:refresh,icon:const Icon(Icons.refresh),label:const Text('Muat ulang'))])));
       final rows=snap.data??[];
@@ -4861,6 +4862,56 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
        ],
     ),
   );
+}
+
+
+
+
+class TopSellManagerPage extends StatefulWidget {
+  const TopSellManagerPage({super.key});
+  @override
+  State<TopSellManagerPage> createState() => _TopSellManagerPageState();
+}
+
+class _TopSellManagerPageState extends State<TopSellManagerPage> {
+  late final WebViewController _controller;
+  int _progress = 0;
+  String? _loadError;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(NavigationDelegate(
+        onProgress: (value) { if (mounted) setState(() => _progress = value); },
+        onWebResourceError: (error) {
+          if (error.isForMainFrame == true && mounted) {
+            setState(() => _loadError = error.description);
+          }
+        },
+      ))
+      ..loadRequest(Uri.parse('https://topsell.pages.dev/admin/'));
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    if (_progress < 100) LinearProgressIndicator(value: _progress / 100),
+    if (_loadError != null)
+      MaterialBanner(
+        content: Text('Halaman Admin TopSell belum dapat dimuat: $_loadError'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              setState(() => _loadError = null);
+              _controller.reload();
+            },
+            child: const Text('Coba lagi'),
+          ),
+        ],
+      ),
+    Expanded(child: WebViewWidget(controller: _controller)),
+  ]);
 }
 
 
