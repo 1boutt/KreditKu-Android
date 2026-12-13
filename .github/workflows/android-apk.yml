@@ -10,6 +10,7 @@ on:
       - beta-v1.0.0-83
       - beta-v1.0.0-84
       - beta-v1.0.0-85
+      - beta-v1.0.0-96
 
 permissions:
   contents: write
@@ -297,7 +298,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Freshin-Gadget-APK
+          name: KreditKu-Beta-96-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
@@ -315,8 +316,8 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           name: MyPay ${{ steps.version.outputs.version }}
           body: |
-            MyPay ${{ steps.version.outputs.version }} — rilis otomatis sesuai cabang: Beta tetap prerelease, main adalah rilis stabil.
-            Perbaikan pemilih merchant/cabang dan metode pengiriman, serta pencocokan kota untuk status ketersediaan cabang.
+            MyPay ${{ steps.version.outputs.version }} — Beta 96.
+            Menambahkan pintasan TopSell Manager pada dashboard Admin. Akses menu berada di area Admin aplikasi.
           files: build/app/outputs/flutter-apk/app-release.apk
           prerelease: ${{ startsWith(github.ref, 'refs/heads/beta-') }}
           make_latest: ${{ startsWith(github.ref, 'refs/heads/beta-') && 'false' || 'true' }}
