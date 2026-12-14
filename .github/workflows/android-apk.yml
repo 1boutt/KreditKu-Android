@@ -319,8 +319,8 @@ jobs:
           name: MyPay ${{ steps.version.outputs.version }}
           body: |
             MyPay ${{ steps.version.outputs.version }} — Beta 98.
-            Menambahkan pemberitahuan migrasi Freshin Gadget ke MyPay yang dapat ditutup satu kali, serta keterangan untuk metode pengiriman instan yang muncul saat dipilih.
-            Menambahkan pintasan TopSell Manager pada dashboard Admin. Akses menu berada di area Admin aplikasi.
+            Menghapus jumlah produk dari daftar mitra, menetapkan bunga flat 1,6% per bulan, dan menampilkan keterangan tujuan pembayaran uang muka.
+            Limit PayLater dicadangkan sebesar harga penuh produk, sedangkan uang muka tetap dibayar terpisah. Limit awal Rp6.500.000 untuk pelanggan terverifikasi yang belum memiliki limit.
           files: build/app/outputs/flutter-apk/app-release.apk
           prerelease: ${{ startsWith(github.ref, 'refs/heads/beta-') }}
           make_latest: ${{ startsWith(github.ref, 'refs/heads/beta-') && 'false' || 'true' }}
