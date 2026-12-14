@@ -2609,7 +2609,7 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
   final name=TextEditingController(),phone=TextEditingController(),street=TextEditingController(),
     rtRw=TextEditingController(),kelurahan=TextEditingController(),kecamatan=TextEditingController(),
     city=TextEditingController(),postal=TextEditingController();
-  bool busy=false,loadingLimit=true,addressExpanded=false,shippingExpanded=false;
+  bool busy=false,loadingLimit=true,addressExpanded=false,shippingExpanded=false,instantChecking=false;
   String? error,selectedPaymentMethod,selectedShipping;
   double availableLimit=0;
   int? tenor;
@@ -2828,20 +2828,21 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
         title:const Text('Metode pengiriman',style:TextStyle(fontWeight:FontWeight.w800)),
         subtitle:Text(selectedShipping??'Pilih pengiriman instan atau standar'),
         children:[
-          RadioListTile<String>(value:'Pengiriman instan',groupValue:selectedShipping,onChanged:busy?null:(v)=>setState(()=>selectedShipping=v),secondary:const Icon(Icons.two_wheeler,color:Color(0xFF145DA0)),title:const Text('Pengiriman instan')),
+          RadioListTile<String>(value:'Pengiriman instan',groupValue:selectedShipping,onChanged:busy?null:(v){setState(()=>{selectedShipping=v;instantChecking=true;});Future.delayed(const Duration(seconds:5),(){if(mounted&&selectedShipping=='Pengiriman instan')setState(()=>instantChecking=false);});},secondary:const Icon(Icons.two_wheeler,color:Color(0xFF145DA0)),title:const Text('Pengiriman instan')),
           if(selectedShipping=='Pengiriman instan')
             Padding(
               padding:const EdgeInsets.only(left:16,right:16,bottom:8),
               child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                const SizedBox(height:6),
-                const Center(child:SizedBox(width:22,height:22,child:CircularProgressIndicator(strokeWidth:2))),
-                const SizedBox(height:6),
-                const Text('Sedang mengkonfirmasi ketersediaan stok di Merchant terdekat Anda.',style:TextStyle(fontSize:10.5,color:Colors.black54,height:1.3)),
-                const SizedBox(height:6),
-                const Text('Metode yang anda pilih tidak tersedia/di luar jangkauan, silahkan pilih metode lain.',style:TextStyle(fontSize:10.5,color:Colors.redAccent,height:1.3)),
+                if(instantChecking)...[
+                  const SizedBox(height:6),
+                  const Center(child:SizedBox(width:22,height:22,child:CircularProgressIndicator(strokeWidth:2))),
+                  const SizedBox(height:6),
+                  const Text('Sedang mengkonfirmasi ketersediaan stok di Merchant terdekat Anda.',style:TextStyle(fontSize:10.5,color:Colors.black54,height:1.3)),
+                ]else
+                  const Text('Metode yang anda pilih tidak tersedia/di luar jangkauan, silahkan pilih metode lain.',style:TextStyle(fontSize:10.5,color:Colors.redAccent,height:1.3)),
               ]),
             ),
-          RadioListTile<String>(value:'Pengiriman standar',groupValue:selectedShipping,onChanged:busy?null:(v)=>setState(()=>selectedShipping=v),secondary:const Icon(Icons.local_shipping_outlined,color:Color(0xFF145DA0)),title:const Text('Pengiriman standar • 2–5 hari')),
+          RadioListTile<String>(value:'Pengiriman standar',groupValue:selectedShipping,onChanged:busy?null:(v)=>setState(()=>{selectedShipping=v;instantChecking=false;}),secondary:const Icon(Icons.local_shipping_outlined,color:Color(0xFF145DA0)),title:const Text('Pengiriman standar • 2–5 hari')),
         ],
       )),
       if(selectedShipping!=null)const Padding(padding:EdgeInsets.fromLTRB(16,0,16,8),child:Text('Gratis ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.w800))),
