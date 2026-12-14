@@ -3078,8 +3078,8 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
   bool _paid(Map<String,dynamic> r){final subs=List<Map<String,dynamic>>.from(r['down_payment_submissions']??[]),doku=List<Map<String,dynamic>>.from(r['doku_payment_transactions']??[]);return subs.any((x)=>x['status']=='verified')||doku.any((x)=>x['status']=='paid');}
   Future<void> _cancelUnpaidCreditOrder(Map<String,dynamic> row) async {
     final confirm=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('Batalkan pesanan?'),
-      content:const Text('Pesanan yang belum dibayar dapat dibatalkan. Jika pembayaran sudah terkonfirmasi, pesanan tidak dapat dibatalkan melalui tombol ini.'),
+      title:const Text('Konfirmasi'),
+      content:const Text('Apakah Anda akan membatalkan pesanan?\nPastikan Anda belum melakukan pembayaran pada pesanan ini.'),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Kembali')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Ya, batalkan'))],
     ));
     if(confirm!=true)return;
