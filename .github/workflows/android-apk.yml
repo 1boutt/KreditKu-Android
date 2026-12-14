@@ -23,6 +23,7 @@ on:
       - release-v1.0.0-106
       - release-v1.0.0-107
       - release-v1.0.0-108
+      - release-v1.0.0-109
 
 permissions:
   contents: write
@@ -310,7 +311,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MyPay-Public-108-APK
+          name: MyPay-Public-109-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
