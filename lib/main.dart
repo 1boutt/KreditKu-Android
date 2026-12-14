@@ -2092,13 +2092,13 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:1.25,children:[
       _homeTile(Icons.fact_check_outlined,'Cek Status','Lihat hasil verifikasi',()=>_goTab(6)),
       _homeTile(Icons.receipt_long_outlined,'MyPay','Kontrak dan jadwal cicilan',()=>_goTab(7)),
-      _homeTile(Icons.notifications_outlined,'Pesan & Notifikasi','Informasi dari Admin',()=>_goTab(8)),
+      _homeTile(Icons.notifications_outlined,'Pesan & Notifikasi','Informasi system',()=>_goTab(8)),
     ]),
     const SizedBox(height:12),
     FutureBuilder<Map<String,dynamic>?>(future:verification,builder:(context,snap){
       final row=snap.data;final status=(row?['status']??'belum').toString();
       if(status=='approved')return Card(color:Colors.green.shade50,child:const ListTile(leading:Icon(Icons.verified,color:Colors.green,size:30),title:Text('Data Anda telah terverifikasi'),subtitle:Text('Anda dapat memilih produk melalui menu Mitra.')));
-      if(status=='pending'||status=='reviewing')return const Card(child:ListTile(leading:Icon(Icons.hourglass_top,color:Colors.orange),title:Text('Verifikasi sedang diproses'),subtitle:Text('Tim Admin sedang memeriksa data Anda.')));
+      if(status=='pending'||status=='reviewing')return const Card(child:ListTile(leading:Icon(Icons.hourglass_top,color:Colors.orange),title:Text('Verifikasi sedang di proses'),subtitle:Text('Tim MyPay Sedang memverifikasi data pengajuan anda')));
       return Card(child:ListTile(leading:const Icon(Icons.info_outline),title:Text(status=='rejected'?'Data perlu diperbaiki':'Pengajuan belum diisi'),subtitle:Text(status=='rejected'?(row?['admin_note']??'Silakan periksa kembali data Anda.').toString():'Tekan Isi Pengajuan untuk memulai verifikasi.')));
     }),
   ]);
@@ -2510,7 +2510,7 @@ class _CustomerNotificationsPageState extends State<CustomerNotificationsPage> {
       final rows=snap.data??[];
       if(rows.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Belum ada pesan. Informasi pengajuan, pembayaran, dan pengiriman akan tampil di sini.',textAlign:TextAlign.center)));
       return RefreshIndicator(onRefresh:()async{setState(()=>items=load());await items;},child:ListView(padding:const EdgeInsets.all(12),children:[
-        const Padding(padding:EdgeInsets.all(8),child:Text('Pesan dan notifikasi MyPay',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold))),
+        const Padding(padding:EdgeInsets.all(8),child:Text('Informasi system',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold))),
         ...rows.map((r)=>Card(child:ListTile(
           leading:CircleAvatar(backgroundColor:r['read_at']==null?const Color(0xFFE5F1FF):Colors.grey.shade200,
             child:Icon(r['notification_type']=='shipping'?Icons.local_shipping:r['notification_type']=='payment'?Icons.payments:Icons.notifications_active,color:const Color(0xFF145DA0))),
@@ -2701,6 +2701,7 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
       setState(()=>error='Lengkapi data penerima dan alamat pengiriman.');return;
     }
     if(selectedShipping==null){setState(()=>error='Pilih metode pengiriman terlebih dahulu.');return;}
+    if(selectedShipping=='Pengiriman instan'){setState(()=>error='Pengiriman instan tidak tersedia. Silakan pilih pengiriman standar.');return;}
     if(price<=0){setState(()=>error='Harga produk tidak valid. Silakan hubungi Admin.');return;}
     if(selectedPaymentMethod=='mypay'){
       if(tenor==null){setState(()=>error='Pilih periode cicilan terlebih dahulu.');return;}
@@ -2775,7 +2776,8 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
       if(selectedPaymentMethod=='mypay')Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         const Text('Limit MyPay PayLater Anda',style:TextStyle(fontWeight:FontWeight.w800)),
         Text(loadingLimit?'Memeriksa limit...':money(availableLimit),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:Color(0xFF145DA0))),
-        Text('Limit ini hanya digunakan ketika Anda memilih MyPay PayLater.',style:const TextStyle(fontSize:12,color:Colors.black54)),
+        Text('Limit Hanya dapat di gunakan di toko merchant terdaftar di mypay.',style:const TextStyle(fontSize:12,color:Colors.black54)),
+        const SizedBox(height:4),
         const Divider(height:22),
         _summaryLine('Uang muka (25%)',money(dp)),
         _summaryLine('Pokok cicilan',money(financed)),
@@ -2828,12 +2830,16 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
         children:[
           RadioListTile<String>(value:'Pengiriman instan',groupValue:selectedShipping,onChanged:busy?null:(v)=>setState(()=>selectedShipping=v),secondary:const Icon(Icons.two_wheeler,color:Color(0xFF145DA0)),title:const Text('Pengiriman instan')),
           if(selectedShipping=='Pengiriman instan')
-            const Padding(
-              padding:EdgeInsets.only(left:16,right:16,bottom:8),
-              child:Text(
-                'Metode yang anda pilih tidak tersedia/di luar jangkauan, silahkan pilih metode lain.',
-                style:TextStyle(fontSize:10.5,color:Colors.redAccent,height:1.3),
-              ),
+            Padding(
+              padding:const EdgeInsets.only(left:16,right:16,bottom:8),
+              child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                const SizedBox(height:6),
+                const Center(child:SizedBox(width:22,height:22,child:CircularProgressIndicator(strokeWidth:2))),
+                const SizedBox(height:6),
+                const Text('Sedang mengkonfirmasi ketersediaan stok di Merchant terdekat Anda.',style:TextStyle(fontSize:10.5,color:Colors.black54,height:1.3)),
+                const SizedBox(height:6),
+                const Text('Metode yang anda pilih tidak tersedia/di luar jangkauan, silahkan pilih metode lain.',style:TextStyle(fontSize:10.5,color:Colors.redAccent,height:1.3)),
+              ]),
             ),
           RadioListTile<String>(value:'Pengiriman standar',groupValue:selectedShipping,onChanged:busy?null:(v)=>setState(()=>selectedShipping=v),secondary:const Icon(Icons.local_shipping_outlined,color:Color(0xFF145DA0)),title:const Text('Pengiriman standar • 2–5 hari')),
         ],
@@ -3002,7 +3008,7 @@ class _CashPurchaseOrdersPageState extends State<CashPurchaseOrdersPage>{
       Text(r['purchase_type']=='paylater' ? 'Uang muka: ${r['payment_status']=='dp_paid'?'Sudah dibayar':r['payment_status']=='pending'?'Menunggu pembayaran':'Belum dibayar'}' : 'Pembayaran: ${r['payment_status']=='paid'?'Lunas':r['payment_status']=='pending'?'Menunggu pembayaran':'Belum dibayar'}'),
       if(r['payment_status']=='paid' || r['payment_status']=='dp_paid') Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_MyPayInvoicePage(order:r,merchant:(r['merchant_name']??'MyPay').toString()))),icon:const Icon(Icons.receipt_long_outlined),label:const Text('Lihat Invoice'))),
       if(r['purchase_type']=='paylater') Text('Tenor: ${r['tenor_months']??'-'} bulan • Cicilan: ${money(r['monthly_installment']??0)}/bulan'),
-      if(r['purchase_type']=='paylater' && r['payment_status']!='dp_paid' && r['payment_status']!='cancelled') Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>_cancelPayLater(r['id'].toString()),icon:const Icon(Icons.cancel_outlined),label:const Text('Batalkan Pesanan'))),
+      if(r['purchase_type']=='paylater' && r['payment_status']=='pending' && r['shipping_status']=='Menunggu pembayaran uang muka') Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>_cancelPayLater(r['id'].toString()),icon:const Icon(Icons.cancel_outlined),label:const Text('Batalkan Pesanan'))),
       Text('Pengiriman: ${r['shipping_status']} • ${r['shipping_method']}'),
       if(r['refund_request'] is Map)Padding(padding:const EdgeInsets.only(top:8),child:Text('Pembatalan & Refund: ${refundStatusLabel(r['refund_request']['status'])}',style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF145DA0)))),
       if((r['payment_status']=='paid' || r['payment_status']=='dp_paid') && r['shipping_status']=='Di proses' && r['refund_request']==null)Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>showRefundRequestDialog(context,orderType:'cash',orderId:r['id'].toString(),orderNumber:(r['order_number']??'-').toString()).then((sent){if(sent&&mounted)setState(()=>orders=_load());}),icon:const Icon(Icons.assignment_return_outlined),label:const Text('Ajukan Pembatalan & Refund'))),
@@ -3958,6 +3964,7 @@ class _ApplyPageState extends State<ApplyPage>{
     Text('Harga HP: '+money(cash)), 
     const SizedBox(height:12),
     const Text('Uang muka tetap 25% dari harga produk untuk semua produk.',style:TextStyle(fontWeight:FontWeight.w700)),
+    const Padding(padding:EdgeInsets.only(top:3),child:Text('Uang muka akan di proses oleh merchant, Pastikan pembayaran sesuai tagihan.',style:TextStyle(fontSize:10,color:Colors.black54))),
     const SizedBox(height:8),Text('Nominal uang muka (25%): '+money(down)),Text('Sisa pokok: '+money(principal)),
     const SizedBox(height:16),const Text('Alamat lengkap pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     _field(shipStreet,'Nama jalan'),_field(shipHouse,'Nomor rumah'),_field(shipRtRw,'RT/RW'),_field(shipKelurahan,'Kelurahan'),_field(shipKecamatan,'Kecamatan'),_field(shipCity,'Kota/Kabupaten'),_field(shipPostal,'Kode Pos',type:TextInputType.number),
