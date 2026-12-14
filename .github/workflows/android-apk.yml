@@ -22,6 +22,7 @@ on:
       - release-v1.0.0-105
       - release-v1.0.0-106
       - release-v1.0.0-107
+      - release-v1.0.0-108
 
 permissions:
   contents: write
@@ -309,7 +310,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MyPay-Public-107-APK
+          name: MyPay-Public-108-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
@@ -327,7 +328,7 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           name: MyPay ${{ steps.version.outputs.version }}
           body: |
-            MyPay ${{ steps.version.outputs.version }} — Rilis Publik 106.
+            MyPay ${{ steps.version.outputs.version }} — Rilis Publik 108. Limit persetujuan Admin tidak lagi memiliki batas atas Rp7.500.000; pembatalan pesanan menunggu pembayaran diperbaiki pada backend.
             Menggabungkan menu Home dan Produk, serta menyediakan menu Transaksi, Refund, dan Profil. Memperbarui konfirmasi pembatalan pesanan.
             Pembaruan ini mempertahankan identitas aplikasi dan jalur tanda tangan rilis Android yang sama agar dapat dipasang sebagai pembaruan pada instalasi lama yang kompatibel.
           files: build/app/outputs/flutter-apk/app-release.apk
