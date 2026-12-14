@@ -2104,9 +2104,20 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   ]);
   Widget _homeTile(IconData icon,String title,String subtitle,VoidCallback action)=>Card(clipBehavior:Clip.antiAlias,elevation:2,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:action,child:Container(decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFFEAF4FF),Color(0xFFFFFFFF)])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Container(width:44,height:44,decoration:BoxDecoration(color:const Color(0xFF145DA0),borderRadius:BorderRadius.circular(13)),child:Icon(icon,size:25,color:Colors.white)),const SizedBox(height:10),Text(title,style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF12345A))),Text(subtitle,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
   Future<void> cancelApprovedApplication(Map<String,dynamic> row) async {
-    final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Batalkan pengajuan?'),content:const Text('Pengajuan akan ditandai dibatalkan oleh pelanggan. Setelah dibatalkan, Anda dapat memilih produk dan mengajukan kembali.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Kembali')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Ya, batalkan'))]));
+    final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Batalkan pengajuan?'),content:const Text('Pesanan yang masih menunggu pembayaran dapat dibatalkan. Jika pembayaran telah terkonfirmasi, pembatalan tidak dapat dilakukan.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Kembali')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Ya, batalkan'))]));
     if(yes!=true)return;
-    try{final sub=await supabase.from('down_payment_submissions').select('id').eq('application_id',row['id']).eq('status','verified').maybeSingle();final doku=await supabase.from('doku_payment_transactions').select('id').eq('application_id',row['id']).eq('transaction_type','down_payment').eq('status','paid').maybeSingle();if(sub!=null||doku!=null){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan tidak dapat dibatalkan karena uang muka sudah terverifikasi.')));return;}await supabase.from('credit_applications').update({'status':'cancelled','cancellation_source':'customer'}).eq('id',row['id']).eq('status','approved');if(mounted){await refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan dibatalkan. Anda sekarang dapat mengajukan produk kembali.')));}}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan belum dapat dibatalkan. Silakan coba lagi.')));}
+    try {
+      final result=await supabase.rpc('customer_cancel_unpaid_credit_application',params:{'p_application_id':row['id'].toString()});
+      final outcome=result.toString();
+      if(outcome=='cancelled') {
+        if(mounted){await refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan berhasil dibatalkan.')));}
+      } else if(mounted) {
+        final message=outcome=='already_paid'?'Pembayaran telah terkonfirmasi. Pesanan tidak dapat dibatalkan.':outcome=='not_found'?'Pesanan tidak ditemukan. Silakan muat ulang halaman.':'Status pesanan sudah berubah. Silakan muat ulang halaman.';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));
+      }
+    } catch(e) {
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pembatalan gagal diproses: ${e.toString().replaceFirst('Exception: ','')}')));
+    }
   }
   Widget _statusPage()=>FutureBuilder<Map<String,dynamic>?>(future:verification,builder:(context,snap){
     if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
@@ -3067,20 +3078,22 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
   bool _paid(Map<String,dynamic> r){final subs=List<Map<String,dynamic>>.from(r['down_payment_submissions']??[]),doku=List<Map<String,dynamic>>.from(r['doku_payment_transactions']??[]);return subs.any((x)=>x['status']=='verified')||doku.any((x)=>x['status']=='paid');}
   Future<void> _cancelUnpaidCreditOrder(Map<String,dynamic> row) async {
     final confirm=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('Ajukan pembatalan pesanan?'),
-      content:const Text('Pesanan yang masih menunggu pembayaran dapat dibatalkan. Jika uang muka sudah terverifikasi, pembatalan tidak dapat dilakukan.'),
+      title:const Text('Batalkan pesanan?'),
+      content:const Text('Pesanan yang belum dibayar dapat dibatalkan. Jika pembayaran sudah terkonfirmasi, pesanan tidak dapat dibatalkan melalui tombol ini.'),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Kembali')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Ya, batalkan'))],
     ));
     if(confirm!=true)return;
-    try{
-      final id=row['id'].toString();
-      final verified=await supabase.from('down_payment_submissions').select('id').eq('application_id',id).eq('status','verified').maybeSingle();
-      final paid=await supabase.from('doku_payment_transactions').select('id').eq('application_id',id).eq('transaction_type','down_payment').eq('status','paid').maybeSingle();
-      if(verified!=null||paid!=null)throw Exception('Uang muka sudah terverifikasi. Pembatalan tidak dapat diajukan.');
-      await supabase.from('credit_applications').update({'status':'cancelled','cancellation_source':'customer'}).eq('id',id).eq('status','approved');
-      if(mounted){setState(()=>orders=loadOrders());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan berhasil dibatalkan.')));}
-    }catch(e){
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+    try {
+      final result=await supabase.rpc('customer_cancel_unpaid_credit_application',params:{'p_application_id':row['id'].toString()});
+      final outcome=result.toString();
+      if(outcome=='cancelled') {
+        if(mounted){setState(()=>orders=loadOrders());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan berhasil dibatalkan.')));}
+      } else if(mounted) {
+        final message=outcome=='already_paid'?'Pembayaran telah terkonfirmasi. Pesanan tidak dapat dibatalkan melalui tombol ini.':outcome=='not_found'?'Pesanan tidak ditemukan. Silakan muat ulang halaman.':'Status pesanan sudah berubah. Silakan muat ulang halaman.';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));
+      }
+    } catch(e) {
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pembatalan gagal diproses: ${e.toString().replaceFirst('Exception: ','')}')));
     }
   }
   int _category(Map<String,dynamic> r){if(r['status']!='approved')return -1;if(!_paid(r))return 0;return (r['shipping_status']=='Di kirim'||r['shipping_status']=='Telah sampai tujuan')?2:1;}
