@@ -4373,37 +4373,94 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   );
   Future<void> reviewVerification(Map<String,dynamic> row,String status) async {
     final note=TextEditingController();
-    if(status=='rejected'){
-      final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Alasan data perlu diperbaiki'),content:TextField(controller:note,maxLines:3,decoration:const InputDecoration(labelText:'Catatan untuk pelanggan')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Kirim'))]));
-      if(ok!=true){note.dispose();return;}
-    } else {
+    final approved=status=='approved';
+    double? assigned;
+    if(approved){
+      final amount=TextEditingController();
+      assigned=await showDialog<double>(context:context,builder:(ctx){
+        String? error;
+        return StatefulBuilder(builder:(ctx,setDialogState)=>AlertDialog(
+          title:const Text('Setujui data pelanggan'),
+          content:TextField(
+            controller:amount,
+            autofocus:true,
+            keyboardType:TextInputType.number,
+            decoration:InputDecoration(
+              labelText:'Limit PayLater',
+              prefixText:'Rp ',
+              hintText:'5000000 - 7500000',
+              errorText:error,
+            ),
+          ),
+          actions:[
+            TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal')),
+            FilledButton(onPressed:(){
+              final raw=amount.text.replaceAll(RegExp(r'[^0-9]'),'');
+              final value=double.tryParse(raw);
+              if(value==null||value<5000000||value>7500000){
+                setDialogState(()=>error='Limit harus Rp5.000.000 sampai Rp7.500.000.');
+                return;
+              }
+              Navigator.pop(ctx,value);
+            },child:const Text('Setujui')),
+          ],
+        ));
+      });
+      amount.dispose();
+      if(assigned==null){note.dispose();return;}
+    }else{
       final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-        title:const Text('Setujui data pelanggan'),
-        content:const Text('Data verifikasi pelanggan akan disetujui dan limit PayLater diberikan otomatis.'),
-        actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Setujui'))]));
+        title:const Text('Alasan data perlu diperbaiki'),
+        content:TextField(controller:note,maxLines:3,decoration:const InputDecoration(labelText:'Catatan untuk pelanggan')),
+        actions:[
+          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Kirim')),
+        ],
+      ));
       if(ok!=true){note.dispose();return;}
     }
     try{
-      final approved=status=='approved';
-      final existing=approved
-          ? await supabase.from('paylater_accounts').select('used_limit').eq('customer_id',row['customer_id']).maybeSingle()
-          : null;
-      final used=(existing?['used_limit'] as num?)?.toDouble()??0;
-      final assigned=5000000 + (DateTime.now().microsecondsSinceEpoch % 6) * 500000;
-      if(approved && assigned<used)throw Exception('Limit tidak boleh lebih kecil dari limit yang sedang digunakan.');
-      await supabase.from('customer_verifications').update({'status':status,'admin_note':note.text.trim(),'reviewed_by':supabase.auth.currentUser!.id,'reviewed_at':DateTime.now().toIso8601String()}).eq('id',row['id']);
       if(approved){
+        final existing=await supabase.from('paylater_accounts')
+          .select('used_limit').eq('customer_id',row['customer_id']).maybeSingle();
+        final used=(existing?['used_limit'] as num?)?.toDouble()??0;
+        if(assigned!<used)throw Exception('Limit tidak boleh lebih kecil dari limit yang sedang digunakan: \${money(used)}.');
         await supabase.from('paylater_accounts').upsert({
-          'customer_id':row['customer_id'],'credit_limit':assigned,'used_limit':used,
-          'status':'active','source':'admin_assigned',
-          'assigned_by':supabase.auth.currentUser!.id,'assigned_at':DateTime.now().toIso8601String(),
+          'customer_id':row['customer_id'],
+          'credit_limit':assigned,
+          'used_limit':used,
+          'status':'active',
+          'source':'admin_assigned',
+          'assigned_by':supabase.auth.currentUser!.id,
+          'assigned_at':DateTime.now().toIso8601String(),
           'updated_at':DateTime.now().toIso8601String(),
         },onConflict:'customer_id');
       }
-      await supabase.from('customer_notifications').insert({'customer_id':row['customer_id'],'title':approved?'Verifikasi disetujui':'Verifikasi perlu diperbaiki','message':approved?'Selamat, data Anda telah terverifikasi dan disetujui. Limit awal MyPay PayLater Anda: ${money(assigned)}. Silakan pilih produk untuk berbelanja.':'Data verifikasi Anda perlu diperbaiki. Catatan Admin: ${note.text.trim()}','notification_type':approved?'success':'warning'});
-      if(mounted){setState(()=>verifications=loadVerifications());ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(approved?'Verifikasi disetujui dan limit PayLater disimpan.':'Catatan perbaikan dikirim.')));}
-    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Status verifikasi gagal diperbarui: ${e.toString().replaceFirst('Exception: ','')}')));}
+      await supabase.from('customer_verifications').update({
+        'status':status,
+        'admin_note':note.text.trim(),
+        'reviewed_by':supabase.auth.currentUser!.id,
+        'reviewed_at':DateTime.now().toIso8601String(),
+      }).eq('id',row['id']);
+      await supabase.from('customer_notifications').insert({
+        'customer_id':row['customer_id'],
+        'title':approved?'Verifikasi disetujui':'Verifikasi perlu diperbaiki',
+        'message':approved
+          ?'Selamat, data Anda telah terverifikasi dan disetujui. Limit awal MyPay PayLater Anda: \${money(assigned!)}. Silakan pilih produk untuk berbelanja.'
+          :'Data verifikasi Anda perlu diperbaiki. Catatan Admin: \${note.text.trim()}',
+        'notification_type':approved?'success':'warning',
+      });
+      if(mounted){
+        setState(()=>verifications=loadVerifications());
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(
+          approved?'Verifikasi disetujui dan limit PayLater disimpan.':'Catatan perbaikan dikirim.'
+        )));
+      }
+    }catch(e){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content:Text('Status verifikasi gagal diperbarui: \${e.toString().replaceFirst('Exception: ','')}'),
+      ));
+    }
     note.dispose();
   }
   Future<void> openVerificationDocument(Map<String,dynamic> row,String field,String title)async{
