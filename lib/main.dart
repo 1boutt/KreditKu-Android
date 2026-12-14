@@ -3907,7 +3907,7 @@ class _ApplyPageState extends State<ApplyPage>{
   double get cash=>((widget.product['selected_variant'] is Map?widget.product['selected_variant']['cash_price']:widget.product['cash_price']) as num).toDouble();
   double get down=>cash*dpPercent/100;
   double get principal=>(cash-down).clamp(0,double.infinity);
-  double get interest=>principal*((widget.product['monthly_flat_interest'] as num).toDouble()/100)*tenor;
+  double get interest=>principal*(1.6/100)*tenor;
   double get monthly=>(principal+interest)/tenor;
   @override void initState(){super.initState();dpPercent=25;tenor=tenors.contains(12)?12:tenors.first;_loadPaymentMethods();}
   Future<void> _loadPaymentMethods()async{try{final rows=List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select('id').eq('is_active',true).order('created_at'));if(mounted)setState(()=>selectedPaymentMethod=rows.isEmpty?null:rows.first['id'].toString());}catch(_){}if(mounted)setState(()=>loadingPaymentMethods=false);}
