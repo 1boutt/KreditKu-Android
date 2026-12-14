@@ -16,6 +16,7 @@ on:
       - beta-v1.0.0-100
       - beta-v1.0.0-101
       - beta-v1.0.0-102
+      - release-v1.0.0-103
 
 permissions:
   contents: write
@@ -303,7 +304,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MyPay-Beta-102-APK
+          name: MyPay-Public-103-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
@@ -321,9 +322,9 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           name: MyPay ${{ steps.version.outputs.version }}
           body: |
-            MyPay ${{ steps.version.outputs.version }} — Beta 102.
-            Menghapus jumlah produk dari daftar mitra, menetapkan bunga flat 1,6% per bulan, dan menampilkan keterangan tujuan pembayaran uang muka.
-            Limit PayLater dicadangkan sebesar harga penuh produk, sedangkan uang muka tetap dibayar terpisah. Saat Admin menyetujui verifikasi, Admin memasukkan limit PayLater Rp5.000.000–Rp7.500.000 secara manual.
+            MyPay ${{ steps.version.outputs.version }} — Rilis Publik 103.
+            Memuat perbaikan persetujuan verifikasi pelanggan dan penetapan limit PayLater secara manual oleh Admin sebesar Rp5.000.000–Rp7.500.000.
+            Pembaruan ini mempertahankan identitas aplikasi dan jalur tanda tangan rilis Android yang sama agar dapat dipasang sebagai pembaruan pada instalasi lama yang kompatibel.
           files: build/app/outputs/flutter-apk/app-release.apk
           prerelease: ${{ startsWith(github.ref, 'refs/heads/beta-') }}
           make_latest: ${{ startsWith(github.ref, 'refs/heads/beta-') && 'false' || 'true' }}
