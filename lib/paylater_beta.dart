@@ -126,8 +126,7 @@ class PayLaterMerchantDirectory extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(merchant.description, style: const TextStyle(color: Colors.black54, fontSize: 12)),
                     const SizedBox(height: 5),
-                    Text(snapshot.hasData ? '${_merchantProducts(merchant.name, products).length} produk di katalog' : 'Memuat katalog...',
-                      style: const TextStyle(color: Color(0xFF145DA0), fontSize: 10, fontWeight: FontWeight.w700)),
+                    
                   ])),
                   const Icon(Icons.chevron_right),
                 ]),
