@@ -23,8 +23,20 @@ class PayLaterMerchantDirectory extends StatelessWidget {
     _Merchant('Sentraponsel', 'SP', Color(0xFF1565C0), 'Semua katalog produk MyPay tersedia di sini.'),
     _Merchant('Xiaomi Online Store', 'mi', Color(0xFFFF6900), 'Temukan Xiaomi, Redmi, dan POCO, lalu bayar dengan MyPay PayLater.'),
   ];
-  Future<List<Map<String, dynamic>>> _loadProducts() async => List<Map<String, dynamic>>.from(
-    await Supabase.instance.client.from('products').select().eq('is_active', true).order('brand').order('model'));
+  Future<List<Map<String, dynamic>>> _loadProducts() async {
+    final db = Supabase.instance.client;
+    final products = List<Map<String, dynamic>>.from(
+      await db.from('products').select().eq('is_active', true).order('brand').order('model'));
+    final orders = await db.from('cash_purchase_orders')
+      .select('product_id')
+      .inFilter('payment_status', ['paid', 'verified', 'completed', 'dp_paid']);
+    final soldCounts = <String, int>{};
+    for (final row in orders) {
+      final id = (row['product_id'] ?? '').toString();
+      if (id.isNotEmpty) soldCounts[id] = (soldCounts[id] ?? 0) + 1;
+    }
+    return products.map((p) => {...p, '_sold_count': soldCounts[(p['id'] ?? '').toString()] ?? 0}).toList();
+  }
   static List<Map<String, dynamic>> _merchantProducts(String merchant, List<Map<String, dynamic>> all) {
     if (merchant == 'Xiaomi Online Store') {
       const allowed = {'XIAOMI', 'REDMI', 'POCO'};
@@ -527,6 +539,9 @@ class _MerchantDemoStoreState extends State<_MerchantDemoStore> with WidgetsBind
                             Expanded(child: Text('Lihat detail', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: widget.merchant.color))),
                             Icon(Icons.arrow_forward, size: 15, color: widget.merchant.color),
                           ]),
+                          const SizedBox(height: 3),
+                          Text('Terjual (${product['_sold_count'] ?? 0})',
+                            style: const TextStyle(fontSize: 10, color: Colors.black54)),
                         ]),
                       ),
                     ]),
