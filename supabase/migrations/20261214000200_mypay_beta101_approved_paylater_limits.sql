@@ -63,3 +63,12 @@ set credit_limit = excluded.credit_limit,
     assigned_at = now(),
     updated_at = now()
 where coalesce(public.paylater_accounts.credit_limit, 0) <= 0;
+
+
+-- Normalize every already-approved customer's limit to the requested range.
+update public.paylater_accounts pa
+set credit_limit = 5000000 + floor(random() * 2500001)::numeric,
+    updated_at = now()
+from public.customer_verifications cv
+where cv.customer_id = pa.customer_id
+  and cv.status = 'approved';
