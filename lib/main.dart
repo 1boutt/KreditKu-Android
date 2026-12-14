@@ -2616,7 +2616,7 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
   double get price => ((widget.product['selected_variant'] is Map ? widget.product['selected_variant']['cash_price'] : null) as num?)?.toDouble() ?? ((widget.product['cash_price'] as num?)?.toDouble() ?? 0);
   double get dp => (price*0.25).roundToDouble();
   double get financed => (price-dp).clamp(0,double.infinity);
-  double get rate => ((widget.product['monthly_flat_interest'] as num?)?.toDouble() ?? 0);
+  double get rate => 1.6;
   double get interest => tenor==null?0:financed*rate/100*tenor!;
   double get monthly => tenor==null?0:(financed+interest)/tenor!;
   List<int> get tenors {
@@ -2704,7 +2704,7 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
     if(selectedPaymentMethod=='mypay'){
       if(tenor==null){setState(()=>error='Pilih periode cicilan terlebih dahulu.');return;}
       if(dp<=0||dp>=price){setState(()=>error='Harga produk tidak valid untuk uang muka.');return;}
-      if(loadingLimit||financed>availableLimit){setState(()=>error='Limit PayLater Anda tidak mencukupi untuk produk ini.');return;}
+      if(loadingLimit||price>availableLimit){setState(()=>error='Limit PayLater Anda tidak mencukupi untuk seluruh harga produk ini.');return;}
     }
     setState(() { busy=true; error=null; });
     try {
@@ -2777,6 +2777,7 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
         Text('Limit ini hanya digunakan ketika Anda memilih MyPay PayLater.',style:const TextStyle(fontSize:12,color:Colors.black54)),
         const Divider(height:22),
         _summaryLine('Uang muka (25%)',money(dp)),
+        Text('Uang muka yang di bayar ke ${widget.merchantName}.',style:const TextStyle(fontSize:11,color:Color(0xFF145DA0))),
         _summaryLine('Sisa menggunakan limit',money(financed)),
         _summaryLine('Bunga flat per bulan','${rate.toStringAsFixed(2)}%'),
         const SizedBox(height:10),
@@ -4352,7 +4353,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   Future<void> refresh() async { setState(() { applications = loadApplications(); products = loadProducts(); paymentMethods = loadPaymentMethods(); downPayments=loadDownPayments(); verifications=loadVerifications(); marketingCodes=loadMarketingCodes(); revenue=loadRevenue(); }); }
   Future<void> reviewVerification(Map<String,dynamic> row,String status) async {
     final note=TextEditingController();
-    final limitController=TextEditingController(text:'0');
+    final limitController=TextEditingController(text:'6500000');
     if(status=='rejected'){
       final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Alasan data perlu diperbaiki'),content:TextField(controller:note,maxLines:3,decoration:const InputDecoration(labelText:'Catatan untuk pelanggan')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Kirim'))]));
       if(ok!=true){note.dispose();limitController.dispose();return;}
@@ -4474,7 +4475,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       final down = (row['proposed_down_payment'] as num).toDouble();
       final principal = cash - down;
       final tenor = row['tenor_months'] as int;
-      final rate = (product['monthly_flat_interest'] as num).toDouble();
+      const rate = 1.6;
       final interest = principal * rate / 100 * tenor;
       final total = principal + interest;
       final monthly = double.parse((total / tenor).toStringAsFixed(2));
@@ -4677,7 +4678,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     if(!brandOptions.contains(brand.text))brandOptions.add(brand.text);
     final price=TextEditingController(text:(existing?['cash_price']??'').toString());
     final dp=TextEditingController(text:(existing?['down_payment']??0).toString());
-    final rate=TextEditingController(text:(existing?['monthly_flat_interest']??2.7).toString());
+    final rate=TextEditingController(text:'1.6');
     final stock=TextEditingController(text:(existing?['stock']??0).toString());
     final description=TextEditingController(text:(existing?['description']??'').toString());
     final tenors=TextEditingController(text:'3,6,9,12,18,24');
@@ -4707,7 +4708,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           await supabase.storage.from('product-images').upload(imagePath,File(photo!.path),fileOptions:FileOptions(contentType:ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg'));
         }
         const parsedTenors=[3,6,9,12,18,24];
-        final data={'brand':brand.text.trim(),'model':model.text.trim(),'description':description.text.trim(),'cash_price':double.parse(price.text),'down_payment':double.parse(dp.text),'monthly_flat_interest':double.parse(rate.text),'available_tenors':parsedTenors,'stock':int.parse(stock.text),'image_path':imagePath,'is_active':active};
+        final data={'brand':brand.text.trim(),'model':model.text.trim(),'description':description.text.trim(),'cash_price':double.parse(price.text),'down_payment':double.parse(dp.text),'monthly_flat_interest':1.6,'available_tenors':parsedTenors,'stock':int.parse(stock.text),'image_path':imagePath,'is_active':active};
         if(brand.text.trim().isEmpty||model.text.trim().isEmpty||price.text.trim().isEmpty) throw Exception('Lengkapi data produk');
         if(existing==null) {await supabase.from('products').insert(data);}
         else {await supabase.from('products').update(data).eq('id',existing['id']);}
