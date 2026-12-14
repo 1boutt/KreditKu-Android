@@ -2338,7 +2338,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
           body:CustomerHistory(merchantName:merchantName),
         )));
       },
-    ):tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage()),
+    ):tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):tab==10?const CustomerOrdersPage(initialTab:3):const CustomerNotificationsPage()),
     floatingActionButton:tab==0?AnimatedSwitcher(
       duration:const Duration(milliseconds:220),
       child:_chatCollapsed
@@ -2360,13 +2360,12 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     bottomNavigationBar:NavigationBar(
       height:70,
       labelBehavior:NavigationDestinationLabelBehavior.alwaysShow,
-      selectedIndex: const [0,1,2,7,4].contains(tab) ? [0,1,2,7,4].indexOf(tab) : 0,
-      onDestinationSelected:(index)=>_goTab([0,1,2,7,4][index]),
+      selectedIndex: const [2,9,10,4].contains(tab) ? [2,9,10,4].indexOf(tab) : 0,
+      onDestinationSelected:(index)=>_goTab([2,9,10,4][index]),
       destinations:const [
-        NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:'Beranda'),
-        NavigationDestination(icon:Icon(Icons.assignment_outlined),selectedIcon:Icon(Icons.assignment),label:'Pengajuan'),
-        NavigationDestination(icon:Icon(Icons.storefront_outlined),selectedIcon:Icon(Icons.storefront),label:'Mitra'),
-        NavigationDestination(icon:Icon(Icons.account_balance_wallet_outlined),selectedIcon:Icon(Icons.account_balance_wallet),label:'MyPay'),
+        NavigationDestination(icon:Icon(Icons.storefront_outlined),selectedIcon:Icon(Icons.storefront),label:'Home Produk'),
+        NavigationDestination(icon:Icon(Icons.receipt_long_outlined),selectedIcon:Icon(Icons.receipt_long),label:'Transaksi'),
+        NavigationDestination(icon:Icon(Icons.assignment_return_outlined),selectedIcon:Icon(Icons.assignment_return),label:'Refund'),
         NavigationDestination(icon:Icon(Icons.person_outline),selectedIcon:Icon(Icons.person),label:'Profil'),
       ],
     ),
@@ -3053,7 +3052,8 @@ class BelanjakuPage extends StatelessWidget {
 }
 
 class CustomerOrdersPage extends StatefulWidget {
-  const CustomerOrdersPage({super.key});
+  final int initialTab;
+  const CustomerOrdersPage({super.key, this.initialTab = 0});
   @override State<CustomerOrdersPage> createState()=>_CustomerOrdersPageState();
 }
 class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
@@ -3119,7 +3119,7 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
       return Card(child:ListTile(leading:const CircleAvatar(child:Icon(Icons.assignment_return_outlined)),title:Text('${product['brand']??''} ${product['model']??''}'),subtitle:Text('Pesanan ${r['order_number']??'-'}\\n${refundStatusLabel(refund['status'])}\\nBank: ${refund['bank_name']} • Rekening: ${refund['account_number']}'),isThreeLine:true,trailing:refund['status']=='completed'?const Icon(Icons.check_circle,color:Colors.green):const Icon(Icons.hourglass_top,color:Colors.orange)));
     }).toList()));
   }
-  @override Widget build(BuildContext context)=>DefaultTabController(length:4,child:Column(children:[
+  @override Widget build(BuildContext context)=>DefaultTabController(length:4,initialIndex:widget.initialTab,child:Column(children:[
     const Padding(padding:EdgeInsets.fromLTRB(12,12,12,4),child:Align(alignment:Alignment.centerLeft,child:Text('Pesanan saya',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)))),
     const TabBar(isScrollable:true,tabs:[Tab(text:'Belum bayar'),Tab(text:'Di kemas'),Tab(text:'Dikirim'),Tab(text:'Refund')]),
     Expanded(child:FutureBuilder<List<Map<String,dynamic>>>(future:orders,builder:(context,snap){
