@@ -2077,7 +2077,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
             if(row!=null)Row(children:[
               Expanded(child:Text('Limit: '+money.format(limit),style:const TextStyle(color:Colors.white70,fontSize:12))),
               Expanded(child:Text('Terpakai: '+money.format(used),textAlign:TextAlign.end,style:const TextStyle(color:Colors.white70,fontSize:12))),
-            ])else const Text('Limit akan tampil setelah disetujui dan ditetapkan Admin.',style:TextStyle(color:Colors.white70,fontSize:12)),
+            ])else const Text('Limit Sedang Menunggu Verifikasi oleh tim MyPay.',style:TextStyle(color:Colors.white70,fontSize:12)),
             if(row!=null&&!active)const Padding(padding:EdgeInsets.only(top:8),child:Text('Akun PayLater ditangguhkan. Hubungi Admin.',style:TextStyle(color:Colors.amberAccent,fontWeight:FontWeight.w700))),
             const SizedBox(height:12),
             ClipRRect(borderRadius:BorderRadius.circular(10),child:LinearProgressIndicator(
@@ -2106,7 +2106,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   Future<void> cancelApprovedApplication(Map<String,dynamic> row) async {
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Batalkan pengajuan?'),content:const Text('Pengajuan akan ditandai dibatalkan oleh pelanggan. Setelah dibatalkan, Anda dapat memilih produk dan mengajukan kembali.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Kembali')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Ya, batalkan'))]));
     if(yes!=true)return;
-    try{final sub=await supabase.from('down_payment_submissions').select('id').eq('application_id',row['id']).maybeSingle();if(sub!=null){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan tidak dapat dibatalkan karena konfirmasi pembayaran uang muka sudah dikirim.')));return;}await supabase.from('credit_applications').update({'status':'cancelled','cancellation_source':'customer'}).eq('id',row['id']).eq('status','approved');if(mounted){await refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan dibatalkan. Anda sekarang dapat mengajukan produk kembali.')));}}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan belum dapat dibatalkan. Silakan coba lagi.')));}
+    try{final sub=await supabase.from('down_payment_submissions').select('id').eq('application_id',row['id']).eq('status','verified').maybeSingle();final doku=await supabase.from('doku_payment_transactions').select('id').eq('application_id',row['id']).eq('transaction_type','down_payment').eq('status','paid').maybeSingle();if(sub!=null||doku!=null){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan tidak dapat dibatalkan karena uang muka sudah terverifikasi.')));return;}await supabase.from('credit_applications').update({'status':'cancelled','cancellation_source':'customer'}).eq('id',row['id']).eq('status','approved');if(mounted){await refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan dibatalkan. Anda sekarang dapat mengajukan produk kembali.')));}}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan belum dapat dibatalkan. Silakan coba lagi.')));}
   }
   Widget _statusPage()=>FutureBuilder<Map<String,dynamic>?>(future:verification,builder:(context,snap){
     if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
@@ -2122,14 +2122,14 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       ListTile(title:const Text('Status'),subtitle:Text(status.toUpperCase())),
       FutureBuilder<Map<String,dynamic>?>(future:approvedApplication,builder:(context,appSnap){
         if(appSnap.connectionState!=ConnectionState.done)return const Padding(padding:EdgeInsets.all(12),child:Center(child:CircularProgressIndicator()));
-        final app=appSnap.data; final submissions=List<Map<String,dynamic>>.from(app?['down_payment_submissions']??[]); final paymentSubmitted=submissions.isNotEmpty;
+        final app=appSnap.data; final submissions=List<Map<String,dynamic>>.from(app?['down_payment_submissions']??[]); final paymentSubmitted=submissions.any((x)=>x['status']=='verified');
         return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           if(approved&&app==null)FilledButton.icon(onPressed:()=>_goTab(2),icon:const Icon(Icons.phone_android),label:const Text('Pilih Produk')),
           if(approved&&app!=null)Wrap(spacing:8,runSpacing:8,children:[
-            OutlinedButton.icon(onPressed:paymentSubmitted?null:()=>cancelApprovedApplication(app),icon:const Icon(Icons.cancel_outlined),label:const Text('Batalkan Pengajuan')),
+            OutlinedButton.icon(onPressed:()=>cancelApprovedApplication(app),icon:const Icon(Icons.cancel_outlined),label:const Text('Batalkan Pengajuan')),
             FilledButton.icon(onPressed:()=>_goTab(3),icon:const Icon(Icons.payment),label:const Text('Bayar Sekarang')),
           ]),
-          if(approved&&paymentSubmitted)const Padding(padding:EdgeInsets.only(top:6),child:Text('Konfirmasi uang muka sudah dikirim. Pembatalan dinonaktifkan agar pembayaran yang sedang diperiksa tidak terputus.',style:TextStyle(fontSize:12,color:Colors.black54))),
+          if(approved&&paymentSubmitted)const Padding(padding:EdgeInsets.only(top:6),child:Text('Uang muka sudah terverifikasi sehingga pengajuan tidak dapat dibatalkan.',style:TextStyle(fontSize:12,color:Colors.black54))),
         ]);
       }),      if(rejected)OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),child:const Text('Ajukan Ulang Setelah Perbaikan')),
     ]);
@@ -2776,7 +2776,7 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
       if(selectedPaymentMethod=='mypay')Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         const Text('Limit MyPay PayLater Anda',style:TextStyle(fontWeight:FontWeight.w800)),
         Text(loadingLimit?'Memeriksa limit...':money(availableLimit),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:Color(0xFF145DA0))),
-        Text('Limit Hanya dapat di gunakan di toko merchant terdaftar di mypay.',style:const TextStyle(fontSize:12,color:Colors.black54)),
+        Text('Limit Tidak dapat di gunakan Jika harga produk melebihi limit anda',style:const TextStyle(fontSize:12,color:Colors.black54)),
         const SizedBox(height:4),
         const Divider(height:22),
         _summaryLine('Uang muka (25%)',money(dp)),
@@ -3065,6 +3065,24 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
     return rows;
   }
   bool _paid(Map<String,dynamic> r){final subs=List<Map<String,dynamic>>.from(r['down_payment_submissions']??[]),doku=List<Map<String,dynamic>>.from(r['doku_payment_transactions']??[]);return subs.any((x)=>x['status']=='verified')||doku.any((x)=>x['status']=='paid');}
+  Future<void> _cancelUnpaidCreditOrder(Map<String,dynamic> row) async {
+    final confirm=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Ajukan pembatalan pesanan?'),
+      content:const Text('Pesanan yang masih menunggu pembayaran dapat dibatalkan. Jika uang muka sudah terverifikasi, pembatalan tidak dapat dilakukan.'),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Kembali')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Ya, batalkan'))],
+    ));
+    if(confirm!=true)return;
+    try{
+      final id=row['id'].toString();
+      final verified=await supabase.from('down_payment_submissions').select('id').eq('application_id',id).eq('status','verified').maybeSingle();
+      final paid=await supabase.from('doku_payment_transactions').select('id').eq('application_id',id).eq('transaction_type','down_payment').eq('status','paid').maybeSingle();
+      if(verified!=null||paid!=null)throw Exception('Uang muka sudah terverifikasi. Pembatalan tidak dapat diajukan.');
+      await supabase.from('credit_applications').update({'status':'cancelled','cancellation_source':'customer'}).eq('id',id).eq('status','approved');
+      if(mounted){setState(()=>orders=loadOrders());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan berhasil dibatalkan.')));}
+    }catch(e){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+    }
+  }
   int _category(Map<String,dynamic> r){if(r['status']!='approved')return -1;if(!_paid(r))return 0;return (r['shipping_status']=='Di kirim'||r['shipping_status']=='Telah sampai tujuan')?2:1;}
   Widget _orderCard(Map<String,dynamic> r){
     final p=Map<String,dynamic>.from(r['products']??{});final name='${p['brand']??''} ${p['model']??''}'.trim();final paid=_paid(r);final shipping=(r['shipping_status']??'Di proses').toString();final status=!paid?'Belum bayar':(shipping=='Di kirim'||shipping=='Telah sampai tujuan')?'Dikirim':'Di kemas';
@@ -3076,6 +3094,7 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
       if(paid) Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_MyPayInvoicePage(order:{...r,'product_brand':p['brand'],'product_model':p['model'],'down_payment_amount':r['proposed_down_payment']},merchant:'MyPay PayLater'))),icon:const Icon(Icons.receipt_long_outlined),label:const Text('Lihat Invoice'))),
       const SizedBox(height:6),Text('Tenor: ${r['tenor_months']} bulan • Kurir: ${r['shipping_method']??'JNE (Reguler)'}',style:const TextStyle(fontSize:12,color:Colors.black54)),
       if(r['refund_request'] is Map) Padding(padding:const EdgeInsets.only(top:10),child:Text('Pembatalan & Refund: ${refundStatusLabel(r['refund_request']['status'])}',style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF145DA0)))),
+      if(!paid && r['status']=='approved' && (shipping=='Menunggu pembayaran uang muka' || shipping=='Menunggu pembayaran') && r['refund_request']==null) Padding(padding:const EdgeInsets.only(top:10),child:Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>_cancelUnpaidCreditOrder(r),icon:const Icon(Icons.cancel_outlined),label:const Text('Ajukan Pembatalan')))),
       if(paid && shipping=='Di proses' && r['refund_request']==null) Padding(padding:const EdgeInsets.only(top:10),child:OutlinedButton.icon(onPressed:()=>showRefundRequestDialog(context,orderType:'credit',orderId:r['id'].toString(),orderNumber:(r['order_number']??'-').toString()).then((sent){if(sent&&mounted)setState(()=>orders=loadOrders());}),icon:const Icon(Icons.assignment_return_outlined),label:const Text('Ajukan Pembatalan & Refund'))),
     ])));
   }
