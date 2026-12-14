@@ -4424,7 +4424,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         final existing=await supabase.from('paylater_accounts')
           .select('used_limit').eq('customer_id',row['customer_id']).maybeSingle();
         final used=(existing?['used_limit'] as num?)?.toDouble()??0;
-        if(assigned!<used)throw Exception('Limit tidak boleh lebih kecil dari limit yang sedang digunakan: \${money(used)}.');
+        if(assigned!<used)throw Exception('Limit tidak boleh lebih kecil dari limit yang sedang digunakan: ${money(used)}.');
         await supabase.from('paylater_accounts').upsert({
           'customer_id':row['customer_id'],
           'credit_limit':assigned,
@@ -4446,8 +4446,8 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         'customer_id':row['customer_id'],
         'title':approved?'Verifikasi disetujui':'Verifikasi perlu diperbaiki',
         'message':approved
-          ?'Selamat, data Anda telah terverifikasi dan disetujui. Limit awal MyPay PayLater Anda: \${money(assigned!)}. Silakan pilih produk untuk berbelanja.'
-          :'Data verifikasi Anda perlu diperbaiki. Catatan Admin: \${note.text.trim()}',
+          ?'Selamat, data Anda telah terverifikasi dan disetujui. Limit awal MyPay PayLater Anda: ${money(assigned!)}. Silakan pilih produk untuk berbelanja.'
+          :'Data verifikasi Anda perlu diperbaiki. Catatan Admin: ${note.text.trim()}',
         'notification_type':approved?'success':'warning',
       });
       if(mounted){
@@ -4458,7 +4458,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       }
     }catch(e){
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content:Text('Status verifikasi gagal diperbarui: \${e.toString().replaceFirst('Exception: ','')}'),
+        content:Text('Status verifikasi gagal diperbarui: ${e.toString().replaceFirst('Exception: ','')}'),
       ));
     }
     note.dispose();
