@@ -2616,7 +2616,7 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
   static const allowedTenors=[3,6,9,12,18,24];
   double get price => ((widget.product['selected_variant'] is Map ? widget.product['selected_variant']['cash_price'] : null) as num?)?.toDouble() ?? ((widget.product['cash_price'] as num?)?.toDouble() ?? 0);
   double get dp => (price*0.25).roundToDouble();
-  double get financed => (price-dp).clamp(0,double.infinity);
+  double get financed => price;
   double get rate => 1.6;
   double get interest => tenor==null?0:financed*rate/100*tenor!;
   double get monthly => tenor==null?0:(financed+interest)/tenor!;
@@ -2778,9 +2778,7 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
         Text('Limit ini hanya digunakan ketika Anda memilih MyPay PayLater.',style:const TextStyle(fontSize:12,color:Colors.black54)),
         const Divider(height:22),
         _summaryLine('Uang muka (25%)',money(dp)),
-        Text('Uang muka yang di bayar ke ${widget.merchantName}.',style:const TextStyle(fontSize:11,color:Color(0xFF145DA0))),
-        _summaryLine('Limit digunakan (100% harga produk)',money(price)),
-        _summaryLine('Pokok cicilan setelah uang muka',money(financed)),
+        _summaryLine('Pokok cicilan',money(financed)),
         _summaryLine('Bunga flat per bulan','${rate.toStringAsFixed(2)}%'),
         const SizedBox(height:10),
         const Text('Periode cicilan',style:TextStyle(fontWeight:FontWeight.w800)),
