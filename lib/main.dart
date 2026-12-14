@@ -4345,31 +4345,55 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     return {'down_payment':downPaymentTotal,'installments':installmentTotal,'cash_purchases':cashPurchaseTotal,'total':downPaymentTotal+installmentTotal+cashPurchaseTotal};
   }
   Future<void> refresh() async { setState(() { applications = loadApplications(); products = loadProducts(); paymentMethods = loadPaymentMethods(); downPayments=loadDownPayments(); verifications=loadVerifications(); marketingCodes=loadMarketingCodes(); revenue=loadRevenue(); }); }
+  Widget _rejectedVerificationsPage() => FutureBuilder<List<Map<String,dynamic>>>(
+    future: verifications,
+    builder: (context,snap) {
+      if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+      if(snap.hasError)return const Center(child:Text('Data Reject gagal dimuat.'));
+      final rows=(snap.data??[]).where((r)=>(r['status']??'').toString()=='rejected').toList();
+      if(rows.isEmpty)return const Center(child:Text('Belum ada data pelanggan yang ditolak.'));
+      return RefreshIndicator(
+        onRefresh:()async{setState(()=>verifications=loadVerifications());await verifications;},
+        child:ListView(padding:const EdgeInsets.all(12),children:rows.map((r){
+          final p=r['profile']??{};
+          return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text((p['full_name']??'Pelanggan').toString(),style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
+            Text((p['phone']??'').toString()),
+            Text('Catatan: ${(r['admin_note']??'-').toString()}'),
+            Wrap(spacing:6,children:[
+              TextButton.icon(onPressed:()=>openVerificationDocument(r,'ktp_path','Foto KTP'),icon:const Icon(Icons.badge_outlined),label:const Text('KTP')),
+              TextButton.icon(onPressed:()=>openVerificationDocument(r,'family_card_path','Foto KK'),icon:const Icon(Icons.family_restroom),label:const Text('KK')),
+              TextButton.icon(onPressed:()=>openVerificationDocument(r,'salary_slip_path','Slip Gaji'),icon:const Icon(Icons.receipt_long),label:const Text('Slip Gaji')),
+              TextButton.icon(onPressed:()=>openVerificationDocument(r,'selfie_path','Foto Selfie'),icon:const Icon(Icons.face_outlined),label:const Text('Selfie')),
+            ]),
+          ])));
+        }).toList()),
+      );
+    },
+  );
   Future<void> reviewVerification(Map<String,dynamic> row,String status) async {
     final note=TextEditingController();
-    final limitController=TextEditingController(text:'6500000');
     if(status=='rejected'){
       final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Alasan data perlu diperbaiki'),content:TextField(controller:note,maxLines:3,decoration:const InputDecoration(labelText:'Catatan untuk pelanggan')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Kirim'))]));
-      if(ok!=true){note.dispose();limitController.dispose();return;}
+      if(ok!=true){note.dispose();return;}
     } else {
       final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-        title:const Text('Setujui data & tentukan limit'),
-        content:TextField(controller:limitController,keyboardType:const TextInputType.numberWithOptions(decimal:false),
-          decoration:const InputDecoration(labelText:'Limit awal MyPay PayLater (Rp)',hintText:'Masukkan 0 jika belum diberikan')),
+        title:const Text('Setujui data pelanggan'),
+        content:const Text('Data verifikasi pelanggan akan disetujui dan limit PayLater diberikan otomatis.'),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),
           FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Setujui'))]));
-      if(ok!=true){note.dispose();limitController.dispose();return;}
+      if(ok!=true){note.dispose();return;}
     }
     try{
       final approved=status=='approved';
-      final requestedLimit=double.tryParse(limitController.text.trim().replaceAll('.','').replaceAll(',','.'));
-      if(approved&&(requestedLimit==null||requestedLimit<0))throw Exception('Limit PayLater tidak valid.');
+      final existing=approved
+          ? await supabase.from('paylater_accounts').select('used_limit').eq('customer_id',row['customer_id']).maybeSingle()
+          : null;
+      final used=(existing?['used_limit'] as num?)?.toDouble()??0;
+      final assigned=5000000 + (DateTime.now().microsecondsSinceEpoch % 6) * 500000;
+      if(approved && assigned<used)throw Exception('Limit tidak boleh lebih kecil dari limit yang sedang digunakan.');
       await supabase.from('customer_verifications').update({'status':status,'admin_note':note.text.trim(),'reviewed_by':supabase.auth.currentUser!.id,'reviewed_at':DateTime.now().toIso8601String()}).eq('id',row['id']);
       if(approved){
-        final existing=await supabase.from('paylater_accounts').select('used_limit').eq('customer_id',row['customer_id']).maybeSingle();
-        final used=(existing?['used_limit'] as num?)?.toDouble()??0;
-        final assigned=requestedLimit!;
-        if(assigned<used)throw Exception('Limit tidak boleh lebih kecil dari limit yang sudah digunakan.');
         await supabase.from('paylater_accounts').upsert({
           'customer_id':row['customer_id'],'credit_limit':assigned,'used_limit':used,
           'status':'active','source':'admin_assigned',
@@ -4377,10 +4401,10 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           'updated_at':DateTime.now().toIso8601String(),
         },onConflict:'customer_id');
       }
-      await supabase.from('customer_notifications').insert({'customer_id':row['customer_id'],'title':approved?'Verifikasi disetujui':'Verifikasi perlu diperbaiki','message':approved?'Selamat, data Anda telah terverifikasi dan disetujui. Limit awal MyPay PayLater Anda: ${money(requestedLimit)}. Silakan pilih produk untuk berbelanja.':'Data verifikasi Anda perlu diperbaiki. Catatan Admin: ${note.text.trim()}','notification_type':approved?'success':'warning'});
+      await supabase.from('customer_notifications').insert({'customer_id':row['customer_id'],'title':approved?'Verifikasi disetujui':'Verifikasi perlu diperbaiki','message':approved?'Selamat, data Anda telah terverifikasi dan disetujui. Limit awal MyPay PayLater Anda: ${money(assigned)}. Silakan pilih produk untuk berbelanja.':'Data verifikasi Anda perlu diperbaiki. Catatan Admin: ${note.text.trim()}','notification_type':approved?'success':'warning'});
       if(mounted){setState(()=>verifications=loadVerifications());ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(approved?'Verifikasi disetujui dan limit PayLater disimpan.':'Catatan perbaikan dikirim.')));}
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Status verifikasi gagal diperbarui: ${e.toString().replaceFirst('Exception: ','')}')));}
-    note.dispose();limitController.dispose();
+    note.dispose();
   }
   Future<void> openVerificationDocument(Map<String,dynamic> row,String field,String title)async{
     try{final path=(row[field]??'').toString();if(path.isEmpty)throw Exception('Foto belum tersedia');final url=await supabase.storage.from('private-documents').createSignedUrl(path,300);if(!mounted)return;await showFullscreenNetworkImage(context,url,title);}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Dokumen tidak dapat dibuka. Periksa koneksi dan izin penyimpanan.')));}
@@ -4752,6 +4776,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       _adminMenu(Icons.payments_outlined,'Konfirmasi Uang Muka','Verifikasi pembayaran pelanggan',3),
       _adminMenu(Icons.assignment_return_outlined,'Pembatalan & Refund','Periksa dan proses refund pelanggan',13),
       _adminMenu(Icons.account_balance_wallet_outlined,'Limit PayLater','Atur limit kredit pelanggan',14),
+       _adminMenu(Icons.block_outlined,'Reject','Data verifikasi yang ditolak',16),
       _adminMenu(Icons.storefront_outlined,'TopSell Manager','Kelola website TopSell dari aplikasi Admin',15),
     ]),
     const SizedBox(height:8),Card(child:ListTile(leading:const Icon(Icons.refresh),title:const Text('Muat ulang data'),subtitle:const Text('Perbarui saldo dan informasi dashboard'),onTap:refresh)),
@@ -4759,8 +4784,8 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   Widget _adminMenu(IconData icon,String title,String detail,int target)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>setState(()=>tab=target),child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF4FF),Colors.white])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:30,color:const Color(0xFF145DA0)),const SizedBox(height:8),Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),Text(detail,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(tab==8?'MyPay':tab==4?'Live Chat - MyPay':tab==10?'Company Profile - MyPay':tab==11?'Settlement - MyPay':tab==12?'Pembelian Tunai - MyPay':tab==13?'Pembatalan & Refund - MyPay':tab==15?'TopSell Manager':tab==14?'Limit PayLater - MyPay':tab==2?'MyPay - Metode Pembayaran':tab==3?'MyPay - Konfirmasi Uang Muka':tab==9?'MyPay - Kode Marketing':showArchivedApplications?'MyPay - Arsip':'MyPay - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Chat Customer Service',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.chat_bubble_outline)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
-    body:brandedBackground(tab==8 ? _adminDashboard() : tab==15 ? const TopSellManagerPage() : tab==14 ? const AdminPayLaterLimitsPage() : tab==10 ? const CompanyProfilePage() : tab==11 ? const AdminRevenueHistoryPage() : tab==12 ? const AdminCashOrdersPage() : tab==13 ? const AdminRefundsPage() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
+    appBar:AppBar(title:Text(tab==8?'MyPay':tab==4?'Live Chat - MyPay':tab==10?'Company Profile - MyPay':tab==11?'Settlement - MyPay':tab==12?'Pembelian Tunai - MyPay':tab==13?'Pembatalan & Refund - MyPay':tab==15?'TopSell Manager':tab==14?'Limit PayLater - MyPay':tab==16?'Reject - MyPay':tab==2?'MyPay - Metode Pembayaran':tab==3?'MyPay - Konfirmasi Uang Muka':tab==9?'MyPay - Kode Marketing':showArchivedApplications?'MyPay - Arsip':'MyPay - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Chat Customer Service',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.chat_bubble_outline)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
+    body:brandedBackground(tab==8 ? _adminDashboard() : tab==15 ? const TopSellManagerPage() : tab==14 ? const AdminPayLaterLimitsPage() : tab==16 ? _rejectedVerificationsPage() : tab==10 ? const CompanyProfilePage() : tab==11 ? const AdminRevenueHistoryPage() : tab==12 ? const AdminCashOrdersPage() : tab==13 ? const AdminRefundsPage() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off,size:42),const Text('Data pengajuan belum dapat dimuat.'),Text(snap.error.toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:11,color:Colors.red)),TextButton.icon(onPressed:refresh,icon:const Icon(Icons.refresh),label:const Text('Muat ulang'))])));
       final rows=snap.data??[];
@@ -4829,8 +4854,8 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     }):tab==4 ? const AdminLiveChatPage() : tab==5 ? const AdminAccountsPage() : tab==6 ? FutureBuilder<List<Map<String,dynamic>>>(future:verifications,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return const Center(child:Text('Data verifikasi gagal dimuat.'));
-      final rows=snap.data??[];
-      if(rows.isEmpty)return const Center(child:Text('Belum ada pengajuan verifikasi pelanggan.'));
+      final rows=(snap.data??[]).where((r)=>['pending','reviewing'].contains((r['status']??'pending').toString())).toList();
+      if(rows.isEmpty)return const Center(child:Text('Belum ada data verifikasi yang menunggu pemeriksaan.'));
       return RefreshIndicator(onRefresh:()async{setState(()=>verifications=loadVerifications());await verifications;},child:ListView(padding:const EdgeInsets.all(12),children:rows.map((r){
         final p=r['profile']??{};final status=(r['status']??'pending').toString();
         return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
