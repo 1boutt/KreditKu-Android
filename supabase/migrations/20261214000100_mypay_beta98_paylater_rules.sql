@@ -131,7 +131,7 @@ begin
     raise exception 'Harga produk tidak valid untuk uang muka 25 persen';
   end if;
 
-  v_financed := v_price-v_dp;
+  v_financed := v_price;
   if v_account.credit_limit-v_account.used_limit<v_price then
     raise exception 'Limit MyPay PayLater tidak mencukupi untuk seluruh harga produk';
   end if;
