@@ -2162,7 +2162,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
               Padding(padding:const EdgeInsets.all(9),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                 Text('${p['brand']} ${p['model']}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold)),
                 Text(money(p['cash_price']),style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.bold)),
-                Text('Uang muka mulai ${money(p['down_payment'])}',style:const TextStyle(fontSize:11)),
+                Text('Uang muka 25%: ${money((((p['cash_price'] as num?)?.toDouble() ?? 0) * 0.25).round())}',style:const TextStyle(fontSize:11)),
+                 Text('Bunga flat: 1,6% per bulan',style:const TextStyle(fontSize:11)),
                 const SizedBox(height:5),
                 SizedBox(width:double.infinity,child:FilledButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ProductDetailPage(product:p,verified:verified))).then((_)=>refresh()),child:const Text('Lihat Detail'))),
                 const SizedBox(height:5),
@@ -2174,7 +2175,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
           SizedBox(width:105,height:120,child:(p['image_path']??'').toString().isEmpty?const Icon(Icons.phone_android,size:52):Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image))),
           const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text('${p['brand']} ${p['model']}',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
-            Text('Harga: ${money(p['cash_price'])}'),Text('Uang muka awal: ${money(p['down_payment'])} • Bunga flat: ${p['monthly_flat_interest']}%'),
+            Text('Harga: ${money(p['cash_price'])}'),Text('Uang muka 25%: ${money((((p['cash_price'] as num?)?.toDouble() ?? 0) * 0.25).round())} • Bunga flat: 1,6% per bulan'),
             ProductCatalogVariantPicker(product:p,verified:verified,onBuy:(chosen)=>_buyCash(chosen),onApply:(chosen)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:chosen))).then((_)=>refresh())),
           ]))
         ]))))),
@@ -3744,7 +3745,7 @@ class _ProductCatalogVariantPickerState extends State<ProductCatalogVariantPicke
     'id':row['product_id'],
     'model':row['product_model'],
     'cash_price':row['cash_price']??row['product_cash_price'],
-    'down_payment':row['down_payment']??row['product_down_payment'], 
+    'down_payment':((((row['cash_price']??row['product_cash_price']) as num).toDouble())*0.25).round(), 
     'selected_variant':{...row,'color':color,'memory_label':memory},
     'selected_color':color,
     'selected_memory':memory,
@@ -3807,7 +3808,7 @@ class _ProductCatalogVariantPickerState extends State<ProductCatalogVariantPicke
                 padding:const EdgeInsets.all(12),
                 child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                   Text('Harga varian: ${money(selectedRow!['cash_price']??selectedRow!['product_cash_price'])}',style:const TextStyle(fontWeight:FontWeight.w800)),
-                  Text('Uang muka: ${money(selectedRow!['down_payment']??selectedRow!['product_down_payment'])}',style:const TextStyle(color:Colors.black54)),
+                  Text('Uang muka 25%: ${money(((((selectedRow!['cash_price']??selectedRow!['product_cash_price']) as num).toDouble()) * 0.25).round())}',style:const TextStyle(color:Colors.black54)),
                 ]),
               )),
             ],
@@ -3861,7 +3862,7 @@ class ProductDetailPage extends StatelessWidget {
         const Text('Spesifikasi',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
         ...specs.entries.where((e)=>!['source_url','source_type','verified_at','memory_options','colors','storage_options'].contains(e.key)).map((e)=>ListTile(dense:true,title:Text(e.key.replaceAll('_',' ').toUpperCase()),subtitle:Text(e.value.toString()))),
         const SizedBox(height:12),
-        Card(child:ListTile(title:const Text('Harga mulai dari'),subtitle:Text(money(product['cash_price'])),trailing:Text('DP ${money(product['down_payment'])}'))),
+        Card(child:ListTile(title:const Text('Harga mulai dari'),subtitle:Text(money(product['cash_price'])),trailing:Text('DP 25% ${money((((product['cash_price'] as num?)?.toDouble() ?? 0) * 0.25).round())}'))),
         const SizedBox(height:8),
         ProductCatalogVariantPicker(
           product:product,
@@ -3925,7 +3926,6 @@ class _ApplyPageState extends State<ApplyPage>{
      if(selectedPickupStore==null||selectedPickupStore!['stock_available']!=true){setState(()=>error='Pilih merek merchant dan cabang dengan status Stok Tersedia terlebih dahulu.');return;}
     if(loadingPaymentMethods||selectedPaymentMethod==null){setState(()=>error='Metode pembayaran otomatis belum tersedia. Silakan hubungi Admin.');return;}
     if(shippingMethod!='Ambil Di Toko'&&!shippingInsurance){setState(()=>error='Asuransi pengiriman wajib dicentang.');return;}
-    if(dpPercent<1||dpPercent>100){setState(()=>error='Uang muka harus antara 1 sampai 100 persen.');return;}
     if([shipStreet,shipHouse,shipRtRw,shipKelurahan,shipKecamatan,shipCity,shipPostal].any((x)=>x.text.trim().isEmpty)){setState(()=>error='Lengkapi seluruh alamat pengiriman.');return;}
     setState(() { busy=true; error=null; });
     try{
@@ -3958,13 +3958,8 @@ class _ApplyPageState extends State<ApplyPage>{
     Text('${widget.product['brand']} ${widget.product['model']}',style:const TextStyle(fontSize:21,fontWeight:FontWeight.bold)),
     Text('Harga HP: '+money(cash)), 
     const SizedBox(height:12),
-    DropdownButtonFormField<int>(
-      value:dpPercent,
-      decoration:const InputDecoration(labelText:'Uang muka (%)',helperText:'Pilih salah satu besaran uang muka',border:OutlineInputBorder()),
-      items:const [25,35,50].map((v)=>DropdownMenuItem<int>(value:v,child:Text('$v%'))).toList(),
-      onChanged:busy?null:(v){if(v!=null)setState(()=>dpPercent=v);},
-    ),
-    const SizedBox(height:8),Text('Nominal uang muka ($dpPercent%): '+money(down)),Text('Sisa pokok: '+money(principal)),
+    const Text('Uang muka tetap 25% dari harga produk untuk semua produk.',style:TextStyle(fontWeight:FontWeight.w700)),
+    const SizedBox(height:8),Text('Nominal uang muka (25%): '+money(down)),Text('Sisa pokok: '+money(principal)),
     const SizedBox(height:16),const Text('Alamat lengkap pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     _field(shipStreet,'Nama jalan'),_field(shipHouse,'Nomor rumah'),_field(shipRtRw,'RT/RW'),_field(shipKelurahan,'Kelurahan'),_field(shipKecamatan,'Kecamatan'),_field(shipCity,'Kota/Kabupaten'),_field(shipPostal,'Kode Pos',type:TextInputType.number),
     OutlinedButton.icon(onPressed:findingPickupStores||shipCity.text.trim().isEmpty||shipPostal.text.trim().isEmpty?null:(){setState(() { selectedMerchant=null; selectedPickupStore=null; });_findPickupStores();},icon:const Icon(Icons.storefront_outlined),label:Text(findingPickupStores?'Memuat merchant...':'Tampilkan Daftar Merchant')),
@@ -4691,7 +4686,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         if(photo!=null) Padding(padding:const EdgeInsets.only(bottom:10),child:ClipRRect(borderRadius:BorderRadius.circular(10),child:Image.file(File(photo!.path),height:130,fit:BoxFit.contain)))
         else if((existing?['image_path']??'').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(bottom:10),child:Image.network(supabase.storage.from('product-images').getPublicUrl(existing!['image_path'].toString()),height:130,fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image))),
         DropdownButtonFormField<String>(value:brand.text,decoration:const InputDecoration(labelText:'Kategori merek HP',border:OutlineInputBorder()),items:brandOptions.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setDialogState(()=>brand.text=v??brand.text)),
-        field(model,'Model'),field(price,'Harga tunai'),field(dp,'Uang muka standar'),field(rate,'Bunga flat per bulan (%)'),field(stock,'Stok'),
+        field(model,'Model'),field(price,'Harga tunai'),field(stock,'Stok'),
         TextField(controller:description,maxLines:3,decoration:const InputDecoration(labelText:'Deskripsi produk',border:OutlineInputBorder())),
         const SizedBox(height:8),
         TextField(controller:tenors,readOnly:true,decoration:const InputDecoration(labelText:'Pilihan tenor standar seluruh produk (bulan)',border:OutlineInputBorder(),helperText:'Seragam: 3, 6, 9, 12, 18, 24 bulan')),
@@ -4708,7 +4703,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           await supabase.storage.from('product-images').upload(imagePath,File(photo!.path),fileOptions:FileOptions(contentType:ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg'));
         }
         const parsedTenors=[3,6,9,12,18,24];
-        final data={'brand':brand.text.trim(),'model':model.text.trim(),'description':description.text.trim(),'cash_price':double.parse(price.text),'down_payment':double.parse(dp.text),'monthly_flat_interest':1.6,'available_tenors':parsedTenors,'stock':int.parse(stock.text),'image_path':imagePath,'is_active':active};
+        final data={'brand':brand.text.trim(),'model':model.text.trim(),'description':description.text.trim(),'cash_price':double.parse(price.text),'down_payment':double.parse(price.text)*0.25,'monthly_flat_interest':1.6,'available_tenors':parsedTenors,'stock':int.parse(stock.text),'image_path':imagePath,'is_active':active};
         if(brand.text.trim().isEmpty||model.text.trim().isEmpty||price.text.trim().isEmpty) throw Exception('Lengkapi data produk');
         if(existing==null) {await supabase.from('products').insert(data);}
         else {await supabase.from('products').update(data).eq('id',existing['id']);}
