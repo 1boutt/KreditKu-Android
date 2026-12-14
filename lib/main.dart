@@ -1,4 +1,4 @@
-// MyPay release 1.0.0+72
+// MyPay release 1.0.0+108
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -4435,7 +4435,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
             decoration:InputDecoration(
               labelText:'Limit PayLater',
               prefixText:'Rp ',
-              hintText:'5000000 - 7500000',
+              hintText:'Masukkan limit sesuai persetujuan Admin',
               errorText:error,
             ),
           ),
@@ -4444,8 +4444,8 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
             FilledButton(onPressed:(){
               final raw=amount.text.replaceAll(RegExp(r'[^0-9]'),'');
               final value=double.tryParse(raw);
-              if(value==null||value<5000000||value>7500000){
-                setDialogState(()=>error='Limit harus Rp5.000.000 sampai Rp7.500.000.');
+              if(value==null||value<=0){
+                setDialogState(()=>error='Masukkan limit lebih besar dari Rp0.');
                 return;
               }
               Navigator.pop(ctx,value);
