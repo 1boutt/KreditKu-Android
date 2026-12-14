@@ -31,7 +31,7 @@ class PayLaterMerchantDirectory extends StatelessWidget {
     // Nilai stabil 2-37 agar tidak berubah setiap katalog dimuat ulang.
     return products.map((p) {
       final id = (p['id'] ?? '').toString();
-      final seed = id.hashCode & 0x7fffffff;
+      final seed = id.codeUnits.fold<int>(0, (sum, unit) => (sum * 31 + unit) & 0x7fffffff);
       return {...p, '_sold_count': 2 + (seed % 36)};
     }).toList();
   }
