@@ -1911,6 +1911,38 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       .onPostgresChanges(event:PostgresChangeEvent.insert,schema:'public',table:'customer_notifications',
         filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'customer_id',value:uid),
         callback:(payload){if(!mounted)return;final row=payload.newRecord;ScaffoldMessenger.of(context).showSnackBar(SnackBar(behavior:SnackBarBehavior.floating,duration:const Duration(seconds:5),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text((row['title']??'Notifikasi MyPay').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),Text((row['message']??'Ada pembaruan untuk akun Anda.').toString())]),action:SnackBarAction(label:'Buka',onPressed:()=>_goTab(8))));}).subscribe();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showFreshinMigrationNotice());
+  }
+
+  Future<void> _showFreshinMigrationNotice() async {
+    const preferenceKey = 'mypay_freshin_gadget_migration_notice_closed_v1';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted || prefs.getBool(preferenceKey) == true) return;
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Informasi MyPay'),
+          content: const SingleChildScrollView(
+            child: Text(
+              'Hai !! Pelanggan Setia Freshin Gadget,untuk memberikan pelayan dan pengalaman yang maksimal,\n'
+              'Saat Ini Freshin Gadget Telah berganti Menjadi MyPay Paylater dan Beroperasi Di bawah PT pembiayaan digital indonesia.\n'
+              'Untuk Semua data transaksi saat ini telah di migrasi Ke MyPay !!',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      );
+      await prefs.setBool(preferenceKey, true);
+    } catch (error) {
+      debugPrint('MyPay migration notice display failed: $error');
+    }
   }
   @override void didChangeAppLifecycleState(AppLifecycleState state){
     if(state==AppLifecycleState.resumed&&mounted){setState(()=>products=loadProducts());}
@@ -2794,6 +2826,14 @@ class _PayLaterCheckoutPageState extends State<PayLaterCheckoutPage> {
         subtitle:Text(selectedShipping??'Pilih pengiriman instan atau standar'),
         children:[
           RadioListTile<String>(value:'Pengiriman instan',groupValue:selectedShipping,onChanged:busy?null:(v)=>setState(()=>selectedShipping=v),secondary:const Icon(Icons.two_wheeler,color:Color(0xFF145DA0)),title:const Text('Pengiriman instan')),
+          if(selectedShipping=='Pengiriman instan')
+            const Padding(
+              padding:EdgeInsets.only(left:16,right:16,bottom:8),
+              child:Text(
+                'Metode yang anda pilih tidak tersedia/di luar jangkauan, silahkan pilih metode lain.',
+                style:TextStyle(fontSize:10.5,color:Colors.redAccent,height:1.3),
+              ),
+            ),
           RadioListTile<String>(value:'Pengiriman standar',groupValue:selectedShipping,onChanged:busy?null:(v)=>setState(()=>selectedShipping=v),secondary:const Icon(Icons.local_shipping_outlined,color:Color(0xFF145DA0)),title:const Text('Pengiriman standar • 2–5 hari')),
         ],
       )),
