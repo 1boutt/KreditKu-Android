@@ -1861,6 +1861,7 @@ class CustomerPage extends StatefulWidget {
 }
 class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver {
   int tab=0;
+  int _mitraTab=0;
   bool _chatCollapsed=false;
   final List<int> _tabHistory=[];
   DateTime? _lastBackPressed;
@@ -2319,7 +2320,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
 
   @override Widget build(BuildContext context)=>WillPopScope(onWillPop:_handleBack,child:Scaffold(
     appBar:AppBar(title:const Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text('MyPay',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),Text('Belanja sekarang • Bayar dengan PayLater',style:TextStyle(fontSize:10,fontWeight:FontWeight.w600,color:Color(0xFF1685B9)))]),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
-    body:brandedBackground(tab==0?_home():tab==1?_applicationHub():tab==2?PayLaterMerchantDirectory(
+    body:brandedBackground(tab==0?_home():tab==1?_applicationHub():tab==2?(_mitraTab==0?PayLaterMerchantDirectory(
       onOpenProduct:(product,merchantName) async {
         final verificationRow=await verification;
         if(!mounted)return;
@@ -2338,7 +2339,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
           body:CustomerHistory(merchantName:merchantName),
         )));
       },
-    ):tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):tab==10?const CustomerOrdersPage(initialTab:3):const CustomerNotificationsPage()),
+    ):_mitraTab==1?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):_mitraTab==2?const CustomerOrdersPage(initialTab:3):const CustomerProfile()):tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():const CustomerNotificationsPage()),
     floatingActionButton:tab==0?AnimatedSwitcher(
       duration:const Duration(milliseconds:220),
       child:_chatCollapsed
@@ -2360,12 +2361,18 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     bottomNavigationBar:NavigationBar(
       height:70,
       labelBehavior:NavigationDestinationLabelBehavior.alwaysShow,
-      selectedIndex: const [2,9,10,4].contains(tab) ? [2,9,10,4].indexOf(tab) : 0,
-      onDestinationSelected:(index)=>_goTab([2,9,10,4][index]),
-      destinations:const [
+      selectedIndex:tab==2?_mitraTab:(const [0,1,2,7,4].contains(tab)?[0,1,2,7,4].indexOf(tab):0),
+      onDestinationSelected:(index){if(tab==2){setState(()=>_mitraTab=index);}else{_goTab([0,1,2,7,4][index]);}},
+      destinations:tab==2?const [
         NavigationDestination(icon:Icon(Icons.storefront_outlined),selectedIcon:Icon(Icons.storefront),label:'Home Produk'),
         NavigationDestination(icon:Icon(Icons.receipt_long_outlined),selectedIcon:Icon(Icons.receipt_long),label:'Transaksi'),
         NavigationDestination(icon:Icon(Icons.assignment_return_outlined),selectedIcon:Icon(Icons.assignment_return),label:'Refund'),
+        NavigationDestination(icon:Icon(Icons.person_outline),selectedIcon:Icon(Icons.person),label:'Profil'),
+      ]:const [
+        NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:'Beranda'),
+        NavigationDestination(icon:Icon(Icons.assignment_outlined),selectedIcon:Icon(Icons.assignment),label:'Pengajuan'),
+        NavigationDestination(icon:Icon(Icons.storefront_outlined),selectedIcon:Icon(Icons.storefront),label:'Mitra'),
+        NavigationDestination(icon:Icon(Icons.account_balance_wallet_outlined),selectedIcon:Icon(Icons.account_balance_wallet),label:'MyPay'),
         NavigationDestination(icon:Icon(Icons.person_outline),selectedIcon:Icon(Icons.person),label:'Profil'),
       ],
     ),
