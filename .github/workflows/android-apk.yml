@@ -322,7 +322,7 @@ jobs:
           body: |
             MyPay ${{ steps.version.outputs.version }} — Beta 101.
             Menghapus jumlah produk dari daftar mitra, menetapkan bunga flat 1,6% per bulan, dan menampilkan keterangan tujuan pembayaran uang muka.
-            Limit PayLater dicadangkan sebesar harga penuh produk, sedangkan uang muka tetap dibayar terpisah. Limit awal Rp6.500.000 untuk pelanggan terverifikasi yang belum memiliki limit.
+            Limit PayLater dicadangkan sebesar harga penuh produk, sedangkan uang muka tetap dibayar terpisah. Limit PayLater otomatis Rp5.000.000–Rp7.500.000 saat verifikasi pelanggan disetujui; limit yang sudah ada tetap dipertahankan.
           files: build/app/outputs/flutter-apk/app-release.apk
           prerelease: ${{ startsWith(github.ref, 'refs/heads/beta-') }}
           make_latest: ${{ startsWith(github.ref, 'refs/heads/beta-') && 'false' || 'true' }}
