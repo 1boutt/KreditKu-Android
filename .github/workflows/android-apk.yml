@@ -12,6 +12,7 @@ on:
       - beta-v1.0.0-85
       - beta-v1.0.0-96
       - beta-v1.0.0-97
+      - beta-v1.0.0-98
 
 permissions:
   contents: write
@@ -299,7 +300,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MyPay-Beta-97-APK
+          name: MyPay-Beta-98-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
@@ -317,7 +318,7 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           name: MyPay ${{ steps.version.outputs.version }}
           body: |
-            MyPay ${{ steps.version.outputs.version }} — Beta 97.
+            MyPay ${{ steps.version.outputs.version }} — Beta 98.
             Menambahkan pemberitahuan migrasi Freshin Gadget ke MyPay yang dapat ditutup satu kali, serta keterangan untuk metode pengiriman instan yang muncul saat dipilih.
             Menambahkan pintasan TopSell Manager pada dashboard Admin. Akses menu berada di area Admin aplikasi.
           files: build/app/outputs/flutter-apk/app-release.apk
