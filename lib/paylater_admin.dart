@@ -146,11 +146,6 @@ class _AdminPayLaterLimitsPageState extends State<AdminPayLaterLimitsPage> {
       return RefreshIndicator(
         onRefresh: () async { setState(() => _future = _load()); await _future; },
         child: ListView(padding: const EdgeInsets.all(14), children: [
-          const Card(color: Color(0xFFEAF4FF), child: Padding(
-            padding: EdgeInsets.all(14),
-            child: Text('Admin mengatur limit setiap pelanggan. Pelanggan tidak dapat menaikkan limit sendiri. Limit awal Rp5.000.000 diberikan satu kali kepada akun yang telah disetujui sebelum migrasi Beta.',
-              style: TextStyle(fontSize: 12, height: 1.45)),
-          )),
           Text('Daftar pelanggan (${users.length})',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
           const SizedBox(height: 8),
