@@ -1,5 +1,5 @@
 name: Build MyPay APK
-# Trigger version 104 build with the final customer-flow changes
+# Trigger version 105 build with customer cancellation and limit copy fixes
 
 on:
   workflow_dispatch:
@@ -19,6 +19,7 @@ on:
       - beta-v1.0.0-102
       - release-v1.0.0-103
       - release-v1.0.0-104
+      - release-v1.0.0-105
 
 permissions:
   contents: write
@@ -306,7 +307,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MyPay-Public-104-APK
+          name: MyPay-Public-105-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
@@ -324,8 +325,8 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           name: MyPay ${{ steps.version.outputs.version }}
           body: |
-            MyPay ${{ steps.version.outputs.version }} — Rilis Publik 104.
-            Memperbaiki teks pengajuan pelanggan, keterangan limit dan uang muka, informasi sistem, pengecekan pengiriman instan 5 detik, pembatasan pembayaran untuk pengiriman instan yang tidak tersedia, serta pembatalan pesanan hanya saat menunggu pembayaran.
+            MyPay ${{ steps.version.outputs.version }} — Rilis Publik 105.
+            Memperbaiki pengajuan pembatalan pesanan saat pembayaran masih menunggu dan belum terverifikasi, serta memperbarui keterangan limit pada halaman pengajuan pelanggan dan menu Mitra.
             Pembaruan ini mempertahankan identitas aplikasi dan jalur tanda tangan rilis Android yang sama agar dapat dipasang sebagai pembaruan pada instalasi lama yang kompatibel.
           files: build/app/outputs/flutter-apk/app-release.apk
           prerelease: ${{ startsWith(github.ref, 'refs/heads/beta-') }}
