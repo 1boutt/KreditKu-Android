@@ -20,6 +20,7 @@ on:
       - release-v1.0.0-103
       - release-v1.0.0-104
       - release-v1.0.0-105
+      - release-v1.0.0-106
 
 permissions:
   contents: write
@@ -307,7 +308,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MyPay-Public-105-APK
+          name: MyPay-Public-106-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
@@ -325,8 +326,8 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           name: MyPay ${{ steps.version.outputs.version }}
           body: |
-            MyPay ${{ steps.version.outputs.version }} — Rilis Publik 105.
-            Memperbaiki pengajuan pembatalan pesanan saat pembayaran masih menunggu dan belum terverifikasi, serta memperbarui keterangan limit pada halaman pengajuan pelanggan dan menu Mitra.
+            MyPay ${{ steps.version.outputs.version }} — Rilis Publik 106.
+            Menggabungkan menu Home dan Produk, serta menyediakan menu Transaksi, Refund, dan Profil. Memperbarui konfirmasi pembatalan pesanan.
             Pembaruan ini mempertahankan identitas aplikasi dan jalur tanda tangan rilis Android yang sama agar dapat dipasang sebagai pembaruan pada instalasi lama yang kompatibel.
           files: build/app/outputs/flutter-apk/app-release.apk
           prerelease: ${{ startsWith(github.ref, 'refs/heads/beta-') }}
