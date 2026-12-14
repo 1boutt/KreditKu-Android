@@ -18,12 +18,18 @@ class _AdminPayLaterLimitsPageState extends State<AdminPayLaterLimitsPage> {
   }
 
   Future<List<Map<String, dynamic>>> _load() async {
+    final approvals = List<Map<String, dynamic>>.from(
+      await _db.from('customer_verifications').select('customer_id')
+        .eq('status', 'approved'),
+    );
+    final ids = approvals.map((row) => row['customer_id'].toString()).toSet().toList();
+    if (ids.isEmpty) return [];
     final users = List<Map<String, dynamic>>.from(
       await _db.from('profiles').select('id,full_name,phone,created_at')
-        .eq('role', 'customer').order('created_at', ascending: false),
+        .eq('role', 'customer').inFilter('id', ids)
+        .order('created_at', ascending: false),
     );
     if (users.isEmpty) return users;
-    final ids = users.map((u) => u['id'].toString()).toList();
     final accounts = List<Map<String, dynamic>>.from(
       await _db.from('paylater_accounts')
         .select('customer_id,credit_limit,used_limit,status,source,updated_at')
