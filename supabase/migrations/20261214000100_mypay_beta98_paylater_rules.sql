@@ -2,8 +2,11 @@
 -- Apply this migration to the active MyPay Supabase project before releasing Beta 98.
 
 update public.products
-set monthly_flat_interest = 1.6
-where monthly_flat_interest is distinct from 1.6;
+set down_payment = round(cash_price * 0.25, 0),
+    monthly_flat_interest = 1.6;
+
+update public.product_variants
+set down_payment = round(cash_price * 0.25, 0);
 
 with latest_verification as (
   select distinct on (customer_id) customer_id, status
