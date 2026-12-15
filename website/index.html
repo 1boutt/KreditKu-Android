@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#075985">
-<meta name="description" content="Freshin Gadget — katalog gadget dan informasi pengajuan cicilan HP.">
-<title>Freshin Gadget</title>
+<meta name="description" content="MyPay — katalog gadget dan informasi pengajuan cicilan HP.">
+<title>MyPay</title>
 <style>
 :root{--navy:#073b63;--blue:#087ea4;--cyan:#06b6d4;--ink:#123047;--muted:#617789;--paper:#f3f8fc;--white:#fff}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper);line-height:1.55}
@@ -19,7 +19,7 @@ h1{font-size:clamp(2.2rem,5vw,4rem);line-height:1.06;letter-spacing:-.04em;margi
 .hero-art{min-height:250px;border:1px solid #ffffff45;border-radius:28px;background:linear-gradient(145deg,#ffffff25,#ffffff0a);display:grid;place-items:center;padding:25px;position:relative;overflow:hidden}
 .phone{width:132px;height:230px;border-radius:26px;border:7px solid #e9faff;background:linear-gradient(160deg,#dffaff,#7dd3fc 48%,#075985);box-shadow:0 24px 45px #002b4860;transform:rotate(-8deg);position:relative}
 .phone:before{content:"";position:absolute;top:8px;left:43px;width:32px;height:6px;border-radius:8px;background:#075985}
-.phone:after{content:"F";position:absolute;inset:42px 0 auto;text-align:center;color:white;font-size:65px;font-weight:900}
+.phone:after{content:"M";position:absolute;inset:42px 0 auto;text-align:center;color:white;font-size:65px;font-weight:900}
 .orb{position:absolute;width:180px;height:180px;border-radius:50%;background:#facc15;opacity:.9;right:12%;top:14%;filter:blur(1px)}
 .hero-art .phone{z-index:1}.hero-art:after{content:"GADGET IMPIAN";position:absolute;bottom:22px;left:0;right:0;text-align:center;color:white;font-weight:900;letter-spacing:.16em;font-size:.75rem}
 section{padding:clamp(38px,6vw,64px) 0}.section-head{display:flex;justify-content:space-between;gap:20px;align-items:end;flex-wrap:wrap;margin-bottom:22px}.section-head h2{margin:0;font-size:clamp(1.6rem,3vw,2.2rem);letter-spacing:-.03em}.section-head p{margin:5px 0 0;color:var(--muted)}
@@ -37,20 +37,20 @@ footer{background:#062b45;color:#d3e8f2;padding:28px 0;font-size:.86rem}footer .
 <body>
 <header>
  <div class="wrap">
-  <nav><div class="brand">Freshin Gadget<small>Solusi cicilan gadget</small></div><div class="navlinks"><a href="#produk">Produk</a><a href="#mitra">Toko Mitra</a><a href="#cara">Cara Pengajuan</a><a href="#unduh">Unduh APK</a></div></nav>
+  <nav><div class="brand">MyPay<small>Solusi cicilan gadget</small></div><div class="navlinks"><a href="#produk">Produk</a><a href="#mitra">Toko Mitra</a><a href="#cara">Cara Pengajuan</a><a href="#unduh">Unduh APK</a></div></nav>
   <div class="hero">
-   <div class="hero-copy"><div class="eyebrow">Saatnya upgrade, bestie!</div><h1>Gadget baru? Gaskeun bareng Freshin Gadget! ✨</h1><p>HP incaran makin dekat. Cek pilihan gadget, intip info harga dan uang muka, lalu pilih cara belanja yang paling pas buat kamu.</p><div class="promo-grid"><article class="promo-card"><h2>🛍️ Beli sekarang, gadget-mu di Freshin Gadget!</h2><p>Yuk, pilih HP favoritmu. Saatnya tampil makin <strong>fresh</strong> dengan gadget baru yang bikin aktivitas makin sat-set!</p></article><article class="promo-card"><h2>📱 Mau HP baru? Ajukan lewat mitra kami!</h2><p>Punya incaran? Kenalan dengan mitra kami dan ikuti info pengajuan melalui aplikasi. <strong>Gas upgrade, jangan cuma wishlist!</strong></p></article></div><div class="actions"><a class="btn" href="#produk">Cek Gadget Pilihan</a><a class="btn secondary" href="#unduh">Download Aplikasi</a></div></div>
+   <div class="hero-copy"><div class="eyebrow">Saatnya upgrade, bestie!</div><h1>Gadget baru? Gaskeun bareng MyPay! ✨</h1><p>HP incaran makin dekat. Cek pilihan gadget, intip info harga dan uang muka, lalu pilih cara belanja yang paling pas buat kamu.</p><div class="promo-grid"><article class="promo-card"><h2>🛍️ Beli sekarang, gadget-mu di MyPay!</h2><p>Yuk, pilih HP favoritmu. Saatnya tampil makin <strong>fresh</strong> dengan gadget baru yang bikin aktivitas makin sat-set!</p></article><article class="promo-card"><h2>📱 Mau HP baru? Ajukan lewat mitra kami!</h2><p>Punya incaran? Kenalan dengan mitra kami dan ikuti info pengajuan melalui aplikasi. <strong>Gas upgrade, jangan cuma wishlist!</strong></p></article></div><div class="actions"><a class="btn" href="#produk">Cek Gadget Pilihan</a><a class="btn secondary" href="#unduh">Download Aplikasi</a></div></div>
    <div class="hero-art" aria-label="Ilustrasi smartphone"><div class="orb"></div><div class="phone"></div></div>
   </div>
  </div>
 </header>
 <main>
 <section id="produk"><div class="wrap">
- <div class="section-head"><div><h2>Produk pilihan</h2><p>Katalog gadget pilihan Freshin Gadget.</p></div><div class="status" id="product-status">Memuat katalog…</div></div>
+ <div class="section-head"><div><h2>Produk pilihan</h2><p>Katalog gadget pilihan MyPay.</p></div><div class="status" id="product-status">Memuat katalog…</div></div>
  <div class="grid" id="products"></div>
 </div></section>
 <section id="mitra"><div class="wrap">
- <div class="section-head"><div><h2>Toko & jaringan mitra</h2><p>Kenali nama merchant dan jaringan toko yang juga ditampilkan pada aplikasi Freshin Gadget.</p></div></div>
+ <div class="section-head"><div><h2>Toko & jaringan mitra</h2><p>Kenali nama merchant dan jaringan toko yang juga ditampilkan pada aplikasi MyPay.</p></div></div>
  <div class="partner-grid">
   <article class="partner-tile"><span class="partner-mark">TOP</span><strong>Topsell Indonesia</strong></article>
   <article class="partner-tile"><span class="partner-mark">SP</span><strong>Sentral Ponsel</strong></article>
@@ -68,12 +68,12 @@ footer{background:#062b45;color:#d3e8f2;padding:28px 0;font-size:.86rem}footer .
  </div>
  <div class="partner-note">Nama-nama di atas mengikuti daftar merchant yang saat ini tercantum di aplikasi. Ketersediaan toko, produk, dan layanan dapat berbeda menurut wilayah. Konfirmasikan status kerja sama dan ketersediaan sebelum melakukan transaksi.</div>
 </div></section>
-<section id="cara"><div class="wrap"><div class="section-head"><div><h2>Bagaimana cara mengajukan?</h2><p>Informasi produk dan pengajuan tersedia melalui aplikasi Freshin Gadget.</p></div></div>
+<section id="cara"><div class="wrap"><div class="section-head"><div><h2>Bagaimana cara mengajukan?</h2><p>Informasi produk dan pengajuan tersedia melalui aplikasi MyPay.</p></div></div>
  <div class="steps"><article class="step"><div class="num">1</div><h3>Daftar dan lengkapi data</h3><p>Buat akun, lengkapi informasi yang diminta, lalu kirim pengajuan Anda.</p></article><article class="step"><div class="num">2</div><h3>Tunggu verifikasi</h3><p>Admin akan meninjau data dan memberikan informasi status pengajuan.</p></article><article class="step"><div class="num">3</div><h3>Checkout gadget</h3><p>Jika disetujui, lanjutkan proses pembayaran uang muka melalui aplikasi.</p></article></div>
 </div></section>
-<section id="unduh"><div class="wrap"><div class="cta"><div><h2>Mulai dari aplikasi Freshin Gadget</h2><p>Unduh aplikasi Freshin Gadget versi terbaru untuk Android.</p><div id="app-version" class="status" style="color:#c8f2ff;margin-top:8px">Memeriksa versi aplikasi…</div></div><a class="btn" id="download-link" href="https://github.com/1boutt/KreditKu-Android/releases" target="_blank" rel="noopener">Unduh APK</a></div></div></section>
+<section id="unduh"><div class="wrap"><div class="cta"><div><h2>Mulai dari aplikasi MyPay</h2><p>Unduh aplikasi MyPay versi terbaru untuk Android.</p><div id="app-version" class="status" style="color:#c8f2ff;margin-top:8px">Memeriksa versi aplikasi…</div></div><a class="btn" id="download-link" href="https://github.com/1boutt/KreditKu-Android/releases" target="_blank" rel="noopener">Unduh APK</a></div></div></section>
 </main>
-<footer><div class="wrap foot"><div><strong>Freshin Gadget</strong><br>Informasi produk dan layanan cicilan gadget.</div><div>© <span id="year"></span> Freshin Gadget. Hak cipta dilindungi.</div></div></footer>
+<footer><div class="wrap foot"><div><strong>MyPay</strong><br>Informasi produk dan layanan cicilan gadget.</div><div>© <span id="year"></span> MyPay. Hak cipta dilindungi.</div></div></footer>
 <script type="module">
 const SUPABASE_URL='https://ghrutmazeuygkfmzjwtf.supabase.co';
 const SUPABASE_KEY='sb_publishable_UDVIAsB2DsrYDwWuyvXXwg_W7pnm_sb';
