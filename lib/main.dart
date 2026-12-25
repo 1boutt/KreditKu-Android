@@ -634,49 +634,11 @@ class KreditKuUpdateService {
   static bool _checking = false;
   static DateTime? _lastSuccessfulCheckAt;
 
-  // Fallback when GitHub's unauthenticated API is temporarily unavailable.
+  // Fail closed: /releases/latest can point to MyPay or another
+  // legacy app release in this shared repository. Never infer Ayo Cuan
+  // identity from a tag alone.
   static Future<Map<String, dynamic>?> _fetchLatestReleaseFallback() async {
-    try {
-      final latestUri = Uri.parse(_latestReleasePage).replace(
-        queryParameters: {'fresh_check': DateTime.now().millisecondsSinceEpoch.toString()},
-      );
-      final response = await http.get(
-        latestUri,
-        headers: const {
-          'Cache-Control': 'no-cache, no-store, max-age=0',
-          'Pragma': 'no-cache',
-          'User-Agent': 'Freshin-Gadget-Android-Updater',
-        },
-      ).timeout(const Duration(seconds: 8));
-      if (response.statusCode != 200) return null;
-      final finalUri = response.request?.url;
-      if (finalUri == null) return null;
-      final segments = finalUri.pathSegments;
-      final tagIndex = segments.indexOf('tag');
-      if (tagIndex < 0 || tagIndex + 1 >= segments.length) return null;
-      final tag = Uri.decodeComponent(segments[tagIndex + 1]);
-      final plusIndex = tag.lastIndexOf('+');
-      if (plusIndex <= 0 || int.tryParse(tag.substring(plusIndex + 1)) == null) {
-        return null;
-      }
-      final encodedTag = Uri.encodeComponent(tag);
-      return {
-        'tag_name': tag,
-        'name': 'Ayo Cuan $tag',
-        'draft': false,
-        'prerelease': false,
-        'assets': [
-          {
-            'name': 'app-release.apk',
-            'browser_download_url':
-                'https://github.com/1boutt/KreditKu-Android/releases/download/$encodedTag/app-release.apk',
-          },
-        ],
-      };
-    } catch (error) {
-      debugPrint('Ayo Cuan updater fallback error: $error');
-      return null;
-    }
+    return null;
   }
 
   static Future<void> checkAndPrompt(BuildContext context) async {
