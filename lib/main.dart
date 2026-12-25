@@ -628,8 +628,6 @@ class KreditKuApp extends StatelessWidget {
 class KreditKuUpdateService {
   static const _releaseApi =
       'https://api.github.com/repos/1boutt/KreditKu-Android/releases?per_page=100';
-  static const _latestReleasePage =
-      'https://github.com/1boutt/KreditKu-Android/releases/latest';
   static bool _dialogShown = false;
   static bool _checking = false;
   static DateTime? _lastSuccessfulCheckAt;
