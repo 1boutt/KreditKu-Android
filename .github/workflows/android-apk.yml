@@ -1,4 +1,4 @@
-name: Build Freshin Gadget APK
+name: Build Ayo Cuan APK
 
 on:
   workflow_dispatch:
@@ -22,18 +22,18 @@ jobs:
           cache: true
 
       - name: Generate Android platform files
-        run: flutter create --platforms=android --org id.freshingadget .
+        run: flutter create --platforms=android --org id.ayocuan .
 
-      - name: Set Freshin Gadget app identity and launcher icon
+      - name: Set Ayo Cuan app identity and launcher icon
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           text = manifest.read_text()
-          text = re.sub(r'android:label="[^"]+"', 'android:label="Freshin Gadget"', text, count=1)
-          text = re.sub(r'android:icon="@[^"]+"', 'android:icon="@drawable/freshin_launcher"', text, count=1)
-          if 'android:scheme="freshingadget"' not in text:
+          text = re.sub(r'android:label="[^"]+"', 'android:label="Ayo Cuan"', text, count=1)
+          text = re.sub(r'android:icon="@[^"]+"', 'android:icon="@drawable/ayocuan_launcher"', text, count=1)
+          if 'android:scheme="kreditku"' not in text:
               activity_end = text.find("</activity>")
               if activity_end < 0:
                   raise SystemExit("Main Android activity not found")
@@ -47,17 +47,22 @@ jobs:
               """
               text = text[:activity_end] + fresh_link + chr(10) + text[activity_end:]
           manifest.write_text(text)
-          drawable = Path("android/app/src/main/res/drawable/freshin_launcher.xml")
+          drawable = Path("android/app/src/main/res/drawable/ayocuan_launcher.xml")
           drawable.parent.mkdir(parents=True, exist_ok=True)
           drawable.write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="108dp" android:height="108dp"
               android:viewportWidth="108" android:viewportHeight="108">
-              <path android:fillColor="#102A4C" android:pathData="M18,8h72c5.5,0 10,4.5 10,10v72c0,5.5 -4.5,10 -10,10h-72c-5.5,0 -10,-4.5 -10,-10v-72c0,-5.5 4.5,-10 10,-10z"/>
-              <path android:fillColor="#FFFFFF" android:pathData="M25,29h28v9h-17v11h15v9h-15v22h-11z"/>
-              <path android:fillColor="#FFFFFF" android:pathData="M76,47h13v31h-9v-5c-4,4 -9,6 -15,6c-13,0 -22,-10 -22,-24c0,-14 10,-24 24,-24c10,0 18,5 21,14l-10,4c-2,-5 -6,-8 -11,-8c-8,0 -13,6 -13,14c0,8 5,14 13,14c6,0 10,-3 11,-8h-2z"/>
+              <path android:fillColor="#073D91" android:pathData="M18,4h72c7.7,0 14,6.3 14,14v72c0,7.7 -6.3,14 -14,14h-72c-7.7,0 -14,-6.3 -14,-14v-72c0,-7.7 6.3,-14 14,-14z"/>
+              <path android:fillColor="#20C95A" android:pathData="M18,8h72c5.5,0 10,4.5 10,10v72c0,5.5 -4.5,10 -10,10h-72c-5.5,0 -10,-4.5 -10,-10v-72c0,-5.5 4.5,-10 10,-10z"/>
+              <path android:fillColor="#0877E8" android:pathData="M20,13h68c4.4,0 8,3.6 8,8v66c0,4.4 -3.6,8 -8,8h-68c-4.4,0 -8,-3.6 -8,-8v-66c0,-4.4 3.6,-8 8,-8z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M26,37c0,-5 4,-9 9,-9h39c5,0 9,4 9,9v5h-6v-4c0,-2 -2,-4 -4,-4h-37c-2,0 -4,2 -4,4v26h-6z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M26,48h56v27c0,5 -4,9 -9,9h-38c-5,0 -9,-4 -9,-9z"/>
+              <path android:fillColor="#073D91" android:pathData="M65,57h20v12h-20c-4,0 -6,-2 -6,-6s2,-6 6,-6z"/>
+              <path android:fillColor="#FFC928" android:pathData="M73,60a3,3 0,1 0,0 6a3,3 0,1 0,0 -6"/>
+              <path android:fillColor="#8BFF35" android:pathData="M62,28l8,-11l8,8l10,-10l5,5l-15,16l-8,-8l-5,7z"/>
           </vector>
           """)
-          print("Freshin Gadget label, launcher icon and new auth link configured.")
+          print("Ayo Cuan label, launcher icon and new auth link configured.")
           PY
 
 
@@ -113,12 +118,12 @@ jobs:
           test -n "$ANDROID_KEYSTORE_PASSWORD" || (echo "Missing GitHub secret: ANDROID_KEYSTORE_PASSWORD"; exit 1)
           test -n "$ANDROID_KEY_ALIAS" || (echo "Missing GitHub secret: ANDROID_KEY_ALIAS"; exit 1)
           test -n "$ANDROID_KEY_PASSWORD" || (echo "Missing GitHub secret: ANDROID_KEY_PASSWORD"; exit 1)
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/freshin-gadget-release.jks"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/ayo-cuan-release.jks"
           cat > android/key.properties <<EOF
           storePassword=$ANDROID_KEYSTORE_PASSWORD
           keyPassword=$ANDROID_KEY_PASSWORD
           keyAlias=$ANDROID_KEY_ALIAS
-          storeFile=$RUNNER_TEMP/freshin-gadget-release.jks
+          storeFile=$RUNNER_TEMP/ayo-cuan-release.jks
           EOF
           python3 - <<'PY'
           from pathlib import Path
@@ -264,9 +269,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
-          name: Freshin Gadget ${{ steps.version.outputs.version }}
+          name: Ayo Cuan ${{ steps.version.outputs.version }}
           body: |
-            Freshin Gadget ${{ steps.version.outputs.version }} — rilis stabil.
+            Ayo Cuan ${{ steps.version.outputs.version }} — rilis stabil.
             Perbaikan pemilih merchant/cabang dan metode pengiriman, serta pencocokan kota untuk status ketersediaan cabang.
           files: build/app/outputs/flutter-apk/app-release.apk
           prerelease: false
