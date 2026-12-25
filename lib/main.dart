@@ -617,7 +617,7 @@ class KreditKuApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     scaffoldMessengerKey: rootScaffoldMessengerKey,
-    title: 'Freshin Gadget',
+    title: 'Ayo Cuan',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF145DA0)), useMaterial3: true),
     home: const AuthGate(),
@@ -1825,59 +1825,58 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
   Future<void> refresh() async{setState((){products=loadProducts();verification=loadVerification();hasOpenCredit=loadOpenCredit();hasApprovedProductApplication=loadApprovedProductApplication();approvedApplication=loadActiveApprovedApplication();});await Future.wait([products,verification,hasOpenCredit,hasApprovedProductApplication,approvedApplication]);}
   Widget _home(){
-    const cyan=Color(0xFF08AED4);
-    return ListView(padding:const EdgeInsets.fromLTRB(14,10,14,28),children:[
-      const PartnerMerchantBanner(),
-      const SizedBox(height:16),
-      const PromoBanner(),
-      const SizedBox(height:12),
-      const ApplicationPromoBanner(),
-      const SizedBox(height:16),
-      Container(
-        decoration:BoxDecoration(gradient:const LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0xFFFFFFFF),Color(0xFFE0FAFF)]),borderRadius:BorderRadius.circular(22)),
-        padding:const EdgeInsets.fromLTRB(16,16,16,18),
+    const navy=Color(0xFF082B63), blue=Color(0xFF1266D5), green=Color(0xFF19B86A);
+    final services=<Map<String,dynamic>>[
+      {'name':'Pulsa','detail':'Isi ulang semua operator','icon':Icons.phone_android_rounded},
+      {'name':'Paket Data','detail':'Internet lebih hemat','icon':Icons.wifi_rounded},
+      {'name':'Token PLN','detail':'Listrik prabayar','icon':Icons.bolt_rounded},
+      {'name':'Tagihan PLN','detail':'Listrik pascabayar','icon':Icons.electric_bolt_rounded},
+      {'name':'E-Wallet','detail':'Top up dompet digital','icon':Icons.account_balance_wallet_rounded},
+      {'name':'BPJS','detail':'Bayar iuran kesehatan','icon':Icons.health_and_safety_rounded},
+      {'name':'PDAM','detail':'Tagihan air bulanan','icon':Icons.water_drop_rounded},
+      {'name':'Voucher Game','detail':'Top up game favorit','icon':Icons.sports_esports_rounded},
+      {'name':'Internet & TV','detail':'Bayar layanan bulanan','icon':Icons.router_rounded},
+      {'name':'Angsuran','detail':'Pembayaran cicilan','icon':Icons.receipt_long_rounded},
+    ];
+    return ListView(padding:const EdgeInsets.fromLTRB(14,12,14,28),children:[
+      Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(
+        gradient:const LinearGradient(colors:[navy,blue],begin:Alignment.topLeft,end:Alignment.bottomRight),
+        borderRadius:BorderRadius.circular(22),boxShadow:[BoxShadow(color:blue.withOpacity(.18),blurRadius:14,offset:const Offset(0,6))]),
         child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Text('Saatnya miliki HP impianmu!',style:TextStyle(fontSize:23,fontWeight:FontWeight.w800,color:cyan,height:1.2)),
-          const SizedBox(height:8),
-          const Text('Beli HP baru impianmu sekarang di Freshin Gadget. Atau ajukan HP impianmu dengan cicilan yang sesuai ketentuan.',style:TextStyle(fontSize:14.5,height:1.45,color:Color(0xFF555B60))),
-          const SizedBox(height:14),
-          SizedBox(width:double.infinity,child:FilledButton.icon(
-            onPressed:()=>_goTab(1),
-            icon:const Icon(Icons.shopping_bag_outlined),
-            label:const Text('Lihat Produk',style:TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
-            style:FilledButton.styleFrom(backgroundColor:cyan,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:14),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),
-          )),
+          Row(children:[const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text('Transaksi makin mudah!',style:TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.w900)),
+            SizedBox(height:5),Text('Semua kebutuhan digital dalam satu aplikasi.',style:TextStyle(color:Colors.white70,fontSize:12)),
+          ])),Container(width:54,height:54,decoration:BoxDecoration(color:Colors.white.withOpacity(.16),borderRadius:BorderRadius.circular(16)),child:const Icon(Icons.account_balance_wallet_rounded,color:Colors.white,size:32))]),
+          const SizedBox(height:18),
+          Container(padding:const EdgeInsets.symmetric(horizontal:14,vertical:12),decoration:BoxDecoration(color:Colors.white.withOpacity(.13),borderRadius:BorderRadius.circular(14)),child:Row(children:[
+            const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text('SALDO AYO CUAN',style:TextStyle(color:Colors.white70,fontSize:10,fontWeight:FontWeight.w800,letterSpacing:.6)),
+              SizedBox(height:4),Text('Rp 0',style:TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.w900)),
+            ])),
+            FilledButton.tonal(onPressed:()=>ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Fitur isi saldo disiapkan pada tahap berikutnya.'))),style:FilledButton.styleFrom(backgroundColor:Colors.white,foregroundColor:navy),child:const Text('Isi Saldo')),
+          ])),
         ]),
       ),
-      const SizedBox(height:26),
-      const Text('Belanja HP impianmu di Freshin Gadget',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800,color:cyan)),
-      const SizedBox(height:14),
-      ...[
-        ['Pilih HP incaranmu di Freshin Gadget.',Icons.phone_android],
-        ['Klik fitur Ajukan dan isi datamu untuk verifikasi.',Icons.assignment_turned_in_outlined],
-        ['Jika datamu telah disetujui, pilih gadget incaranmu.',Icons.verified_user_outlined],
-        ['Pilih nominal uang muka dan tenor. Lalu konfirmasi pembelian HP dan tanda tangan.',Icons.draw_outlined],
-        ['Pilih pembelian tunai atau ajukan cicilan sesuai kebutuhanmu.',Icons.payments_outlined],
-      ].asMap().entries.map((entry)=>Card(
-        margin:const EdgeInsets.only(bottom:14),
-        elevation:2,
-        shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(24)),
-        child:Padding(padding:const EdgeInsets.fromLTRB(18,20,18,22),child:Column(children:[
-          Container(width:42,height:42,decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:cyan,width:2)),child:Center(child:Text('${entry.key+1}',style:const TextStyle(color:cyan,fontSize:20,fontWeight:FontWeight.bold)))),
-          const SizedBox(height:14),
-          Container(width:132,height:112,decoration:BoxDecoration(color:const Color(0xFFE1FAFC),borderRadius:BorderRadius.circular(24)),child:Icon(entry.value[1] as IconData,size:66,color:cyan)),
-          const SizedBox(height:16),
-          Text(entry.value[0] as String,textAlign:TextAlign.center,style:const TextStyle(fontSize:16,height:1.5,color:Color(0xFF4E5358))),
+      const SizedBox(height:20),
+      Row(children:[const Expanded(child:Text('Layanan PPOB',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900,color:navy))),TextButton(onPressed:()=>_goTab(2),child:const Text('Lihat semua'))]),
+      const SizedBox(height:8),
+      GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),itemCount:services.length,
+        gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:4,mainAxisSpacing:12,crossAxisSpacing:8,childAspectRatio:.82),
+        itemBuilder:(context,index){final item=services[index];return InkWell(borderRadius:BorderRadius.circular(14),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>PPOBOrderPage(serviceName:item['name'] as String))),child:Column(children:[
+          Container(width:54,height:54,decoration:BoxDecoration(color:const Color(0xFFEAF2FF),borderRadius:BorderRadius.circular(17)),child:Icon(item['icon'] as IconData,color:blue,size:28)),
+          const SizedBox(height:6),Text(item['name'] as String,textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800,color:navy)),
+        ]));}),
+      const SizedBox(height:22),
+      Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:const Color(0xFFEAF8F0),borderRadius:BorderRadius.circular(18)),child:Row(children:[
+        const Icon(Icons.local_offer_rounded,color:green,size:30),const SizedBox(width:12),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text('Harga PPOB bersahabat',style:TextStyle(color:navy,fontWeight:FontWeight.w900,fontSize:15)),
+          SizedBox(height:4),Text('Nikmati kemudahan transaksi berbagai kebutuhan digital dari Ayo Cuan.',style:TextStyle(color:Color(0xFF526273),fontSize:12,height:1.4)),
         ])),
-      )),
-      const SizedBox(height:12),
-      Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:const Color(0xFFF4F5F6),borderRadius:BorderRadius.circular(28)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        const Text('Kenapa Ajukan Cicilan HP di Freshin Gadget?',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800,color:cyan)),
-        const SizedBox(height:14),
-        _benefitCard('Tenor Fleksibel','Cicilan jadi ringan dengan tenor panjang hingga 24 bulan. Bunga ringan juga bikin kamu lebih tenang.',Icons.calendar_month_outlined),
-        _benefitCard('Bunga Rendah','Cek rincian bunga, uang muka, tenor, dan total pembayaran sebelum menyetujui pengajuan. Semua informasi ditampilkan secara transparan.',Icons.percent),
-        _benefitCard('Aman & Terpercaya','Pengajuan diproses melalui mitra kami sesuai hasil pemeriksaan dan ketentuan yang berlaku.',Icons.verified_user_outlined),
       ])),
+      const SizedBox(height:16),
+      const Text('Transaksi praktis, kapan saja',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900,color:navy)),
+      const SizedBox(height:6),
+      const Text('Pilih layanan yang dibutuhkan. Koneksi ke penyedia PPOB dan proses pembayaran akan diaktifkan pada tahap integrasi API.',style:TextStyle(color:Colors.black54,fontSize:13,height:1.45)),
     ]);
   }
   Widget _benefitCard(String title,String detail,IconData icon)=>Card(
@@ -2072,8 +2071,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
 
   @override Widget build(BuildContext context)=>WillPopScope(onWillPop:_handleBack,child:Scaffold(
-    appBar:AppBar(title:const Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Freshin Gadget',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),Text('By TipZy',style:TextStyle(fontSize:10,fontWeight:FontWeight.w600,color:Color(0xFF1685B9)))]),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
-    body:brandedBackground(tab==0?_home():tab==1?_applicationHub():tab==2?_productsPage():tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage()),
+    appBar:AppBar(title:const Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Ayo Cuan',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),Text('LAYANAN PPOB MURAH',style:TextStyle(fontSize:9,fontWeight:FontWeight.w700,color:Color(0xFF19B86A)))]),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
+    body:brandedBackground(tab==0?_home():tab==2?const PPOBServicesPage():tab==4?const CustomerProfile():tab==7?const PPOBHistoryPage():const CustomerNotificationsPage()),
     floatingActionButton:tab==0?FloatingActionButton.extended(
       onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),
       icon:const Icon(Icons.chat_bubble_outline),label:const Text('Chat Admin'),
@@ -2081,17 +2080,83 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     bottomNavigationBar:NavigationBar(
       height:70,
       labelBehavior:NavigationDestinationLabelBehavior.alwaysShow,
-      selectedIndex: const [0,1,2,9,4].contains(tab) ? [0,1,2,9,4].indexOf(tab) : 0,
-      onDestinationSelected:(index)=>_goTab([0,1,2,9,4][index]),
+      selectedIndex: const [0,2,7,4].contains(tab) ? [0,2,7,4].indexOf(tab) : 0,
+      onDestinationSelected:(index)=>_goTab([0,2,7,4][index]),
       destinations:const [
         NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:'Beranda'),
-        NavigationDestination(icon:Icon(Icons.assignment_outlined),selectedIcon:Icon(Icons.assignment),label:'Pengajuan'),
-        NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android),label:'Produk'),
-        NavigationDestination(icon:Icon(Icons.shopping_bag_outlined),selectedIcon:Icon(Icons.shopping_bag),label:'Belanjaku'),
+        NavigationDestination(icon:Icon(Icons.assignment_outlined),selectedIcon:Icon(Icons.assignment),label:'PPOB'),
+        NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android),label:'Layanan'),
+        NavigationDestination(icon:Icon(Icons.shopping_bag_outlined),selectedIcon:Icon(Icons.shopping_bag),label:'Riwayat'),
         NavigationDestination(icon:Icon(Icons.person_outline),selectedIcon:Icon(Icons.person),label:'Profil'),
       ],
     ),
   ));
+}
+
+class PPOBServicesPage extends StatelessWidget {
+  const PPOBServicesPage({super.key});
+  static const items=<Map<String,dynamic>>[
+    {'name':'Pulsa','detail':'Isi ulang pulsa semua operator','icon':Icons.phone_android_rounded},
+    {'name':'Paket Data','detail':'Paket internet dan data','icon':Icons.wifi_rounded},
+    {'name':'Token PLN','detail':'Token listrik prabayar','icon':Icons.bolt_rounded},
+    {'name':'Tagihan PLN','detail':'Listrik pascabayar','icon':Icons.electric_bolt_rounded},
+    {'name':'E-Wallet','detail':'DANA, OVO, GoPay, dan lainnya','icon':Icons.account_balance_wallet_rounded},
+    {'name':'BPJS','detail':'Pembayaran iuran BPJS','icon':Icons.health_and_safety_rounded},
+    {'name':'PDAM','detail':'Tagihan air daerah','icon':Icons.water_drop_rounded},
+    {'name':'Voucher Game','detail':'Voucher dan top up game','icon':Icons.sports_esports_rounded},
+    {'name':'Internet & TV','detail':'Tagihan internet dan TV','icon':Icons.router_rounded},
+    {'name':'Angsuran','detail':'Pembayaran angsuran','icon':Icons.receipt_long_rounded},
+  ];
+  @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(16),children:[
+    const Text('Pilih Layanan',style:TextStyle(fontSize:21,fontWeight:FontWeight.w900,color:Color(0xFF082B63))),
+    const SizedBox(height:5),const Text('Pilih jenis transaksi PPOB yang ingin Anda lakukan.',style:TextStyle(color:Colors.black54)),
+    const SizedBox(height:16),
+    GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),itemCount:items.length,
+      gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:1.55),
+      itemBuilder:(context,i){final item=items[i];return Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>PPOBOrderPage(serviceName:item['name'] as String))),child:Padding(padding:const EdgeInsets.all(12),child:Row(children:[
+        Container(width:45,height:45,decoration:BoxDecoration(color:const Color(0xFFEAF2FF),borderRadius:BorderRadius.circular(13)),child:Icon(item['icon'] as IconData,color:const Color(0xFF1266D5),size:25)),
+        const SizedBox(width:10),Expanded(child:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(item['name'] as String,style:const TextStyle(fontWeight:FontWeight.w900,color:Color(0xFF082B63))),
+          const SizedBox(height:3),Text(item['detail'] as String,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,color:Colors.black54)),
+        ])),
+      ]))));}),
+    const SizedBox(height:14),const Card(child:Padding(padding:EdgeInsets.all(14),child:Text('Katalog dan nominal transaksi akan tampil setelah provider PPOB dihubungkan. Pada tahap ini halaman layanan disiapkan tanpa transaksi sungguhan.',style:TextStyle(fontSize:12,color:Colors.black54,height:1.45)))),
+  ]);
+}
+
+class PPOBOrderPage extends StatefulWidget {
+  final String serviceName;
+  const PPOBOrderPage({super.key,required this.serviceName});
+  @override State<PPOBOrderPage> createState()=>_PPOBOrderPageState();
+}
+class _PPOBOrderPageState extends State<PPOBOrderPage>{
+  final target=TextEditingController();
+  String? selected;
+  @override void dispose(){target.dispose();super.dispose();}
+  @override Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:Text(widget.serviceName)),
+    body:ListView(padding:const EdgeInsets.all(18),children:[
+      Text('Beli ${widget.serviceName}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:Color(0xFF082B63))),
+      const SizedBox(height:8),const Text('Masukkan nomor pelanggan atau nomor tujuan untuk memulai transaksi.',style:TextStyle(color:Colors.black54)),
+      const SizedBox(height:18),TextField(controller:target,keyboardType:TextInputType.text,decoration:const InputDecoration(labelText:'Nomor pelanggan / nomor tujuan',border:OutlineInputBorder(),prefixIcon:Icon(Icons.person_search_rounded))),
+      const SizedBox(height:18),const Text('Pilihan produk',style:TextStyle(fontWeight:FontWeight.w800)),
+      const SizedBox(height:8),...['Nominal produk akan tersedia setelah API terhubung'].map((v)=>Card(child:ListTile(leading:const Icon(Icons.inventory_2_outlined),title:Text(v),subtitle:const Text('Katalog belum diaktifkan')))),
+      const SizedBox(height:18),FilledButton.icon(onPressed:()=>ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Transaksi belum diaktifkan. Integrasi API PPOB akan dilakukan pada tahap berikutnya.'))),icon:const Icon(Icons.lock_clock_rounded),label:const Text('Transaksi belum tersedia')),
+    ]),
+  );
+}
+
+class PPOBHistoryPage extends StatelessWidget {
+  const PPOBHistoryPage({super.key});
+  @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(18),children:[
+    const Text('Riwayat Transaksi',style:TextStyle(fontSize:21,fontWeight:FontWeight.w900,color:Color(0xFF082B63))),
+    const SizedBox(height:8),const Text('Riwayat pembelian dan pembayaran PPOB akan muncul di halaman ini.',style:TextStyle(color:Colors.black54)),
+    const SizedBox(height:20),Container(padding:const EdgeInsets.all(24),decoration:BoxDecoration(color:const Color(0xFFF3F7FC),borderRadius:BorderRadius.circular(18)),child:const Column(children:[
+      Icon(Icons.receipt_long_outlined,size:48,color:Color(0xFF1266D5)),SizedBox(height:10),
+      Text('Belum ada transaksi',style:TextStyle(fontWeight:FontWeight.w800,fontSize:16)),
+      SizedBox(height:5),Text('Transaksi Anda akan tercatat di sini.',style:TextStyle(color:Colors.black54,fontSize:12)),
+    ])),
+  ]);
 }
 
 class PreVerificationPage extends StatefulWidget {
@@ -4559,37 +4624,24 @@ class KreditKuLogo extends StatelessWidget {
   const KreditKuLogo({super.key,this.size=64,this.showText=true});
   @override
   Widget build(BuildContext context)=>Column(mainAxisSize:MainAxisSize.min,children:[
-    Container(
-      width:size,height:size,
-      decoration:BoxDecoration(
-        color:const Color(0xFF102A4C),
-        borderRadius:BorderRadius.circular(size*0.22),
-      ),
-      padding:EdgeInsets.all(size*0.10),
-      child:CustomPaint(painter:KreditKuMarkPainter()),
+    Container(width:size,height:size,decoration:BoxDecoration(
+      gradient:const LinearGradient(colors:[Color(0xFF073D91),Color(0xFF0877E8)],begin:Alignment.topLeft,end:Alignment.bottomRight),
+      borderRadius:BorderRadius.circular(size*.24),border:Border.all(color:const Color(0xFF20C95A),width:size*.035),
+      boxShadow:[BoxShadow(color:const Color(0xFF073D91).withOpacity(.18),blurRadius:10,offset:const Offset(0,4))]),
+      child:Stack(alignment:Alignment.center,children:[
+        Icon(Icons.account_balance_wallet_rounded,color:Colors.white,size:size*.62),
+        Positioned(right:size*.08,top:size*.08,child:Icon(Icons.trending_up_rounded,color:const Color(0xFF8BFF35),size:size*.32)),
+        Positioned(bottom:size*.08,right:size*.09,child:Container(width:size*.23,height:size*.23,decoration:const BoxDecoration(color:Color(0xFFFFC928),shape:BoxShape.circle),child:Icon(Icons.currency_exchange_rounded,color:Color(0xFF073D91),size:size*.15))),
+      ]),
     ),
-    if(showText) Padding(padding:const EdgeInsets.only(top:6),child:Column(mainAxisSize:MainAxisSize.min,children:[
-      Text('Freshin Gadget',style:TextStyle(fontSize:size*0.22,fontWeight:FontWeight.w900,color:const Color(0xFF102A4C),letterSpacing:-0.3)),
-      const SizedBox(height:2),Text('By TipZy',style:TextStyle(fontSize:size*0.105,fontWeight:FontWeight.w600,color:const Color(0xFF1685B9),letterSpacing:.25)),
-    ])),
+    if(showText)Padding(padding:const EdgeInsets.only(top:5),child:Text('Ayo Cuan',style:TextStyle(fontSize:size*.22,fontWeight:FontWeight.w900,color:const Color(0xFF073D91),letterSpacing:-.35))),
   ]);
 }
 
 class KreditKuMarkPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas,Size size) {
-    final textPainter=TextPainter(
-      text:const TextSpan(text:'FG',style:TextStyle(
-        color:Colors.white,fontSize:66,fontWeight:FontWeight.w900,
-        letterSpacing:-7,fontFamily:'sans-serif',
-      )),
-      textDirection:ui.TextDirection.ltr,
-      textAlign:TextAlign.center,
-    )..layout(maxWidth:100);
-    canvas.save();
-    canvas.scale(size.width/100,size.height/100);
-    textPainter.paint(canvas,Offset((100-textPainter.width)/2,(100-textPainter.height)/2-2));
-    canvas.restore();
+  @override void paint(Canvas canvas,Size size) {
+    final p=TextPainter(text:const TextSpan(text:'AC',style:TextStyle(color:Colors.white,fontSize:58,fontWeight:FontWeight.w900,letterSpacing:-5)),textDirection:ui.TextDirection.ltr)..layout(maxWidth:100);
+    p.paint(canvas,Offset((size.width-p.width)/2,(size.height-p.height)/2));
   }
   @override bool shouldRepaint(covariant KreditKuMarkPainter oldDelegate)=>false;
 }
