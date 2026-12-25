@@ -22,7 +22,7 @@ jobs:
           cache: true
 
       - name: Generate Android platform files
-        run: flutter create --platforms=android --org id.ayocuan .
+        run: flutter create --platforms=android --org id.freshingadget .
 
       - name: Set Ayo Cuan app identity and launcher icon
         run: |
