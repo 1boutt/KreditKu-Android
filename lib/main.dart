@@ -662,6 +662,7 @@ class KreditKuUpdateService {
       final encodedTag = Uri.encodeComponent(tag);
       return {
         'tag_name': tag,
+        'name': 'Ayo Cuan $tag',
         'draft': false,
         'prerelease': false,
         'assets': [
@@ -742,6 +743,10 @@ class KreditKuUpdateService {
       var latestBuild = 0;
       for (final item in decoded.whereType<Map<String, dynamic>>()) {
         if (item['draft'] == true || item['prerelease'] == true) continue;
+        // This repository also contains historical KreditKu, Freshin Gadget,
+        // and MyPay releases. Only Ayo Cuan releases may trigger this updater.
+        final releaseName = (item['name'] ?? '').toString().trim();
+        if (!releaseName.startsWith('Ayo Cuan ')) continue;
         final tag = (item['tag_name'] ?? '')
             .toString()
             .replaceFirst(RegExp(r'^v'), '');
