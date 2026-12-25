@@ -24,6 +24,20 @@ jobs:
       - name: Generate Android platform files
         run: flutter create --platforms=android --org id.freshingadget .
 
+      - name: Preserve existing Android application ID
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle.kts")
+          s = p.read_text()
+          import re
+          s, count = re.subn(r'applicationId\s*=\s*"[^"]+"', 'applicationId = "id.freshingadget.kreditku"', s, count=1)
+          if count != 1:
+              raise SystemExit("Could not set the existing Firebase/application ID")
+          p.write_text(s)
+          print("Existing application ID retained: id.freshingadget.kreditku")
+          PY
+
       - name: Set Ayo Cuan app identity and launcher icon
         run: |
           python3 - <<'PY'
