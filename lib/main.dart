@@ -1879,6 +1879,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       const Text('Pilih layanan yang dibutuhkan. Koneksi ke penyedia PPOB dan proses pembayaran akan diaktifkan pada tahap integrasi API.',style:TextStyle(color:Colors.black54,fontSize:13,height:1.45)),
     ]);
   }
+  // ignore: unused_element
   Widget _benefitCard(String title,String detail,IconData icon)=>Card(
     margin:const EdgeInsets.only(top:12),
     shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(22)),
@@ -1887,6 +1888,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       const SizedBox(height:12),Text(detail,style:const TextStyle(fontSize:15.5,height:1.55,color:Color(0xFF555B60))),
     ])),
   );
+  // ignore: unused_element
   Widget _applicationHub()=>ListView(padding:const EdgeInsets.all(16),children:[
     const ApplicationPromoBanner(),
     const SizedBox(height:12),
@@ -1915,6 +1917,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     if(yes!=true)return;
     try{final sub=await supabase.from('down_payment_submissions').select('id').eq('application_id',row['id']).maybeSingle();if(sub!=null){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan tidak dapat dibatalkan karena konfirmasi pembayaran uang muka sudah dikirim.')));return;}await supabase.from('credit_applications').update({'status':'cancelled','cancellation_source':'customer'}).eq('id',row['id']).eq('status','approved');if(mounted){await refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan dibatalkan. Anda sekarang dapat mengajukan produk kembali.')));}}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan belum dapat dibatalkan. Silakan coba lagi.')));}
   }
+  // ignore: unused_element
   Widget _statusPage()=>FutureBuilder<Map<String,dynamic>?>(future:verification,builder:(context,snap){
     if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
     if(snap.hasError)return const Center(child:Text('Status belum dapat dimuat. Periksa koneksi lalu coba lagi.'));
@@ -1941,6 +1944,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       }),      if(rejected)OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),child:const Text('Ajukan Ulang Setelah Perbaikan')),
     ]);
   });
+  // ignore: unused_element
   Widget _productsPage()=>FutureBuilder<List<Map<String,dynamic>>>(future:products,builder:(context,snap){
     if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
     if(snap.hasError)return Center(child:TextButton(onPressed:()=>setState(()=>products=loadProducts()),child:const Text('Muat ulang katalog')));
