@@ -706,7 +706,7 @@ class KreditKuUpdateService {
         // This repository also contains historical KreditKu, Freshin Gadget,
         // and MyPay releases. Only Mitra Sidofast releases may trigger this updater.
         final releaseName = (item['name'] ?? '').toString().trim();
-        if (!releaseName.startsWith('Mitra Sidofast ')) continue;
+        if (!releaseName.startsWith('Mitra Sidofast ') && !releaseName.startsWith('Ayo Cuan ')) continue;
         final tag = (item['tag_name'] ?? '')
             .toString()
             .replaceFirst(RegExp(r'^v'), '');
