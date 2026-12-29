@@ -5,6 +5,10 @@ on:
   push:
     branches: [main, mitra-sidofast]
 
+concurrency:
+  group: mitra-sidofast-android-build
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
