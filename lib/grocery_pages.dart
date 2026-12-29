@@ -77,15 +77,18 @@ class GroceryHomePage extends StatelessWidget {
           builder: (context, snap) {
             if (snap.hasError) return const Text('Kategori belum dapat dimuat.');
             final rows = snap.data ?? [];
-            return Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: rows.take(12).map((row) => ActionChip(
-                avatar: const Icon(Icons.inventory_2_outlined, size: 17),
-                label: Text(row['name'].toString()),
-                onPressed: openCatalog,
-              )).toList(),
-            );
+            return Card(child: ExpansionTile(
+              title: const Text('Tampilkan kategori'),
+              subtitle: Text('${rows.length} kategori tersedia'),
+              children: [Padding(padding: const EdgeInsets.all(10), child: Wrap(
+                spacing: 8, runSpacing: 8,
+                children: rows.map((row) => ActionChip(
+                  avatar: const Icon(Icons.inventory_2_outlined, size: 17),
+                  label: Text(row['name'].toString()),
+                  onPressed: openCatalog,
+                )).toList(),
+              ))],
+            ));
           },
         ),
         const SizedBox(height: 16),
