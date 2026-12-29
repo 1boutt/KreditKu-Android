@@ -518,6 +518,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
     final price = TextEditingController(text: old?['retail_price']?.toString() ?? '');
     final cost = TextEditingController(text: old?['cost_price']?.toString() ?? '0');
     final stock = TextEditingController(text: old?['stock_on_hand']?.toString() ?? '0');
+    final weight = TextEditingController(text: old?['weight_kg']?.toString() ?? '0');
     final cats = List<Map<String, dynamic>>.from(await _db.from('grocery_categories').select('id,name').order('sort_order'));
     String? category = old?['category_id']?.toString();
     String? imagePath = old?['image_path']?.toString();
@@ -534,6 +535,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
         TextField(controller: price, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Harga eceran')),
         TextField(controller: cost, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Harga modal')),
         TextField(controller: stock, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Stok')),
+        TextField(controller: weight, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Berat per satuan (kg)')),
         OutlinedButton.icon(
           onPressed: () async {
             final file = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85, maxWidth: 1600);
@@ -565,6 +567,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
           'retail_price': double.parse(price.text),
           'cost_price': double.tryParse(cost.text) ?? 0,
           'stock_on_hand': double.parse(stock.text),
+          'weight_kg': double.tryParse(weight.text) ?? 0,
           'image_path': imagePath,
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         };
@@ -578,7 +581,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_err(e))));
       }
     }
-    name.dispose(); brand.dispose(); sku.dispose(); unit.dispose(); price.dispose(); cost.dispose(); stock.dispose();
+    name.dispose(); brand.dispose(); sku.dispose(); unit.dispose(); price.dispose(); cost.dispose(); stock.dispose(); weight.dispose();
   }
 
   Future<void> editTier(Map<String, dynamic> product) async {
@@ -1016,12 +1019,16 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
     final courier = TextEditingController(text: 'Kurir Mitra Sidofast');
     final service = TextEditingController(text: 'Reguler');
     final fee = TextEditingController(text: '0');
+    final perKg = TextEditingController(text: '0');
+    final freeMin = TextEditingController();
     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       title: Text('Tarif ' + zone['name'].toString()),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: courier, decoration: const InputDecoration(labelText: 'Kurir')),
         TextField(controller: service, decoration: const InputDecoration(labelText: 'Layanan')),
         TextField(controller: fee, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Ongkir dasar')),
+        TextField(controller: perKg, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Biaya per kg')),
+        TextField(controller: freeMin, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Gratis ongkir minimum belanja')),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
@@ -1030,13 +1037,13 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
     ));
     if (ok == true) {
       try {
-        await _db.from('grocery_shipping_rates').insert({'zone_id': zone['id'], 'courier_name': courier.text.trim(), 'service_name': service.text.trim(), 'base_fee': double.parse(fee.text)});
+        await _db.from('grocery_shipping_rates').insert({'zone_id': zone['id'], 'courier_name': courier.text.trim(), 'service_name': service.text.trim(), 'base_fee': double.parse(fee.text), 'per_kg_fee': double.tryParse(perKg.text) ?? 0, 'free_shipping_minimum': double.tryParse(freeMin.text)});
         await refresh();
       } catch (e) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_err(e))));
       }
     }
-    courier.dispose(); service.dispose(); fee.dispose();
+    courier.dispose(); service.dispose(); fee.dispose(); perKg.dispose(); freeMin.dispose();
   }
 
   Widget _suppliers() => FutureBuilder<List<Map<String, dynamic>>>(
