@@ -1419,6 +1419,7 @@ class _LoginPageState extends State<LoginPage> {
         ),
       ),
       const SizedBox(height: 22),
+      if (registering && !registrationSent) const GroceryAdsCarousel(placement: 'signup'),
       if (registrationSent)
         _registrationSuccessCard()
       else ...[
@@ -2061,7 +2062,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         title:const Text('Pembayaran Pesanan Grosir'),
         content:SizedBox(width:double.maxFinite,child:channels.isEmpty?const Text('Metode pembayaran Tipzy belum tersedia.'):ListView(shrinkWrap:true,children:channels.map((c){
           final code=(c['code']??'').toString();
-          return ListTile(leading:const Icon(Icons.payment),title:Text((c['label']??code).toString()),subtitle:Text(c['requires_phone']==true?'Memerlukan nomor HP':'Tipzy'),onTap:tipzy['available']==true&&code.isNotEmpty?(){channel=code;Navigator.pop(ctx);}:null);
+          return _paymentChoiceTile(ctx,title:(c['label']??code).toString(),subtitle:c['requires_phone']==true?'Perlu nomor HP':'Tersedia',icon:Icons.payment,enabled:tipzy['available']==true&&code.isNotEmpty,onTap:(){channel=code;Navigator.pop(ctx);});
         }).toList())),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal'))],
       ));
