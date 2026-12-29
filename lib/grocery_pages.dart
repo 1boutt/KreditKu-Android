@@ -114,7 +114,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage>{
     });
   }
   Future<void> _addVoucher() async {
-    final code=TextEditingController(),title=TextEditingController(),value=TextEditingController(),minimum=TextEditingController(text:'0'),max=TextEditingController();
+    final code=TextEditingController(),title=TextEditingController(),value=TextEditingController(),minimum=TextEditingController(text:'0'),max=TextEditingController(),quota=TextEditingController(),perCustomer=TextEditingController(text:'1'),starts=TextEditingController(),ends=TextEditingController();
     String type='percent';
     final ok=await showDialog<bool>(context:context,builder:(c)=>StatefulBuilder(builder:(c,local)=>AlertDialog(title:const Text('Buat Voucher'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
       TextField(controller:code,decoration:const InputDecoration(labelText:'Kode voucher')),
@@ -122,10 +122,10 @@ class _GroceryAdminPageState extends State<GroceryAdminPage>{
       DropdownButtonFormField<String>(value:type,items:const[DropdownMenuItem(value:'percent',child:Text('Persentase')),DropdownMenuItem(value:'fixed',child:Text('Nominal'))],onChanged:(v)=>local(()=>type=v??'percent')),
       TextField(controller:value,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nilai diskon')),
       TextField(controller:minimum,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Minimum belanja')),
-      TextField(controller:max,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Maksimum diskon (opsional)')),
+      TextField(controller:max,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Maksimum diskon (opsional)')),\n      TextField(controller:quota,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Kuota total (kosong = tanpa batas)')),\n      TextField(controller:perCustomer,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Batas per pelanggan')),\n      TextField(controller:starts,decoration:const InputDecoration(labelText:'Mulai berlaku (ISO, opsional)')),\n      TextField(controller:ends,decoration:const InputDecoration(labelText:'Berakhir (ISO, opsional)')),
     ])),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Simpan'))])));
-    if(ok==true){try{await _db.from('grocery_vouchers').insert({'code':code.text.trim().toUpperCase(),'title':title.text.trim(),'discount_type':type,'discount_value':double.parse(value.text),'min_purchase':double.tryParse(minimum.text)??0,'max_discount':double.tryParse(max.text),'is_active':false,'created_by':_db.auth.currentUser!.id});await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_err(e))));}}
-    code.dispose();title.dispose();value.dispose();minimum.dispose();max.dispose();
+    if(ok==true){try{await _db.from('grocery_vouchers').insert({'code':code.text.trim().toUpperCase(),'title':title.text.trim(),'discount_type':type,'discount_value':double.parse(value.text),'min_purchase':double.tryParse(minimum.text)??0,'max_discount':double.tryParse(max.text),'usage_quota':int.tryParse(quota.text),'per_customer_limit':int.tryParse(perCustomer.text)??1,'starts_at':starts.text.trim().isEmpty?null:DateTime.parse(starts.text.trim()).toUtc().toIso8601String(),'ends_at':ends.text.trim().isEmpty?null:DateTime.parse(ends.text.trim()).toUtc().toIso8601String(),'is_active':false,'created_by':_db.auth.currentUser!.id});await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_err(e))));}}
+    code.dispose();title.dispose();value.dispose();minimum.dispose();max.dispose();quota.dispose();perCustomer.dispose();starts.dispose();ends.dispose();
   }
   Widget _vouchers()=>FutureBuilder<List<Map<String,dynamic>>>(future:_db.from('grocery_vouchers').select().order('created_at',ascending:false).then((v)=>List<Map<String,dynamic>>.from(v)),builder:(c,s){
     if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
