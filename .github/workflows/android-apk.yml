@@ -3,7 +3,7 @@ name: Build Mitra Sidofast APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, mitra-sidofast]
 
 permissions:
   contents: write
@@ -283,9 +283,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
-          name: Ayo Cuan ${{ steps.version.outputs.version }}
+          name: Mitra Sidofast ${{ steps.version.outputs.version }}
           body: |
-            Pembaruan transisi Ayo Cuan ke Mitra Sidofast ${{ steps.version.outputs.version }}. Nama aplikasi dan fitur distributor toko diperbarui.
+            Mitra Sidofast ${{ steps.version.outputs.version }} — distributor sembako dan kebutuhan toko. PayLater lama tetap dipertahankan.
             Perbaikan pemilih merchant/cabang dan metode pengiriman, serta pencocokan kota untuk status ketersediaan cabang.
           files: build/app/outputs/flutter-apk/app-release.apk
           prerelease: false
