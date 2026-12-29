@@ -485,9 +485,8 @@ declare v_line record;
 begin
   if new.payment_status='paid' and old.payment_status is distinct from new.payment_status then
     for v_line in select product_id,quantity from public.grocery_order_items where order_id=new.id and product_id is not null loop
-      update public.grocery_products set stock_on_hand=stock_on_hand-v_line.quantity,updated_at=now()
-       where id=v_line.product_id and stock_on_hand>=v_line.quantity;
-      if not found then raise exception 'Stok produk tidak mencukupi untuk pesanan %',new.order_number; end if;
+      update public.grocery_products set stock_on_hand=greatest(0,stock_on_hand-v_line.quantity),updated_at=now()
+       where id=v_line.product_id;
       insert into public.grocery_inventory_movements(product_id,movement_type,quantity,unit_cost,reference_type,reference_id,notes)
       values(v_line.product_id,'sale',v_line.quantity,0,'grocery_order',new.id,'Pengurangan stok setelah pembayaran Tipzy berhasil');
     end loop;
