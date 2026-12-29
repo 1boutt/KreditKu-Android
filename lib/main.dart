@@ -2071,7 +2071,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         final controller=TextEditingController();
         phone=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Nomor HP Pembayaran'),content:TextField(controller:controller,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'Nomor HP aktif')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,controller.text.trim()),child:const Text('Lanjutkan'))]));
         controller.dispose();
-        if(phone==null||phone!.isEmpty)return;
+        if(phone==null||phone.isEmpty)return;
       }
       final response=await supabase.functions.invoke('tipzy-create-cash-payment',body:{'cash_order_id':cashOrderId,'payment_channel':channel,if(phone!=null)'phone':phone});
       final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
