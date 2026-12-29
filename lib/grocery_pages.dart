@@ -495,7 +495,7 @@ class GroceryAdminPage extends StatefulWidget {
 }
 class _GroceryAdminPageState extends State<GroceryAdminPage> {
   int section = 0;
-  final labels = const ['Produk', 'Kategori', 'Pesanan', 'Retur', 'Voucher', 'Promo', 'Pengiriman', 'Pemasok', 'Pengaturan'];
+  final labels = const ['Produk', 'Kategori', 'Toko', 'Pesanan', 'Retur', 'Voucher', 'Promo', 'Pengiriman', 'Pemasok', 'Pengaturan'];
 
   @override
   Widget build(BuildContext context) => Column(children: [
@@ -504,7 +504,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
       child: ChoiceChip(label: Text(labels[i]), selected: section == i, onSelected: (_) => setState(() => section = i)),
     )))),
     Expanded(child: IndexedStack(index: section, children: [
-      _products(), _categories(), _orders(), _returns(), _vouchers(), _promotions(), _shipping(), _suppliers(), _settings(),
+      _products(), _categories(), _stores(), _orders(), _returns(), _vouchers(), _promotions(), _shipping(), _suppliers(), _settings(),
     ])),
   ]);
 
@@ -712,6 +712,26 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
           }),
         ))),
       ]);
+    },
+  );
+
+  Widget _stores()=>FutureBuilder<List<Map<String,dynamic>>>(
+    future:_db.from('grocery_store_profiles').select().order('created_at',ascending:false).then((v)=>List<Map<String,dynamic>>.from(v)),
+    builder:(context,snap){
+      if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+      if(snap.hasError)return Center(child:Text(_err(snap.error!)));
+      final rows=snap.data??[];
+      return ListView(padding:const EdgeInsets.all(10),children:rows.map((r)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(r['store_name'].toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
+        Text(r['owner_name'].toString()+' • '+r['phone'].toString()),
+        Text(r['address'].toString()+' • '+r['city'].toString()),
+        DropdownButtonFormField<String>(value:['pending','approved','rejected'].contains(r['verification_status'])?r['verification_status']:'pending',decoration:const InputDecoration(labelText:'Verifikasi toko'),items:const[
+          DropdownMenuItem(value:'pending',child:Text('Menunggu')),
+          DropdownMenuItem(value:'approved',child:Text('Disetujui')),
+          DropdownMenuItem(value:'rejected',child:Text('Ditolak')),
+        ],onChanged:(v)async{if(v!=null){await _db.from('grocery_store_profiles').update({'verification_status':v,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',r['id']);await refresh();}}),
+        SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Akun toko aktif'),value:r['is_active']==true,onChanged:(v)async{await _db.from('grocery_store_profiles').update({'is_active':v,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',r['id']);await refresh();}),
+      ])))).toList());
     },
   );
 
