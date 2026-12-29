@@ -945,7 +945,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
           DropdownMenuItem(value: 'fixed', child: Text('Nominal')),
         ], onChanged: (v) => local(() => type = v ?? 'percent')),
         TextField(controller: value, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Nilai diskon')),
-        TextField(controller: terms, maxLines: 3, decoration: const InputDecoration(labelText: 'Syarat & ketentuan promo')),
+        TextField(controller: terms, maxLines: 3, decoration: const InputDecoration(labelText: 'Syarat & ketentuan voucher')),
         TextField(controller: minimum, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Minimum belanja')),
         TextField(controller: max, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Maksimum diskon')),
         TextField(controller: quota, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Kuota total')),
@@ -1022,6 +1022,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
           DropdownMenuItem(value: 'fixed', child: Text('Nominal')),
         ], onChanged: (v) => local(() => type = v ?? 'percent')),
         TextField(controller: value, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Nilai diskon')),
+        TextField(controller: terms, maxLines: 3, decoration: const InputDecoration(labelText: 'Syarat & ketentuan promo')),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
