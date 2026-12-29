@@ -2126,7 +2126,6 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:'Beranda'),
         NavigationDestination(icon:Icon(Icons.assignment_outlined),selectedIcon:Icon(Icons.assignment),label:'Katalog'),
         NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android),label:'Pesanan'),
-        NavigationDestination(icon:Icon(Icons.shopping_bag_outlined),selectedIcon:Icon(Icons.shopping_bag),label:'Riwayat'),
         NavigationDestination(icon:Icon(Icons.person_outline),selectedIcon:Icon(Icons.person),label:'Profil'),
       ],
     ),
