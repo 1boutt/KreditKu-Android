@@ -375,6 +375,35 @@ class _GroceryOrdersPageState extends State<GroceryOrdersPage> {
       .eq('customer_id', _db.auth.currentUser!.id).order('created_at', ascending: false)
       .then((v) => List<Map<String, dynamic>>.from(v));
 
+  Future<void> requestReturn(Map<String,dynamic> row) async {
+    final reason=TextEditingController();
+    final description=TextEditingController();
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Ajukan Retur'),
+      content:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:reason,decoration:const InputDecoration(labelText:'Alasan retur')),
+        TextField(controller:description,maxLines:3,decoration:const InputDecoration(labelText:'Keterangan')),
+      ]),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Kirim')),
+      ],
+    ));
+    if(ok==true&&reason.text.trim().isNotEmpty){
+      try{
+        await _db.from('grocery_return_requests').insert({
+          'order_id':row['id'],
+          'customer_id':_db.auth.currentUser!.id,
+          'reason':reason.text.trim(),
+          'description':description.text.trim(),
+          'status':'submitted',
+        });
+        if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Permohonan retur dikirim.')));
+      }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_err(e))));}
+    }
+    reason.dispose();description.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
     future: future,
@@ -390,9 +419,17 @@ class _GroceryOrdersPageState extends State<GroceryOrdersPage> {
           title: Text(row['order_number'].toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
           subtitle: Text(row['order_status'].toString() + ' • Pembayaran: ' + row['payment_status'].toString() + '\n' + row['shipping_method'].toString()),
           isThreeLine: true,
-          trailing: row['payment_status'] == 'paid'
-              ? Text(_rp(row['grand_total']), style: const TextStyle(fontWeight: FontWeight.bold))
-              : IconButton(tooltip: 'Bayar dengan Tipzy', onPressed: row['cash_order_id'] == null ? null : () => widget.onPay(row['cash_order_id'].toString(), (row['grand_total'] as num).toDouble()), icon: const Icon(Icons.payment, color: _blue)),
+          trailing: PopupMenuButton<String>(
+            onSelected:(value){
+              if(value=='pay'&&row['cash_order_id']!=null)widget.onPay(row['cash_order_id'].toString(),(row['grand_total'] as num).toDouble());
+              if(value=='return')requestReturn(row);
+            },
+            itemBuilder:(ctx)=>[
+              if(row['payment_status']!='paid')const PopupMenuItem(value:'pay',child:Text('Bayar dengan Tipzy')),
+              if(row['payment_status']=='paid'&&['delivered','completed'].contains(row['order_status']))const PopupMenuItem(value:'return',child:Text('Ajukan Retur')),
+            ],
+            child: Padding(padding:const EdgeInsets.all(8),child:Text(_rp(row['grand_total']),style:const TextStyle(fontWeight:FontWeight.bold))),
+          ),
         ))).toList()),
       );
     },
