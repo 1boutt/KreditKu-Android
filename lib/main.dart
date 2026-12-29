@@ -2040,17 +2040,21 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
 
   Future<void> _checkoutGrocery(Map<String,dynamic> shipping) async {
     try {
-      final created = await supabase.functions.invoke('create-grocery-order', body:{'shipping':shipping});
-      final order = created.data is Map ? Map<String,dynamic>.from(created.data as Map) : <String,dynamic>{};
-      if (created.status >= 400 || order['error'] != null || order['cash_order_id'] == null) {
-        throw Exception((order['error'] ?? 'Pesanan belum dapat dibuat.').toString());
-      }
-      final statusResponse = await supabase.functions.invoke('payment-method-status', body:{});
-      if (statusResponse.status >= 400 || statusResponse.data is! Map) throw Exception('Metode pembayaran belum dapat dimuat.');
-      final status = Map<String,dynamic>.from(statusResponse.data as Map);
-      final tipzy = Map<String,dynamic>.from(status['tipzy'] is Map ? status['tipzy'] as Map : <String,dynamic>{});
-      final channels = List<Map<String,dynamic>>.from((tipzy['channels'] is List ? tipzy['channels'] as List : const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
-      if (!mounted) return;
+      final created=await supabase.functions.invoke('create-grocery-order',body:{'shipping':shipping});
+      final order=created.data is Map?Map<String,dynamic>.from(created.data as Map):<String,dynamic>{};
+      if(created.status>=400||order['error']!=null||order['cash_order_id']==null)throw Exception((order['error']??'Pesanan belum dapat dibuat.').toString());
+      await _startGroceryTipzyPayment(order['cash_order_id'].toString(),(order['amount'] as num?)?.toDouble()??0);
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+  }
+
+  Future<void> _startGroceryTipzyPayment(String cashOrderId,double amount) async {
+    try{
+      final statusResponse=await supabase.functions.invoke('payment-method-status',body:{});
+      if(statusResponse.status>=400||statusResponse.data is! Map)throw Exception('Metode pembayaran belum dapat dimuat.');
+      final status=Map<String,dynamic>.from(statusResponse.data as Map);
+      final tipzy=Map<String,dynamic>.from(status['tipzy'] is Map?status['tipzy'] as Map:<String,dynamic>{});
+      final channels=List<Map<String,dynamic>>.from((tipzy['channels'] is List?tipzy['channels'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
+      if(!mounted)return;
       String? channel;
       await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
         title:const Text('Pembayaran Pesanan Grosir'),
@@ -2061,7 +2065,15 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal'))],
       ));
       if(channel==null)return;
-      final response=await supabase.functions.invoke('tipzy-create-cash-payment',body:{'cash_order_id':order['cash_order_id'],'payment_channel':channel});
+      final selected=channels.firstWhere((c)=>(c['code']??'').toString().toUpperCase()==channel!.toUpperCase());
+      String? phone;
+      if(selected['requires_phone']==true){
+        final controller=TextEditingController();
+        phone=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Nomor HP Pembayaran'),content:TextField(controller:controller,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'Nomor HP aktif')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,controller.text.trim()),child:const Text('Lanjutkan'))]));
+        controller.dispose();
+        if(phone==null||phone!.isEmpty)return;
+      }
+      final response=await supabase.functions.invoke('tipzy-create-cash-payment',body:{'cash_order_id':cashOrderId,'payment_channel':channel,if(phone!=null)'phone':phone});
       final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
       if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Pembayaran Tipzy gagal dibuat.').toString());
       final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
@@ -2071,7 +2083,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>TipzyCheckoutPage(
         transactionId:tx['id'].toString(),
         channelLabel:(instructions['payment_channel_label']??channel).toString(),
-        amountLabel:money(instructions['payment_total_idr']??tx['amount']??order['amount']),
+        amountLabel:money(instructions['payment_total_idr']??tx['amount']??amount),
         qrString:tx['qr_string']?.toString(),
         virtualAccountNumber:tx['virtual_account_number']?.toString(),
         paymentCode:tx['payment_code']?.toString(),
@@ -2080,9 +2092,9 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         instrumentType:(instructions['instrument_type']??'').toString(),
         expiresAt:tx['expires_at']?.toString(),
         cashPurchase:true,
-        onChangePaymentMethod:()=>_checkoutGrocery(shipping),
+        onChangePaymentMethod:()=>_startGroceryTipzyPayment(cashOrderId,amount),
       )));
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan tersimpan. Status pembayaran diperbarui setelah konfirmasi Tipzy.')));
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pembayaran diperbarui setelah konfirmasi Tipzy.')));
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
   }
 
