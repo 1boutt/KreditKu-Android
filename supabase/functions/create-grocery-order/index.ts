@@ -40,7 +40,7 @@ Deno.serve(async (req: Request) => {
     if (![recipient,phone,street,city].every(Boolean)) return json({error:"Lengkapi nama, nomor HP, alamat, dan kota pengiriman."},400);
 
     const {data:cart,error:cartError} = await admin.from("grocery_cart_items")
-      .select("id,quantity,product_id,grocery_products(id,sku,name,unit_name,retail_price,stock_on_hand,is_active,category_id)")
+      .select("id,quantity,product_id,grocery_products(id,sku,name,unit_name,retail_price,stock_on_hand,is_active,category_id,weight_kg)")
       .eq("customer_id",user.id);
     if (cartError || !cart?.length) return json({error:"Keranjang kosong atau tidak dapat dimuat."},400);
 
@@ -48,9 +48,11 @@ Deno.serve(async (req: Request) => {
     const promotions = promoResult.data ?? [];
     const lines: any[] = [];
     let subtotal = 0;
+    let totalWeight = 0;
     for (const item of cart) {
       const p = item.grocery_products;
       const qty = Number(item.quantity);
+      totalWeight += Math.max(0,Number(p?.weight_kg ?? 0))*qty;
       if (!p || p.is_active !== true || !Number.isFinite(qty) || qty <= 0 || qty > Number(p.stock_on_hand)) {
         return json({error:"Stok atau status salah satu produk berubah. Periksa kembali keranjang."},409);
       }
@@ -111,10 +113,12 @@ Deno.serve(async (req: Request) => {
     const {data:zones,error:zoneError} = await admin.from("grocery_shipping_zones").select("id")
       .eq("city",city).eq("is_active",true).limit(1);
     if (zoneError || !zones?.length) return json({error:"Wilayah pengiriman belum tersedia. Hubungi admin untuk pengaturan ongkir kota ini."},400);
-    const {data:rate,error:rateError} = await admin.from("grocery_shipping_rates").select("id,base_fee,courier_name,service_name")
+    const {data:rate,error:rateError} = await admin.from("grocery_shipping_rates").select("id,base_fee,per_kg_fee,free_shipping_minimum,courier_name,service_name")
       .eq("zone_id",zones[0].id).eq("is_active",true).order("base_fee").limit(1).maybeSingle();
     if (rateError || !rate) return json({error:"Tarif kurir untuk wilayah ini belum tersedia."},400);
-    const shippingFee = Number(rate.base_fee);
+    let shippingFee = Number(rate.base_fee) + Number(rate.per_kg_fee ?? 0) * totalWeight;
+    if (rate.free_shipping_minimum != null && subtotal >= Number(rate.free_shipping_minimum)) shippingFee = 0;
+    shippingFee = Math.round(shippingFee*100)/100;
     const grandTotal = Math.round((subtotal - discount + shippingFee) * 100) / 100;
     if (!Number.isFinite(grandTotal) || grandTotal <= 0 || Math.round(grandTotal) !== grandTotal) {
       return json({error:"Total pembayaran harus berupa rupiah bulat."},400);
