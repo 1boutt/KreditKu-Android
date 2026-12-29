@@ -139,14 +139,6 @@ Deno.serve(async (req: Request) => {
       await admin.from("grocery_orders").delete().eq("id",order.id);
       return json({error:"Detail pesanan gagal disimpan."},500);
     }
-    if (voucherId) {
-      const {error:redemptionError} = await admin.from("grocery_voucher_redemptions").insert({voucher_id:voucherId,customer_id:user.id,order_id:order.id,discount_amount:discount});
-      if (redemptionError) {
-        await admin.from("grocery_orders").delete().eq("id",order.id);
-        return json({error:"Voucher gagal dicatat. Silakan coba kembali."},500);
-      }
-    }
-
     const {data:sentinel,error:productError} = await admin.from("products").select("id").limit(1).maybeSingle();
     if (productError || !sentinel) {
       await admin.from("grocery_orders").delete().eq("id",order.id);
@@ -170,6 +162,14 @@ Deno.serve(async (req: Request) => {
       await admin.from("cash_purchase_orders").delete().eq("id",cashOrder.id);
       await admin.from("grocery_orders").delete().eq("id",order.id);
       return json({error:"Referensi pembayaran gagal disimpan."},500);
+    }
+    if (voucherId) {
+      const {error:redemptionError} = await admin.from("grocery_voucher_redemptions").insert({voucher_id:voucherId,customer_id:user.id,order_id:order.id,discount_amount:discount});
+      if (redemptionError) {
+        await admin.from("cash_purchase_orders").delete().eq("id",cashOrder.id);
+        await admin.from("grocery_orders").delete().eq("id",order.id);
+        return json({error:"Voucher gagal dicatat. Silakan coba kembali."},500);
+      }
     }
     await admin.from("grocery_cart_items").delete().eq("customer_id",user.id);
     return json({order_id:order.id,order_number:orderNumber,cash_order_id:cashOrder.id,amount:grandTotal});
