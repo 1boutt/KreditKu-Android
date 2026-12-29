@@ -1,4 +1,4 @@
-name: Build Ayo Cuan APK
+name: Build Mitra Sidofast APK
 
 on:
   workflow_dispatch:
@@ -45,8 +45,8 @@ jobs:
           import re
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           text = manifest.read_text()
-          text = re.sub(r'android:label="[^"]+"', 'android:label="Ayo Cuan"', text, count=1)
-          text = re.sub(r'android:icon="@[^"]+"', 'android:icon="@drawable/ayocuan_launcher"', text, count=1)
+          text = re.sub(r'android:label="[^"]+"', 'android:label="Mitra Sidofast"', text, count=1)
+          text = re.sub(r'android:icon="@[^"]+"', 'android:icon="@drawable/mitrasidofast_launcher"', text, count=1)
           if 'android:scheme="kreditku"' not in text:
               activity_end = text.find("</activity>")
               if activity_end < 0:
@@ -61,7 +61,7 @@ jobs:
               """
               text = text[:activity_end] + fresh_link + chr(10) + text[activity_end:]
           manifest.write_text(text)
-          drawable = Path("android/app/src/main/res/drawable/ayocuan_launcher.xml")
+          drawable = Path("android/app/src/main/res/drawable/mitrasidofast_launcher.xml")
           drawable.parent.mkdir(parents=True, exist_ok=True)
           drawable.write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="108dp" android:height="108dp"
@@ -76,7 +76,7 @@ jobs:
               <path android:fillColor="#8BFF35" android:pathData="M62,28l8,-11l8,8l10,-10l5,5l-15,16l-8,-8l-5,7z"/>
           </vector>
           """)
-          print("Ayo Cuan label, launcher icon and new auth link configured.")
+          print("Mitra Sidofast label, launcher icon and auth link configured.")
           PY
 
 
@@ -195,7 +195,7 @@ jobs:
                   1
               )
           p.write_text(s)
-          print("Permanent Android release signing configured.")
+          print("Permanent Android release signing configured for Mitra Sidofast.")
           PY
 
       - name: Ensure Android network permissions
