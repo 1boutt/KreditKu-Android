@@ -281,6 +281,8 @@ begin
   end loop;
 end $$;
 
+revoke all privileges on table public.grocery_store_profiles, public.grocery_categories, public.grocery_products, public.grocery_product_tier_prices, public.grocery_suppliers, public.grocery_warehouses, public.grocery_inventory_movements, public.grocery_cart_items, public.grocery_orders, public.grocery_order_items, public.grocery_order_status_history, public.grocery_vouchers, public.grocery_voucher_redemptions, public.grocery_promotions, public.grocery_shipping_zones, public.grocery_shipping_rates, public.grocery_delivery_slots, public.grocery_return_requests, public.grocery_admin_settings from anon, authenticated;
+
 -- Catalog data is readable to shoppers; only admins can modify it.
 create policy "grocery categories anon read active" on public.grocery_categories
 for select to anon using (is_active);
@@ -397,8 +399,32 @@ grant select, insert, update, delete on public.grocery_store_profiles,
   public.grocery_return_requests, public.grocery_suppliers, public.grocery_warehouses,
   public.grocery_inventory_movements, public.grocery_admin_settings
 to authenticated;
+grant update (store_name, owner_name, phone, address, province, city, district, subdistrict, postal_code, updated_at)
+on public.grocery_store_profiles to authenticated;
 grant insert, update, delete on public.grocery_categories, public.grocery_products,
   public.grocery_product_tier_prices, public.grocery_vouchers,
   public.grocery_promotions, public.grocery_shipping_zones,
   public.grocery_shipping_rates, public.grocery_delivery_slots
 to authenticated;
+
+insert into public.grocery_categories(name,slug,sort_order) values
+ ('Beras & Minyak','beras-minyak',1),
+ ('Gula, Tepung & Bahan Kue','gula-tepung-bahan-kue',2),
+ ('Mie & Makanan Instan','mie-makanan-instan',3),
+ ('Minuman','minuman',4),
+ ('Susu & Produk Olahan','susu-produk-olahan',5),
+ ('Makanan Kaleng & Bumbu','makanan-kaleng-bumbu',6),
+ ('Sabun & Perawatan','sabun-perawatan',7),
+ ('Kebutuhan Rumah Tangga','kebutuhan-rumah-tangga',8),
+ ('Rokok & Produk Tembakau','rokok-produk-tembakau',9),
+ ('Air Mineral','air-mineral',10),
+ ('Camilan','camilan',11),
+ ('Lainnya','lainnya',12)
+on conflict (slug) do nothing;
+
+insert into public.grocery_admin_settings(setting_key,setting_value,description) values
+ ('order_workflow', '{"pending":["confirmed","cancelled"],"confirmed":["processing","cancelled"],"processing":["packed","cancelled"],"packed":["shipped"],"shipped":["delivered"],"delivered":["completed","returned"],"completed":[],"cancelled":[],"returned":[]}','Status dan transisi pesanan yang dapat dikelola admin'),
+ ('voucher_rules', '{"allow_fixed":true,"allow_percent":true,"stackable":false}','Aturan voucher dan diskon'),
+ ('shipping_defaults', '{"default_courier":"Kurir Mitra Sidofast","free_shipping_minimum":0}','Pengaturan awal ongkir'),
+ ('store_rules', '{"minimum_order":1,"allow_reorder":true}','Aturan toko dan pemesanan')
+on conflict (setting_key) do nothing;
