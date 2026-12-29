@@ -1,4 +1,4 @@
-// Ayo Cuan release 1.0.0+72
+// Mitra Sidofast release 1.0.0+72
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -61,7 +61,7 @@ class FirebasePushService {
 
     FirebaseMessaging.onMessage.listen((message) {
       final title = message.notification?.title ??
-          (message.data['title'] ?? 'Ayo Cuan').toString();
+          (message.data['title'] ?? 'Mitra Sidofast').toString();
       final body = message.notification?.body ??
           (message.data['message'] ?? 'Ada pembaruan untuk akun Anda.').toString();
       rootScaffoldMessengerKey.currentState?.showSnackBar(
@@ -80,7 +80,7 @@ class FirebasePushService {
     });
 
     FirebaseMessaging.onMessageOpenedApp.listen((message) {
-      debugPrint('Ayo Cuan notification opened: ${message.data}');
+      debugPrint('Mitra Sidofast notification opened: ${message.data}');
     });
 
     FirebaseMessaging.instance.onTokenRefresh.listen((token) {
@@ -107,7 +107,7 @@ class FirebasePushService {
         _syncRequested = false;
         final user = supabase.auth.currentUser;
         if (user == null) {
-          debugPrint('Ayo Cuan FCM: waiting for authenticated user.');
+          debugPrint('Mitra Sidofast FCM: waiting for authenticated user.');
           break; // A later signed-in event will resume registration.
         }
 
@@ -116,7 +116,7 @@ class FirebasePushService {
         await _registerForUser(user.id, refreshedToken: tokenForThisPass);
       }
     } catch (error) {
-      debugPrint('Ayo Cuan FCM registration coordinator failed: $error');
+      debugPrint('Mitra Sidofast FCM registration coordinator failed: $error');
     } finally {
       _syncInProgress = false;
       if (_syncRequested && supabase.auth.currentUser != null) {
@@ -136,7 +136,7 @@ class FirebasePushService {
           settings.authorizationStatus == AuthorizationStatus.provisional;
       if (!allowed) {
         debugPrint(
-          'Ayo Cuan FCM: notification permission is not enabled '
+          'Mitra Sidofast FCM: notification permission is not enabled '
           '(${settings.authorizationStatus}).',
         );
         return;
@@ -154,7 +154,7 @@ class FirebasePushService {
           final saved = await _saveToken(token, expectedUserId: userId);
           if (saved) {
             debugPrint(
-              'Ayo Cuan FCM: device token registered successfully '
+              'Mitra Sidofast FCM: device token registered successfully '
               'for user $userId.',
             );
             return;
@@ -163,7 +163,7 @@ class FirebasePushService {
         } catch (error) {
           lastError = error;
           debugPrint(
-            'Ayo Cuan FCM registration attempt $attempt failed: $error',
+            'Mitra Sidofast FCM registration attempt $attempt failed: $error',
           );
           if (attempt < 4) {
             await Future.delayed(Duration(seconds: attempt * 2));
@@ -171,10 +171,10 @@ class FirebasePushService {
         }
       }
       debugPrint(
-        'Ayo Cuan FCM registration exhausted retries: $lastError',
+        'Mitra Sidofast FCM registration exhausted retries: $lastError',
       );
     } catch (error) {
-      debugPrint('Ayo Cuan FCM registration failed: $error');
+      debugPrint('Mitra Sidofast FCM registration failed: $error');
     }
   }
 
@@ -206,11 +206,11 @@ class FirebasePushService {
           result['token'] == token &&
           result['user_id'] == user.id;
       if (!confirmed) {
-        debugPrint('Ayo Cuan FCM: Supabase did not confirm token ownership.');
+        debugPrint('Mitra Sidofast FCM: Supabase did not confirm token ownership.');
       }
       return confirmed;
     } catch (error) {
-      debugPrint('Ayo Cuan FCM token save failed: $error');
+      debugPrint('Mitra Sidofast FCM token save failed: $error');
       return false;
     }
   }
@@ -227,7 +227,7 @@ class FirebasePushService {
             .eq('user_id', user.id);
       }
     } catch (error) {
-      debugPrint('Ayo Cuan FCM token cleanup failed: $error');
+      debugPrint('Mitra Sidofast FCM token cleanup failed: $error');
     }
     await supabase.auth.signOut();
   }
@@ -436,7 +436,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
         : DateFormat('dd/MM/yyyy HH:mm').format(expiry.toLocal());
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Pembayaran Tagihan Ayo Cuan')),
+      appBar: AppBar(title: const Text('Pembayaran Tagihan Mitra Sidofast')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -451,7 +451,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                     const Icon(Icons.verified_user_rounded, size: 42, color: Color(0xFF145DA0)),
                     const SizedBox(height: 8),
                     const Text(
-                      'Pembayaran Tagihan Ayo Cuan',
+                      'Pembayaran Tagihan Mitra Sidofast',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF123D70)),
                     ),
@@ -521,7 +521,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
             ] else if (widget.fallbackCheckoutUrl?.trim().isNotEmpty == true) ...[
               const Text('Instruksi pembayaran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              const Text('Metode ini memerlukan halaman pembayaran dari penyedia. Ayo Cuan akan membuka halaman aman milik penyedia pembayaran.', style: TextStyle(fontSize: 13, color: Colors.black54)),
+              const Text('Metode ini memerlukan halaman pembayaran dari penyedia. Mitra Sidofast akan membuka halaman aman milik penyedia pembayaran.', style: TextStyle(fontSize: 13, color: Colors.black54)),
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () => _openPayment(context, widget.fallbackCheckoutUrl!),
@@ -530,7 +530,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
               ),
             ] else ...[
               const Text(
-                'Instruksi pembayaran belum tersedia. Silakan hubungi Admin Ayo Cuan sebelum melakukan pembayaran.',
+                'Instruksi pembayaran belum tersedia. Silakan hubungi Admin Mitra Sidofast sebelum melakukan pembayaran.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.red),
               ),
@@ -617,7 +617,7 @@ class KreditKuApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     scaffoldMessengerKey: rootScaffoldMessengerKey,
-    title: 'Ayo Cuan',
+    title: 'Mitra Sidofast',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF145DA0)), useMaterial3: true),
     home: const AuthGate(),
@@ -633,7 +633,7 @@ class KreditKuUpdateService {
   static DateTime? _lastSuccessfulCheckAt;
 
   // Fail closed: /releases/latest can point to MyPay or another
-  // legacy app release in this shared repository. Never infer Ayo Cuan
+  // legacy app release in this shared repository. Never infer Mitra Sidofast
   // identity from a tag alone.
   static Future<Map<String, dynamic>?> _fetchLatestReleaseFallback() async {
     return null;
@@ -679,13 +679,13 @@ class KreditKuUpdateService {
         if (body is List) {
           decoded = body;
         } else {
-          debugPrint('Ayo Cuan updater: API HTTP ${response.statusCode}; mencoba sumber alternatif.');
+          debugPrint('Mitra Sidofast updater: API HTTP ${response.statusCode}; mencoba sumber alternatif.');
           final fallback = await _fetchLatestReleaseFallback();
           if (fallback == null) return;
           decoded = [fallback];
         }
       } catch (error) {
-        debugPrint('Ayo Cuan updater: API gagal, mencoba sumber alternatif: $error');
+        debugPrint('Mitra Sidofast updater: API gagal, mencoba sumber alternatif: $error');
         final fallback = await _fetchLatestReleaseFallback();
         if (fallback == null) return;
         decoded = [fallback];
@@ -704,9 +704,9 @@ class KreditKuUpdateService {
       for (final item in decoded.whereType<Map<String, dynamic>>()) {
         if (item['draft'] == true || item['prerelease'] == true) continue;
         // This repository also contains historical KreditKu, Freshin Gadget,
-        // and MyPay releases. Only Ayo Cuan releases may trigger this updater.
+        // and MyPay releases. Only Mitra Sidofast releases may trigger this updater.
         final releaseName = (item['name'] ?? '').toString().trim();
-        if (!releaseName.startsWith('Ayo Cuan ')) continue;
+        if (!releaseName.startsWith('Mitra Sidofast ')) continue;
         final tag = (item['tag_name'] ?? '')
             .toString()
             .replaceFirst(RegExp(r'^v'), '');
@@ -768,7 +768,7 @@ class KreditKuUpdateService {
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
-          title: Text(installed.packageName == 'id.kreditku.kreditku' ? 'Ayo Cuan tersedia' : 'Pembaruan Ayo Cuan tersedia'),
+          title: Text(installed.packageName == 'id.kreditku.kreditku' ? 'Mitra Sidofast tersedia' : 'Pembaruan Mitra Sidofast tersedia'),
           content: Text(
             'Versi terbaru ${versionParts![0]} sudah tersedia. '
             'Perbarui aplikasi agar fitur dan keamanan tetap terbaru.',
@@ -780,7 +780,7 @@ class KreditKuUpdateService {
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(installed.packageName == 'id.kreditku.kreditku' ? 'Pasang Ayo Cuan' : 'Update Sekarang'),
+              child: Text(installed.packageName == 'id.kreditku.kreditku' ? 'Pasang Mitra Sidofast' : 'Update Sekarang'),
             ),
           ],
         ),
@@ -799,7 +799,7 @@ class KreditKuUpdateService {
                 child: CircularProgressIndicator(strokeWidth: 3),
               ),
               SizedBox(width: 16),
-              Expanded(child: Text('Mengunduh pembaruan Ayo Cuan...')),
+              Expanded(child: Text('Mengunduh pembaruan Mitra Sidofast...')),
             ],
           ),
         ),
@@ -973,7 +973,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
           barrierDismissible: true,
           builder: (dialogContext) => AlertDialog(
             icon: const Icon(Icons.notifications_off_rounded, color: Color(0xFF145DA0), size: 38),
-            title: const Text('Aktifkan Notifikasi Ayo Cuan'),
+            title: const Text('Aktifkan Notifikasi Mitra Sidofast'),
             content: const Text(
               'Notifikasi sedang dimatikan. Aktifkan notifikasi agar Anda tidak ketinggalan informasi status pengajuan, pembayaran, dan pembaruan akun.',
             ),
@@ -1008,7 +1008,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
         }
       }
     } catch (error) {
-      debugPrint('Ayo Cuan notification permission check failed: $error');
+      debugPrint('Mitra Sidofast notification permission check failed: $error');
     } finally {
       _notificationCheckRunning = false;
     }
@@ -1020,7 +1020,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool('first_install_permissions_asked') == true || !mounted) return;
     await showDialog<void>(context: context, barrierDismissible: false, builder: (ctx) => AlertDialog(
-      title: const Text('Izin untuk menggunakan Ayo Cuan'),
+      title: const Text('Izin untuk menggunakan Mitra Sidofast'),
       content: const Text('Lokasi membantu alamat/pengiriman, foto digunakan untuk dokumen pengajuan, dan kontak membantu memilih kontak darurat. Anda dapat menyetujui atau menolak setiap izin.'),
       actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Lanjutkan'))],
     ));
@@ -1309,7 +1309,7 @@ class _LoginPageState extends State<LoginPage> {
             : 'Pendaftaran belum berhasil. Silakan periksa data dan koneksi internet, lalu coba lagi.'));
       }
     } on SocketException {
-      if (mounted) setState(() => error = 'HP tidak dapat menemukan server Ayo Cuan. Periksa jaringan internet, coba ganti Wi-Fi/data seluler, lalu coba lagi. Jika masih gagal, periksa pengaturan DNS Pribadi atau VPN.');
+      if (mounted) setState(() => error = 'HP tidak dapat menemukan server Mitra Sidofast. Periksa jaringan internet, coba ganti Wi-Fi/data seluler, lalu coba lagi. Jika masih gagal, periksa pengaturan DNS Pribadi atau VPN.');
     } catch (e) {
       if (mounted) setState(() => error = 'Pendaftaran belum berhasil. Periksa koneksi internet lalu coba lagi. Detail: ${e.runtimeType}');
     }
@@ -1361,7 +1361,7 @@ class _LoginPageState extends State<LoginPage> {
       const KreditKuLogo(size: 76),
       const SizedBox(height: 8),
       const Text(
-        'Beli HP baru impianmu sekarang di Ayo Cuan.',
+        'Beli HP baru impianmu sekarang di Mitra Sidofast.',
         textAlign: TextAlign.center,
         style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF145DA0), fontSize: 15),
       ),
@@ -1399,7 +1399,7 @@ class _LoginPageState extends State<LoginPage> {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'Upgrade HP impianmu bareng Ayo Cuan!',
+                    'Upgrade HP impianmu bareng Mitra Sidofast!',
                     style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17, height: 1.2),
                   ),
                 ),
@@ -1490,7 +1490,7 @@ class _LoginPageState extends State<LoginPage> {
       ],
       const SizedBox(height: 22),
       const Text(
-        'AYO CUAN',
+        'MITRA SIDOFAST',
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 0.7, color: Color(0xFF145DA0)),
       ),
@@ -1582,7 +1582,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     if(mounted)setState(()=>busy=false);
   }
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Buat kata sandi baru')),body:ListView(padding:const EdgeInsets.all(24),children:[
-    const Text('Masukkan kata sandi baru untuk akun Ayo Cuan.'),const SizedBox(height:14),
+    const Text('Masukkan kata sandi baru untuk akun Mitra Sidofast.'),const SizedBox(height:14),
     TextField(controller:password,obscureText:true,decoration:const InputDecoration(labelText:'Kata sandi baru',border:OutlineInputBorder())),const SizedBox(height:12),
     TextField(controller:confirm,obscureText:true,decoration:const InputDecoration(labelText:'Ulangi kata sandi baru',border:OutlineInputBorder())),const SizedBox(height:14),
     if(message!=null)Text(message!,style:TextStyle(color:success?Colors.green:Colors.red)),
@@ -1616,7 +1616,7 @@ class _HomeRouterState extends State<HomeRouter> {
   @override
   Widget build(BuildContext context) {
     if (role == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    if(role=='suspended') return Scaffold(body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.lock_outline,size:54,color:Colors.red),const SizedBox(height:12),const Text('Akun dinonaktifkan oleh Admin Ayo Cuan.',textAlign:TextAlign.center,style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),const SizedBox(height:8),const Text('Silakan hubungi Admin melalui layanan resmi Ayo Cuan jika Anda merasa ini adalah kekeliruan.'),const SizedBox(height:16),FilledButton(onPressed:()=>FirebasePushService.signOut(),child:const Text('Keluar'))]))));
+    if(role=='suspended') return Scaffold(body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.lock_outline,size:54,color:Colors.red),const SizedBox(height:12),const Text('Akun dinonaktifkan oleh Admin Mitra Sidofast.',textAlign:TextAlign.center,style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),const SizedBox(height:8),const Text('Silakan hubungi Admin melalui layanan resmi Mitra Sidofast jika Anda merasa ini adalah kekeliruan.'),const SizedBox(height:16),FilledButton(onPressed:()=>FirebasePushService.signOut(),child:const Text('Keluar'))]))));
     return role == 'admin' ? AdminPage(warning: failure) : CustomerPage(warning: failure);
   }
 }
@@ -1659,7 +1659,7 @@ class PartnerMerchantBanner extends StatelessWidget {
           Container(
             padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),
             decoration:BoxDecoration(color:Colors.white.withOpacity(.17),borderRadius:BorderRadius.circular(20),border:Border.all(color:Colors.white30)),
-            child:const Text('AYO CUAN • MITRA RESMI',style:TextStyle(color:Colors.white,fontSize:9.5,fontWeight:FontWeight.w800,letterSpacing:.8)),
+            child:const Text('MITRA SIDOFAST • MITRA RESMI',style:TextStyle(color:Colors.white,fontSize:9.5,fontWeight:FontWeight.w800,letterSpacing:.8)),
           ),
           const Spacer(),
           const Icon(Icons.verified_rounded,color:Colors.white,size:20),
@@ -1762,7 +1762,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     notificationChannel=supabase.channel('customer-floating-notifications-$uid')
       .onPostgresChanges(event:PostgresChangeEvent.insert,schema:'public',table:'customer_notifications',
         filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'customer_id',value:uid),
-        callback:(payload){if(!mounted)return;final row=payload.newRecord;ScaffoldMessenger.of(context).showSnackBar(SnackBar(behavior:SnackBarBehavior.floating,duration:const Duration(seconds:5),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text((row['title']??'Notifikasi Ayo Cuan').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),Text((row['message']??'Ada pembaruan untuk akun Anda.').toString())]),action:SnackBarAction(label:'Buka',onPressed:()=>_goTab(8))));}).subscribe();
+        callback:(payload){if(!mounted)return;final row=payload.newRecord;ScaffoldMessenger.of(context).showSnackBar(SnackBar(behavior:SnackBarBehavior.floating,duration:const Duration(seconds:5),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text((row['title']??'Notifikasi Mitra Sidofast').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),Text((row['message']??'Ada pembaruan untuk akun Anda.').toString())]),action:SnackBarAction(label:'Buka',onPressed:()=>_goTab(8))));}).subscribe();
   }
   @override void didChangeAppLifecycleState(AppLifecycleState state){
     if(state==AppLifecycleState.resumed&&mounted){setState(()=>products=loadProducts());}
@@ -1815,7 +1815,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
           const SizedBox(height:18),
           Container(padding:const EdgeInsets.symmetric(horizontal:14,vertical:12),decoration:BoxDecoration(color:Colors.white.withOpacity(.13),borderRadius:BorderRadius.circular(14)),child:Row(children:[
             const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text('SALDO AYO CUAN',style:TextStyle(color:Colors.white70,fontSize:10,fontWeight:FontWeight.w800,letterSpacing:.6)),
+              Text('SALDO MITRA SIDOFAST',style:TextStyle(color:Colors.white70,fontSize:10,fontWeight:FontWeight.w800,letterSpacing:.6)),
               SizedBox(height:4),Text('Rp 0',style:TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.w900)),
             ])),
             FilledButton.tonal(onPressed:()=>ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Fitur isi saldo disiapkan pada tahap berikutnya.'))),style:FilledButton.styleFrom(backgroundColor:Colors.white,foregroundColor:navy),child:const Text('Isi Saldo')),
@@ -1835,7 +1835,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:const Color(0xFFEAF8F0),borderRadius:BorderRadius.circular(18)),child:Row(children:[
         const Icon(Icons.local_offer_rounded,color:green,size:30),const SizedBox(width:12),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('Harga PPOB bersahabat',style:TextStyle(color:navy,fontWeight:FontWeight.w900,fontSize:15)),
-          SizedBox(height:4),Text('Nikmati kemudahan transaksi berbagai kebutuhan digital dari Ayo Cuan.',style:TextStyle(color:Color(0xFF526273),fontSize:12,height:1.4)),
+          SizedBox(height:4),Text('Nikmati kemudahan transaksi berbagai kebutuhan digital dari Mitra Sidofast.',style:TextStyle(color:Color(0xFF526273),fontSize:12,height:1.4)),
         ])),
       ])),
       const SizedBox(height:16),
@@ -1977,7 +1977,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
       title:const Text('Pembayaran Pembelian Tunai'),
       content:SizedBox(width:double.maxFinite,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        Text('Pilih metode pembayaran untuk pesanan Ayo Cuan.'),
+        Text('Pilih metode pembayaran untuk pesanan Mitra Sidofast.'),
         const SizedBox(height:10),
         if(channels.isEmpty)const Text('Metode pembayaran online belum tersedia. Silakan hubungi Admin.'),
         ...channels.map((channel){
@@ -2040,7 +2040,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
 
   @override Widget build(BuildContext context)=>WillPopScope(onWillPop:_handleBack,child:Scaffold(
-    appBar:AppBar(title:const Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Ayo Cuan',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),Text('LAYANAN PPOB MURAH',style:TextStyle(fontSize:9,fontWeight:FontWeight.w700,color:Color(0xFF19B86A)))]),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
+    appBar:AppBar(title:const Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Mitra Sidofast',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),Text('LAYANAN PPOB MURAH',style:TextStyle(fontSize:9,fontWeight:FontWeight.w700,color:Color(0xFF19B86A)))]),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
     body:brandedBackground(tab==0?_home():tab==2?const PPOBServicesPage():tab==4?const CustomerProfile():tab==7?const PPOBHistoryPage():const CustomerNotificationsPage()),
     floatingActionButton:tab==0?FloatingActionButton.extended(
       onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),
@@ -2230,7 +2230,7 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
   Widget _group(String title,List<Widget> children)=>Card(margin:const EdgeInsets.only(bottom:14),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16),side:const BorderSide(color:Color(0xFFE0E8F0))),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold,color:Color(0xFF145DA0))),const Divider(height:20),...children])));
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(locked?'Data Verifikasi Saya':_existingVerification!=null?'Perbaiki Data Verifikasi':'Isi Pengajuan Verifikasi')),body:locked?_submittedReadOnly():ListView(padding:const EdgeInsets.all(16),children:[
     if((_existingVerification?['status']??'')=='rejected')Card(color:Colors.orange.shade50,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Perlu Perbaikan dari Admin',style:TextStyle(fontWeight:FontWeight.bold,color:Colors.deepOrange)),const SizedBox(height:6),Text((_existingVerification?['admin_note']??'Silakan perbaiki dokumen yang diminta Admin.').toString()),const SizedBox(height:6),const Text('Perbarui foto yang diminta. Dokumen lain yang sudah benar dapat tetap digunakan.',style:TextStyle(fontSize:12,color:Colors.black54))]))),
-    const Text('Lengkapi data berikut dengan benar. Data digunakan untuk pemeriksaan kelayakan pengajuan cicilan Ayo Cuan.',style:TextStyle(color:Colors.black54)),
+    const Text('Lengkapi data berikut dengan benar. Data digunakan untuk pemeriksaan kelayakan pengajuan cicilan Mitra Sidofast.',style:TextStyle(color:Colors.black54)),
     _group('Data pribadi',[_field(name,'Nama lengkap'),_field(phone,'Nomor HP',type:TextInputType.phone),_field(address,'Alamat domisili',lines:2)]),
     _group('Pekerjaan dan perusahaan',[_field(job,'Pekerjaan'),_field(companyName,'Nama perusahaan'),_field(companyAddress,'Alamat perusahaan',lines:2),_field(companyStreet,'Nama jalan'),_field(companyRtRw,'RT/RW'),_field(companyKelurahan,'Kelurahan'),_field(companyKecamatan,'Kecamatan'),_field(companyCity,'Kota'),_field(companyPostal,'Kode pos',type:TextInputType.number),_field(salary,'Penghasilan per bulan (Rp)',type:TextInputType.number)]),
     _group('Kontak darurat',[_field(emergencyName,'Nama kontak darurat'),_field(emergencyPhone,'Nomor kontak darurat',type:TextInputType.phone)]),
@@ -2263,7 +2263,7 @@ class _CustomerNotificationsPageState extends State<CustomerNotificationsPage> {
     }
     if(!mounted)return;
     showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-      title:Text((row['title']??'Pesan Ayo Cuan').toString()),
+      title:Text((row['title']??'Pesan Mitra Sidofast').toString()),
       content:Text((row['message']??'').toString()),
       actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Mengerti'))],
     ));
@@ -2276,7 +2276,7 @@ class _CustomerNotificationsPageState extends State<CustomerNotificationsPage> {
       final rows=snap.data??[];
       if(rows.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Belum ada pesan. Informasi pengajuan, pembayaran, dan pengiriman akan tampil di sini.',textAlign:TextAlign.center)));
       return RefreshIndicator(onRefresh:()async{setState(()=>items=load());await items;},child:ListView(padding:const EdgeInsets.all(12),children:[
-        const Padding(padding:EdgeInsets.all(8),child:Text('Pesan dan notifikasi Ayo Cuan',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold))),
+        const Padding(padding:EdgeInsets.all(8),child:Text('Pesan dan notifikasi Mitra Sidofast',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold))),
         ...rows.map((r)=>Card(child:ListTile(
           leading:CircleAvatar(backgroundColor:r['read_at']==null?const Color(0xFFE5F1FF):Colors.grey.shade200,
             child:Icon(r['notification_type']=='shipping'?Icons.local_shipping:r['notification_type']=='payment'?Icons.payments:Icons.notifications_active,color:const Color(0xFF145DA0))),
@@ -2517,7 +2517,7 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
   Widget _orderCard(Map<String,dynamic> r){
     final p=Map<String,dynamic>.from(r['products']??{});final name='${p['brand']??''} ${p['model']??''}'.trim();final paid=_paid(r);final shipping=(r['shipping_status']??'Di proses').toString();final status=!paid?'Belum bayar':(shipping=='Di kirim'||shipping=='Telah sampai tujuan')?'Dikirim':'Di kemas';
     return Card(margin:const EdgeInsets.only(bottom:10),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15)),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Text(name.isEmpty?'Produk Ayo Cuan':name,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold)),const SizedBox(height:4),Text('No. Pesanan: ${r['order_number']??'-'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w700)),
+      Text(name.isEmpty?'Produk Mitra Sidofast':name,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold)),const SizedBox(height:4),Text('No. Pesanan: ${r['order_number']??'-'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w700)),
       const SizedBox(height:8),Row(children:[Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:5),decoration:BoxDecoration(color:!paid?Colors.orange.shade50:status=='Dikirim'?Colors.green.shade50:Colors.blue.shade50,borderRadius:BorderRadius.circular(20)),child:Text(status,style:TextStyle(fontWeight:FontWeight.bold,color:!paid?Colors.orange.shade800:status=='Dikirim'?Colors.green.shade800:Colors.blue.shade800))),const Spacer(),Text(money(r['proposed_down_payment']),style:const TextStyle(fontWeight:FontWeight.bold))]),
       const SizedBox(height:6),Text('Status pengajuan: ${statusLabel(r['status'],r['cancellation_source'])}'),
       if(paid)Text('Status pengiriman: $shipping')else const Text('Menunggu pembayaran uang muka. Status berubah otomatis setelah pembayaran terkonfirmasi.',style:TextStyle(color:Colors.black54,fontSize:12)),
@@ -2602,7 +2602,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     return {'contracts':all,'active_contracts':all.where((c)=>verifiedApps.contains(c['application_id'].toString())).toList(),'down_payments':downPayments,'payments':paymentRows};
   }
   Future<void> showDigitalReceipt({required String title,required String receiptNo,required String amount,required String method,required String date,required String status}) async {
-    final receipt='KUITANSI DIGITAL AYO CUAN\n'+title+'\nNo. kuitansi: '+receiptNo+'\nNominal: '+amount+'\nMetode: '+method+'\nTanggal: '+date+'\nStatus: '+status+'\nTerima kasih telah melakukan pembayaran.';
+    final receipt='KUITANSI DIGITAL MITRA SIDOFAST\n'+title+'\nNo. kuitansi: '+receiptNo+'\nNominal: '+amount+'\nMetode: '+method+'\nTanggal: '+date+'\nStatus: '+status+'\nTerima kasih telah melakukan pembayaran.';
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
       title:const Row(children:[Icon(Icons.receipt_long,color:Color(0xFF145DA0)),SizedBox(width:8),Text('Kuitansi Digital')]),
       content:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
@@ -2610,7 +2610,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),const Divider(),
         _receiptLine('No. kuitansi',receiptNo),_receiptLine('Nominal',amount),
         _receiptLine('Metode',method),_receiptLine('Tanggal',date),_receiptLine('Status',status),
-        const Divider(),const Text('Pembayaran tercatat di sistem Ayo Cuan.',style:TextStyle(color:Colors.black54,fontSize:12)),
+        const Divider(),const Text('Pembayaran tercatat di sistem Mitra Sidofast.',style:TextStyle(color:Colors.black54,fontSize:12)),
       ])),
       actions:[
         TextButton.icon(onPressed:()=>Clipboard.setData(ClipboardData(text:receipt)),icon:const Icon(Icons.copy),label:const Text('Salin kuitansi')),
@@ -2676,7 +2676,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     try {
       final contract=await supabase.from('credit_contracts').select('*, installments(*)').eq('application_id',row['id']).maybeSingle();
       if(contract==null){
-        if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Kontrak cicilan belum tersedia. Hubungi Admin Ayo Cuan.')));
+        if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Kontrak cicilan belum tersedia. Hubungi Admin Mitra Sidofast.')));
         return;
       }
       if(contract['contract_status']!='signed'&&contract['contract_status']!='legacy'){
@@ -3024,8 +3024,8 @@ class _CustomerProfileState extends State<CustomerProfile> {
       _section('Kode referral',Icons.card_giftcard,[SelectableText((p['referral_code']??'-').toString(),style:const TextStyle(fontWeight:FontWeight.w700))]),
       _section('Alamat pengiriman',Icons.location_on_outlined,[const Text('Isi alamat lengkap agar pengiriman pesanan berjalan lancar.'),const SizedBox(height:10),TextField(controller:shippingAddress,maxLines:3,decoration:const InputDecoration(labelText:'Alamat pengiriman',hintText:'Jalan, RT/RW, Kelurahan, Kecamatan, Kota, Kode Pos',border:OutlineInputBorder())),const SizedBox(height:10),Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:saveShippingAddress,icon:const Icon(Icons.save),label:const Text('Simpan alamat')))]),
       _section('Syarat dan ketentuan',Icons.gavel_outlined,[const Text('Harap membayar cicilan tepat waktu. Keterlambatan pembayaran dapat dikenakan denda sesuai ketentuan kontrak.'),const SizedBox(height:8),const Text('Peralihan aset yang masih dalam masa kredit dilarang sesuai ketentuan kontrak dan hukum yang berlaku.'),const SizedBox(height:8),CheckboxListTile(contentPadding:EdgeInsets.zero,value:p['terms_accepted']==true,onChanged:p['terms_accepted']==true?null:(v)=>acceptTerms(),controlAffinity:ListTileControlAffinity.leading,title:const Text('Saya menyetujui syarat dan ketentuan yang berlaku')),if(p['terms_accepted']==true)const Text('Persetujuan telah tersimpan.',style:TextStyle(color:Colors.green,fontSize:12))]),
-      _section('Bantuan',Icons.support_agent,[ListTile(contentPadding:EdgeInsets.zero,title:const Text('Live Chat Admin Ayo Cuan'),subtitle:const Text('Hubungi Admin melalui aplikasi.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))))]),
-      const Padding(padding:EdgeInsets.symmetric(vertical:16),child:Text('AYO CUAN',textAlign:TextAlign.center,style:TextStyle(fontSize:16,fontWeight:FontWeight.w900,letterSpacing:.5,color:Color(0xFF145DA0)))),
+      _section('Bantuan',Icons.support_agent,[ListTile(contentPadding:EdgeInsets.zero,title:const Text('Live Chat Admin Mitra Sidofast'),subtitle:const Text('Hubungi Admin melalui aplikasi.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))))]),
+      const Padding(padding:EdgeInsets.symmetric(vertical:16),child:Text('MITRA SIDOFAST',textAlign:TextAlign.center,style:TextStyle(fontSize:16,fontWeight:FontWeight.w900,letterSpacing:.5,color:Color(0xFF145DA0)))),
     ]));
   });
 }
@@ -3507,7 +3507,7 @@ class _AdminAccountsPageState extends State<AdminAccountsPage> {
     if(current!=null){
       final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
         title:const Text('Aktifkan kembali akun?'),
-        content:Text('Akun ${(user['full_name']??'Customer').toString()} akan dapat masuk kembali ke Ayo Cuan.'),
+        content:Text('Akun ${(user['full_name']??'Customer').toString()} akan dapat masuk kembali ke Mitra Sidofast.'),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Aktifkan'))],
       ));
       if(yes!=true)return;
@@ -3669,9 +3669,9 @@ class _LiveChatPageState extends State<LiveChatPage> {
   }
   @override void dispose(){input.dispose();scroll.dispose();final c=channel;if(c!=null)supabase.removeChannel(c);super.dispose();}
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(widget.isAdmin?'Chat • '+(widget.customerName??'Pelanggan'):'Live Chat Admin Ayo Cuan')),
+    appBar:AppBar(title:Text(widget.isAdmin?'Chat • '+(widget.customerName??'Pelanggan'):'Live Chat Admin Mitra Sidofast')),
     body:loading?const Center(child:CircularProgressIndicator()):failure!=null?Center(child:Text(failure!)):Column(children:[
-      Container(width:double.infinity,padding:const EdgeInsets.all(10),color:const Color(0xFFEAF3FC),child:Text(widget.isAdmin?'Percakapan langsung dengan pelanggan.':'Anda sedang terhubung langsung dengan Admin Ayo Cuan.',textAlign:TextAlign.center,style:const TextStyle(color:Color(0xFF145DA0)))),
+      Container(width:double.infinity,padding:const EdgeInsets.all(10),color:const Color(0xFFEAF3FC),child:Text(widget.isAdmin?'Percakapan langsung dengan pelanggan.':'Anda sedang terhubung langsung dengan Admin Mitra Sidofast.',textAlign:TextAlign.center,style:const TextStyle(color:Color(0xFF145DA0)))),
       Expanded(child:messages.isEmpty?const Center(child:Text('Belum ada pesan. Mulai percakapan di bawah.')):ListView.builder(controller:scroll,padding:const EdgeInsets.all(12),itemCount:messages.length,itemBuilder:(context,index){
         final row=messages[index];
         final mine=row['sender_id'].toString()==uid;
@@ -3681,7 +3681,7 @@ class _LiveChatPageState extends State<LiveChatPage> {
           padding:const EdgeInsets.symmetric(horizontal:13,vertical:10),
           decoration:BoxDecoration(color:mine?const Color(0xFFDCEEFF):Colors.white,borderRadius:BorderRadius.circular(14),border:Border.all(color:Colors.black12)),
           child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text(mine?(widget.isAdmin?'Admin':'Anda'):(widget.isAdmin?'Pelanggan':'Admin Ayo Cuan'),style:const TextStyle(fontSize:11,fontWeight:FontWeight.bold,color:Color(0xFF145DA0))),
+            Text(mine?(widget.isAdmin?'Admin':'Anda'):(widget.isAdmin?'Pelanggan':'Admin Mitra Sidofast'),style:const TextStyle(fontSize:11,fontWeight:FontWeight.bold,color:Color(0xFF145DA0))),
             const SizedBox(height:3),Text((row['message']??'').toString()),
             const SizedBox(height:3),Text(DateFormat('dd/MM HH:mm').format(DateTime.parse(row['created_at'].toString()).toLocal()),style:const TextStyle(fontSize:10,color:Colors.black54)),
           ]),
@@ -3946,7 +3946,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   Future<void> cancelApplicationBySystem(Map<String,dynamic> row) async {
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Batalkan pesanan pelanggan?'),content:Text('Pesanan ${row['order_number']??'-'} akan ditandai “Dibatalkan oleh system”. Pelanggan dapat mengajukan kembali. Pembatalan tidak dapat dilakukan jika uang muka sudah diverifikasi.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Kembali')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Batalkan pesanan'))]));
     if(yes!=true)return;
-    try{final sub=await supabase.from('down_payment_submissions').select('id,status').eq('application_id',row['id']).maybeSingle();if(sub?['status']=='verified'){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan tidak dapat dibatalkan karena uang muka sudah diverifikasi.')));return;}await supabase.from('credit_applications').update({'status':'cancelled','cancellation_source':'system','reviewed_by':supabase.auth.currentUser!.id,'reviewed_at':DateTime.now().toIso8601String()}).eq('id',row['id']).eq('status','approved');if(sub!=null)await supabase.from('down_payment_submissions').delete().eq('id',sub['id']);await supabase.from('customer_notifications').insert({'customer_id':row['customer_id'],'application_id':row['id'],'title':'Pesanan dibatalkan oleh Admin','message':'Pesanan Anda dibatalkan oleh Admin Ayo Cuan. Anda dapat mengajukan kembali melalui aplikasi Ayo Cuan.','notification_type':'warning'});if(mounted){refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan dibatalkan oleh system. Pelanggan dapat mengajukan kembali.')));}}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan gagal dibatalkan. Periksa koneksi dan izin database.')));}
+    try{final sub=await supabase.from('down_payment_submissions').select('id,status').eq('application_id',row['id']).maybeSingle();if(sub?['status']=='verified'){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan tidak dapat dibatalkan karena uang muka sudah diverifikasi.')));return;}await supabase.from('credit_applications').update({'status':'cancelled','cancellation_source':'system','reviewed_by':supabase.auth.currentUser!.id,'reviewed_at':DateTime.now().toIso8601String()}).eq('id',row['id']).eq('status','approved');if(sub!=null)await supabase.from('down_payment_submissions').delete().eq('id',sub['id']);await supabase.from('customer_notifications').insert({'customer_id':row['customer_id'],'application_id':row['id'],'title':'Pesanan dibatalkan oleh Admin','message':'Pesanan Anda dibatalkan oleh Admin Mitra Sidofast. Anda dapat mengajukan kembali melalui aplikasi Mitra Sidofast.','notification_type':'warning'});if(mounted){refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan dibatalkan oleh system. Pelanggan dapat mengajukan kembali.')));}}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan gagal dibatalkan. Periksa koneksi dan izin database.')));}
   }
   Future<void> openApplication(Map<String,dynamic> row) async {
     final messageController=TextEditingController();
@@ -4085,7 +4085,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       if(phone.startsWith('0')) phone='62'+phone.substring(1);
       else if(!phone.startsWith('62')) phone='62'+phone;
       if(phone.length<10) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Nomor HP pelanggan belum valid.'))); return; }
-      final message='Informasi pembayaran Ayo Cuan\n\nMetode: ${method['name']}\nAtas nama: ${method['account_name']}\nNomor / ID: ${method['account_number']}\nInstruksi: ${method['instructions']}\n\nSilakan konfirmasi pembayaran melalui aplikasi Ayo Cuan.';
+      final message='Informasi pembayaran Mitra Sidofast\n\nMetode: ${method['name']}\nAtas nama: ${method['account_name']}\nNomor / ID: ${method['account_number']}\nInstruksi: ${method['instructions']}\n\nSilakan konfirmasi pembayaran melalui aplikasi Mitra Sidofast.';
       final uri=Uri.parse('https://wa.me/'+phone+'?text='+Uri.encodeComponent(message));
       final launched=await launchUrl(uri,mode:LaunchMode.externalApplication);
       if(!launched && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('WhatsApp tidak dapat dibuka pada perangkat ini.')));
@@ -4142,7 +4142,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   Widget _adminDashboard()=>ListView(padding:const EdgeInsets.all(16),children:[
     Card(clipBehavior:Clip.antiAlias,child:Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:16,vertical:14),decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF8FF),Color(0xFFFFFFFF)],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Row(children:[
       const KreditKuLogo(size:66),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text('Ayo Cuan',maxLines:2,overflow:TextOverflow.visible,style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,color:Color(0xFF073D79),height:1.15)),
+        Text('Mitra Sidofast',maxLines:2,overflow:TextOverflow.visible,style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,color:Color(0xFF073D79),height:1.15)),
         SizedBox(height:2),Text('Layanan PPOB Murah',style:TextStyle(fontSize:10,fontWeight:FontWeight.w700,color:Color(0xFF1685B9))),
         SizedBox(height:5),Text('Dashboard Admin',style:TextStyle(fontSize:13,fontWeight:FontWeight.w700,color:Color(0xFF1685B9))),
         Text('Ringkasan pembayaran dan pengelolaan',style:TextStyle(fontSize:11,color:Colors.black54)),
@@ -4184,7 +4184,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   Widget _adminMenu(IconData icon,String title,String detail,int target)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>setState(()=>tab=target),child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF4FF),Colors.white])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:30,color:const Color(0xFF145DA0)),const SizedBox(height:8),Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),Text(detail,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(tab==8?'Ayo Cuan':tab==4?'Live Chat - Ayo Cuan':tab==10?'Company Profile - Ayo Cuan':tab==11?'Settlement - Ayo Cuan':tab==12?'Pembelian Tunai - Ayo Cuan':tab==13?'Pembatalan & Refund - Ayo Cuan':tab==2?'Ayo Cuan - Metode Pembayaran':tab==3?'Ayo Cuan - Konfirmasi Uang Muka':tab==9?'Ayo Cuan - Kode Marketing':showArchivedApplications?'Ayo Cuan - Arsip':'Ayo Cuan - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Live Chat Admin',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.chat_bubble_outline)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
+    appBar:AppBar(title:Text(tab==8?'Mitra Sidofast':tab==4?'Live Chat - Mitra Sidofast':tab==10?'Company Profile - Mitra Sidofast':tab==11?'Settlement - Mitra Sidofast':tab==12?'Pembelian Tunai - Mitra Sidofast':tab==13?'Pembatalan & Refund - Mitra Sidofast':tab==2?'Mitra Sidofast - Metode Pembayaran':tab==3?'Mitra Sidofast - Konfirmasi Uang Muka':tab==9?'Mitra Sidofast - Kode Marketing':showArchivedApplications?'Mitra Sidofast - Arsip':'Mitra Sidofast - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Live Chat Admin',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.chat_bubble_outline)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
     body:brandedBackground(tab==8 ? _adminDashboard() : tab==10 ? const CompanyProfilePage() : tab==11 ? const AdminRevenueHistoryPage() : tab==12 ? const AdminCashOrdersPage() : tab==13 ? const AdminRefundsPage() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off,size:42),const Text('Data pengajuan belum dapat dimuat.'),Text(snap.error.toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:11,color:Colors.red)),TextButton.icon(onPressed:refresh,icon:const Icon(Icons.refresh),label:const Text('Muat ulang'))])));
@@ -4281,7 +4281,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(20),child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('Kode marketing gagal dimuat.'),TextButton.icon(onPressed:()=>setState(()=>marketingCodes=loadMarketingCodes()),icon:const Icon(Icons.refresh),label:const Text('Coba lagi'))])));
       final rows=snap.data??[];
       return RefreshIndicator(onRefresh:()async{setState(()=>marketingCodes=loadMarketingCodes());await marketingCodes;},child:ListView(padding:const EdgeInsets.all(12),children:[
-        const Card(child:Padding(padding:EdgeInsets.all(14),child:Text('Bagikan kode ini kepada marketing. Pelanggan wajib memasukkan salah satu kode aktif saat membuat akun Ayo Cuan.',style:TextStyle(fontWeight:FontWeight.w500)))),
+        const Card(child:Padding(padding:EdgeInsets.all(14),child:Text('Bagikan kode ini kepada marketing. Pelanggan wajib memasukkan salah satu kode aktif saat membuat akun Mitra Sidofast.',style:TextStyle(fontWeight:FontWeight.w500)))),
         ...rows.map((r)=>Card(child:ListTile(
           leading:const CircleAvatar(child:Icon(Icons.campaign_outlined)),
           title:Text((r['code']??'').toString(),style:const TextStyle(fontWeight:FontWeight.bold,letterSpacing:1.2)),
@@ -4541,7 +4541,7 @@ class CompanyProfilePage extends StatelessWidget {
           const SizedBox(height: 22),
           const KreditKuLogo(size: 70),
           const SizedBox(height: 12),
-          const Text('AYO CUAN', textAlign: TextAlign.center,
+          const Text('MITRA SIDOFAST', textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: .5)),
           const SizedBox(height: 2),
           const Text('Layanan PPOB Murah',style:TextStyle(color:Colors.white70,fontSize:11,fontWeight:FontWeight.w600,letterSpacing:.3)),
@@ -4557,16 +4557,16 @@ class CompanyProfilePage extends StatelessWidget {
               const Text('AHMAD RIDWANSYAH', textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF073D79))),
               const SizedBox(height: 4),
-              const Text('Pemilik Ayo Cuan', style: TextStyle(fontSize: 14, color: Color(0xFF1685B9), fontWeight: FontWeight.w700)),
+              const Text('Pemilik Mitra Sidofast', style: TextStyle(fontSize: 14, color: Color(0xFF1685B9), fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
-              const Text('Ayo Cuan', style: TextStyle(color: Colors.black54)),
+              const Text('Mitra Sidofast', style: TextStyle(color: Colors.black54)),
             ]),
           ),
         ]),
       )),
       const SizedBox(height: 14),
       _section('Tentang Perusahaan',
-        'Ayo Cuan berfokus pada layanan penjualan smartphone dan kemudahan pembelian perangkat melalui skema pembayaran cicilan yang dikelola perusahaan. Ayo Cuan hadir untuk bantu kamu mendapatkan smartphone impian lewat proses belanja dan pengajuan cicilan yang praktis.',
+        'Mitra Sidofast berfokus pada layanan penjualan smartphone dan kemudahan pembelian perangkat melalui skema pembayaran cicilan yang dikelola perusahaan. Mitra Sidofast hadir untuk bantu kamu mendapatkan smartphone impian lewat proses belanja dan pengajuan cicilan yang praktis.',
         Icons.apartment_outlined),
       _section('Visi',
         'Menjadi perusahaan penyedia solusi pembelian smartphone yang terpercaya, mudah diakses, dan mengutamakan pelayanan serta transparansi kepada pelanggan.',
@@ -4578,7 +4578,7 @@ class CompanyProfilePage extends StatelessWidget {
         'Penjualan berbagai merek smartphone, layanan pengajuan pembelian secara cicilan, pengelolaan uang muka dan pembayaran angsuran, serta dukungan layanan pelanggan.',
         Icons.phone_android_outlined),
       _section('Komitmen Pelayanan',
-        'Ayo Cuan berkomitmen menyajikan informasi harga, uang muka, tenor, biaya, jadwal pembayaran, dan ketentuan transaksi secara jelas sebelum kamu menyetujui pembelian.',
+        'Mitra Sidofast berkomitmen menyajikan informasi harga, uang muka, tenor, biaya, jadwal pembayaran, dan ketentuan transaksi secara jelas sebelum kamu menyetujui pembelian.',
         Icons.verified_user_outlined),
       const Card(child: Padding(padding: EdgeInsets.all(14), child: Text(
         'Catatan: Alamat kantor, nomor telepon resmi, email perusahaan, dan data legalitas dapat ditambahkan setelah data resminya diberikan.',
@@ -4603,7 +4603,7 @@ class KreditKuLogo extends StatelessWidget {
         Positioned(bottom:size*.08,right:size*.09,child:Container(width:size*.23,height:size*.23,decoration:const BoxDecoration(color:Color(0xFFFFC928),shape:BoxShape.circle),child:Icon(Icons.currency_exchange_rounded,color:Color(0xFF073D91),size:size*.15))),
       ]),
     ),
-    if(showText)Padding(padding:const EdgeInsets.only(top:5),child:Text('Ayo Cuan',style:TextStyle(fontSize:size*.22,fontWeight:FontWeight.w900,color:const Color(0xFF073D91),letterSpacing:-.35))),
+    if(showText)Padding(padding:const EdgeInsets.only(top:5),child:Text('Mitra Sidofast',style:TextStyle(fontSize:size*.22,fontWeight:FontWeight.w900,color:const Color(0xFF073D91),letterSpacing:-.35))),
   ]);
 }
 
@@ -4676,7 +4676,7 @@ class _KreditKuAdSlide extends StatelessWidget {
       Positioned(left:-24,bottom:-54,child:Container(width:160,height:160,decoration:const BoxDecoration(color:Color(0x44FFFFFF),shape:BoxShape.circle))),
       Padding(padding:const EdgeInsets.fromLTRB(16,14,12,12),child:Row(children:[
         Expanded(flex:6,child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
-          Text('AYO CUAN',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:accent,fontWeight:FontWeight.w900,fontSize:9,letterSpacing:.5)),
+          Text('MITRA SIDOFAST',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:accent,fontWeight:FontWeight.w900,fontSize:9,letterSpacing:.5)),
           const SizedBox(height:7),
           Text(eyebrow.toUpperCase(),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFFB36A00),fontWeight:FontWeight.w900,fontSize:10,letterSpacing:.6)),
           const SizedBox(height:5),
@@ -4705,7 +4705,7 @@ class _PromoBannerState extends State<PromoBanner> {
       const _KreditKuAdSlide(eyebrow:'Belanja tunai',title:'HP baru, semangat baru!' ,detail:'Lagi ngincer HP baru? Pilih favoritmu, checkout dengan praktis, dan tunggu gadget impianmu sampai!' ,imageIndex:0,accent:Color(0xFFFF8A00),marks:['Beli sekarang','Checkout praktis']),
       const _KreditKuAdSlide(eyebrow:'Promo gadget',title:'Upgrade gadget favoritmu!',detail:'Banyak pilihan smartphone buat nemenin aktivitasmu. Temukan yang paling cocok, lalu gas checkout!' ,imageIndex:1,accent:Color(0xFFFFA000),marks:['Pilihan produk','Belanja praktis']),
       const _KreditKuAdSlide(eyebrow:'Belanja gampang',title:'Pilih. Checkout. Beres!',detail:'Isi alamat, pilih kurir favorit, lanjutkan pembayaran. Simpel, praktis, tinggal tunggu paket datang!' ,imageIndex:2,accent:Color(0xFFFF7A00),marks:['Alamat pengiriman','Pembayaran mudah']),
-      const _KreditKuAdSlide(eyebrow:'Cicilan gadget',title:'Gas ajukan HP impianmu!' ,detail:'Ajukan HP impianmu sekarang! Pengajuanmu akan diproses oleh mitra kami. Pantau terus statusnya di Ayo Cuan.',imageIndex:3,accent:Color(0xFF087E9B),marks:['Ajukan cicilan','Pantau status']),
+      const _KreditKuAdSlide(eyebrow:'Cicilan gadget',title:'Gas ajukan HP impianmu!' ,detail:'Ajukan HP impianmu sekarang! Pengajuanmu akan diproses oleh mitra kami. Pantau terus statusnya di Mitra Sidofast.',imageIndex:3,accent:Color(0xFF087E9B),marks:['Ajukan cicilan','Pantau status']),
       const _KreditKuAdSlide(eyebrow:'Pilihan cicilan',title:'Mulai ajukan sekarang',detail:'Pilih HP favoritmu, lengkapi pengajuan, lalu pantau prosesnya. Yuk, mulai langkah punya gadget impianmu!',imageIndex:4,accent:Color(0xFF145DA0),marks:['Pilih HP','Ajukan sekarang']),
     ])),
     const SizedBox(height:7),
@@ -4722,9 +4722,9 @@ class _ApplicationPromoBannerState extends State<ApplicationPromoBanner> {
   @override void dispose(){timer?.cancel();controller.dispose();super.dispose();}
   @override Widget build(BuildContext context)=>Column(children:[
     SizedBox(height:212,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
-      const _KreditKuAdSlide(eyebrow:'Ajukan cicilan',title:'HP impianmu makin dekat',detail:'Ajukan HP impianmu sekarang! Pengajuanmu akan diproses oleh mitra kami. Pantau terus statusnya di Ayo Cuan.',imageIndex:5,accent:Color(0xFF06AFCB),marks:['Isi data','Tunggu verifikasi']),
+      const _KreditKuAdSlide(eyebrow:'Ajukan cicilan',title:'HP impianmu makin dekat',detail:'Ajukan HP impianmu sekarang! Pengajuanmu akan diproses oleh mitra kami. Pantau terus statusnya di Mitra Sidofast.',imageIndex:5,accent:Color(0xFF06AFCB),marks:['Isi data','Tunggu verifikasi']),
       const _KreditKuAdSlide(eyebrow:'Pengajuan transparan',title:'Pantau prosesnya',detail:'Update pengajuan langsung di aplikasi. Cek statusnya kapan saja, biar kamu nggak ketinggalan kabar dari mitra kami.',imageIndex:6,accent:Color(0xFF087E9B),marks:['Status terkini','Info jelas']),
-      const _KreditKuAdSlide(eyebrow:'Saatnya punya HP baru',title:'Ajukan cicilan di Ayo Cuan',detail:'Pilih HP favoritmu dan ajukan cicilan sesuai ketentuan yang berlaku.',imageIndex:7,accent:Color(0xFF1765A8),marks:['Pilih produk','Ajukan cicilan']),
+      const _KreditKuAdSlide(eyebrow:'Saatnya punya HP baru',title:'Ajukan cicilan di Mitra Sidofast',detail:'Pilih HP favoritmu dan ajukan cicilan sesuai ketentuan yang berlaku.',imageIndex:7,accent:Color(0xFF1765A8),marks:['Pilih produk','Ajukan cicilan']),
     ])),
     const SizedBox(height:7),
     Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(3,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8))))),
