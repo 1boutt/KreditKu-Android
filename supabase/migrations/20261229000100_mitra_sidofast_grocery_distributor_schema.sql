@@ -475,3 +475,39 @@ drop trigger if exists guard_grocery_store_profile_owner_update on public.grocer
 create trigger guard_grocery_store_profile_owner_update
 before update on public.grocery_store_profiles
 for each row execute function public.guard_grocery_store_profile_owner_update();
+
+create or replace function public.deduct_grocery_stock_after_payment()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare v_line record;
+begin
+  if new.payment_status='paid' and old.payment_status is distinct from new.payment_status then
+    for v_line in select product_id,quantity from public.grocery_order_items where order_id=new.id and product_id is not null loop
+      update public.grocery_products set stock_on_hand=stock_on_hand-v_line.quantity,updated_at=now()
+       where id=v_line.product_id and stock_on_hand>=v_line.quantity;
+      if not found then raise exception 'Stok produk tidak mencukupi untuk pesanan %',new.order_number; end if;
+      insert into public.grocery_inventory_movements(product_id,movement_type,quantity,unit_cost,reference_type,reference_id,notes)
+      values(v_line.product_id,'sale',v_line.quantity,0,'grocery_order',new.id,'Pengurangan stok setelah pembayaran Tipzy berhasil');
+    end loop;
+    update public.grocery_orders set shipping_status='processing' where id=new.id;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists deduct_grocery_stock_after_payment on public.grocery_orders;
+create trigger deduct_grocery_stock_after_payment after update of payment_status on public.grocery_orders
+for each row execute function public.deduct_grocery_stock_after_payment();
+
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values('grocery-product-images','grocery-product-images',true,5242880,array['image/jpeg','image/png','image/webp'])
+on conflict(id) do update set public=true,file_size_limit=5242880,allowed_mime_types=array['image/jpeg','image/png','image/webp'];
+drop policy if exists "grocery product images public read" on storage.objects;
+create policy "grocery product images public read" on storage.objects for select to anon,authenticated using(bucket_id='grocery-product-images');
+drop policy if exists "grocery product images admin insert" on storage.objects;
+create policy "grocery product images admin insert" on storage.objects for insert to authenticated with check(bucket_id='grocery-product-images' and private.is_admin());
+drop policy if exists "grocery product images admin update" on storage.objects;
+create policy "grocery product images admin update" on storage.objects for update to authenticated using(bucket_id='grocery-product-images' and private.is_admin()) with check(bucket_id='grocery-product-images' and private.is_admin());
+drop policy if exists "grocery product images admin delete" on storage.objects;
+create policy "grocery product images admin delete" on storage.objects for delete to authenticated using(bucket_id='grocery-product-images' and private.is_admin());
