@@ -20,6 +20,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", {headers});
   if (req.method !== "POST") return json({error:"Method not allowed"},405);
   let orderId: string | null = null;
+  let cashOrderId: string | null = null;
   try {
     const auth = req.headers.get("Authorization") ?? "";
     const jwt = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : "";
@@ -157,6 +158,7 @@ Deno.serve(async (req: Request) => {
       await admin.from("grocery_orders").delete().eq("id",order.id);
       return json({error:"Penghubung pembayaran Tipzy belum dapat dibuat."},500);
     }
+    cashOrderId = cashOrder.id;
     const {error:linkError} = await admin.from("grocery_orders").update({cash_order_id:cashOrder.id}).eq("id",order.id);
     if (linkError) {
       await admin.from("cash_purchase_orders").delete().eq("id",cashOrder.id);
@@ -179,6 +181,7 @@ Deno.serve(async (req: Request) => {
         const keys = Deno.env.get("SUPABASE_SECRET_KEYS");
         const key = keys ? JSON.parse(keys).default : required("SUPABASE_SERVICE_ROLE_KEY");
         const admin = createClient(required("SUPABASE_URL"),key,{auth:{persistSession:false}});
+        if (cashOrderId) await admin.from("cash_purchase_orders").delete().eq("id",cashOrderId);
         await admin.from("grocery_orders").delete().eq("id",orderId);
       } catch (_) {}
     }
