@@ -688,7 +688,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
     ));
     if (ok == true && name.text.trim().isNotEmpty) {
       try {
-        final slug = name.text.toLowerCase().trim().replaceAll(RegExp(r'[^a-z0-9]+'), '-');-
+        final slug = name.text.toLowerCase().trim().replaceAll(RegExp(r'[^a-z0-9]+'), '-');
         await _db.from('grocery_categories').insert({'name': name.text.trim(), 'slug': slug, 'description': description.text.trim(), 'sort_order': 100});
         await refresh();
       } catch (e) {
