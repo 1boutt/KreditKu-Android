@@ -598,6 +598,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
             onSelected: (v) async {
               if (v == 'edit') await editProduct(p);
               if (v == 'tier') await editTier(p);
+              if (v == 'stock') await addStock(p);
               if (v == 'toggle') {
                 await _db.from('grocery_products').update({'is_active': !(p['is_active'] == true)}).eq('id', p['id']);
                 await refresh();
@@ -606,6 +607,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'edit', child: Text('Ubah')),
               PopupMenuItem(value: 'tier', child: Text('Atur Harga Grosir')),
+              PopupMenuItem(value: 'stock', child: Text('Tambah Stok')),
               PopupMenuItem(value: 'toggle', child: Text('Aktif / Nonaktif')),
             ],
           ),
