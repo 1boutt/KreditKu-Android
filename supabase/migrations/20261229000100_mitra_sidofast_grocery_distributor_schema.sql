@@ -48,6 +48,7 @@ create table if not exists public.grocery_products (
   stock_on_hand numeric(14,3) not null default 0 check (stock_on_hand >= 0),
   minimum_stock numeric(14,3) not null default 0 check (minimum_stock >= 0),
   minimum_order_qty numeric(14,3) not null default 1 check (minimum_order_qty > 0),
+  weight_kg numeric(10,3) not null default 0 check (weight_kg >= 0),
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
