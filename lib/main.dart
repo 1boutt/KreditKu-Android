@@ -21,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'grocery_pages.dart';
 
 const supabaseUrl = 'https://ghrutmazeuygkfmzjwtf.supabase.co';
 const supabaseAnonKey = 'sb_publishable_UDVIAsB2DsrYDwWuyvXXwg_W7pnm_sb';
@@ -303,6 +304,7 @@ class TipzyCheckoutPage extends StatefulWidget {
   final String? fallbackCheckoutUrl;
   final String? instrumentType;
   final String? expiresAt;
+  final bool cashPurchase;
   final Future<void> Function() onChangePaymentMethod;
 
   const TipzyCheckoutPage({
@@ -317,6 +319,7 @@ class TipzyCheckoutPage extends StatefulWidget {
     this.fallbackCheckoutUrl,
     this.instrumentType,
     this.expiresAt,
+    this.cashPurchase = false,
     required this.onChangePaymentMethod,
   });
 
@@ -348,12 +351,19 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
     try {
       final userId = supabase.auth.currentUser?.id;
       if (userId == null) return;
-      final row = await supabase
-          .from('tipzy_payment_transactions')
-          .select('status')
-          .eq('id', widget.transactionId)
-          .eq('customer_id', userId)
-          .maybeSingle();
+      final row = widget.cashPurchase
+          ? await supabase
+              .from('cash_purchase_payment_transactions')
+              .select('status')
+              .eq('id', widget.transactionId)
+              .eq('customer_id', userId)
+              .maybeSingle()
+          : await supabase
+              .from('tipzy_payment_transactions')
+              .select('status')
+              .eq('id', widget.transactionId)
+              .eq('customer_id', userId)
+              .maybeSingle();
       final status = (row?['status'] ?? 'pending').toString().toLowerCase();
       if (mounted && status != _paymentStatus) {
         setState(() => _paymentStatus = status);
@@ -2028,6 +2038,54 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
   }
 
+  Future<void> _checkoutGrocery(Map<String,dynamic> shipping) async {
+    try {
+      final created = await supabase.functions.invoke('create-grocery-order', body:{'shipping':shipping});
+      final order = created.data is Map ? Map<String,dynamic>.from(created.data as Map) : <String,dynamic>{};
+      if (created.status >= 400 || order['error'] != null || order['cash_order_id'] == null) {
+        throw Exception((order['error'] ?? 'Pesanan belum dapat dibuat.').toString());
+      }
+      final statusResponse = await supabase.functions.invoke('payment-method-status', body:{});
+      if (statusResponse.status >= 400 || statusResponse.data is! Map) throw Exception('Metode pembayaran belum dapat dimuat.');
+      final status = Map<String,dynamic>.from(statusResponse.data as Map);
+      final tipzy = Map<String,dynamic>.from(status['tipzy'] is Map ? status['tipzy'] as Map : <String,dynamic>{});
+      final channels = List<Map<String,dynamic>>.from((tipzy['channels'] is List ? tipzy['channels'] as List : const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
+      if (!mounted) return;
+      String? channel;
+      await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+        title:const Text('Pembayaran Pesanan Grosir'),
+        content:SizedBox(width:double.maxFinite,child:channels.isEmpty?const Text('Metode pembayaran Tipzy belum tersedia.'):ListView(shrinkWrap:true,children:channels.map((c){
+          final code=(c['code']??'').toString();
+          return ListTile(leading:const Icon(Icons.payment),title:Text((c['label']??code).toString()),subtitle:Text(c['requires_phone']==true?'Memerlukan nomor HP':'Tipzy'),onTap:tipzy['available']==true&&code.isNotEmpty?(){channel=code;Navigator.pop(ctx);}:null);
+        }).toList())),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal'))],
+      ));
+      if(channel==null)return;
+      final response=await supabase.functions.invoke('tipzy-create-cash-payment',body:{'cash_order_id':order['cash_order_id'],'payment_channel':channel});
+      final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
+      if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Pembayaran Tipzy gagal dibuat.').toString());
+      final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
+      final instructions=Map<String,dynamic>.from(tx['payment_instructions'] is Map?tx['payment_instructions'] as Map:<String,dynamic>{});
+      final redirect=Uri.tryParse((tx['payment_checkout_url']??instructions['ewallet_redirect_url']??instructions['qr_url']??'').toString());
+      final fallback=Uri.tryParse((tx['payment_url']??'').toString());
+      await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>TipzyCheckoutPage(
+        transactionId:tx['id'].toString(),
+        channelLabel:(instructions['payment_channel_label']??channel).toString(),
+        amountLabel:money(instructions['payment_total_idr']??tx['amount']??order['amount']),
+        qrString:tx['qr_string']?.toString(),
+        virtualAccountNumber:tx['virtual_account_number']?.toString(),
+        paymentCode:tx['payment_code']?.toString(),
+        redirectUrl:redirect!=null&&redirect.scheme=='https'&&redirect.host.isNotEmpty?redirect.toString():null,
+        fallbackCheckoutUrl:fallback!=null&&fallback.scheme=='https'&&fallback.host.isNotEmpty?fallback.toString():null,
+        instrumentType:(instructions['instrument_type']??'').toString(),
+        expiresAt:tx['expires_at']?.toString(),
+        cashPurchase:true,
+        onChangePaymentMethod:()=>_checkoutGrocery(shipping),
+      )));
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pesanan tersimpan. Status pembayaran diperbarui setelah konfirmasi Tipzy.')));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+  }
+
   Widget _paymentChoiceTile(BuildContext ctx,{required String title,required String subtitle,required IconData icon,required bool enabled,required VoidCallback onTap}) {
     return Opacity(opacity:enabled?1:0.48,child:Card(child:ListTile(
       enabled:enabled,
@@ -2040,8 +2098,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
 
   @override Widget build(BuildContext context)=>WillPopScope(onWillPop:_handleBack,child:Scaffold(
-    appBar:AppBar(title:const Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Mitra Sidofast',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),Text('LAYANAN PPOB MURAH',style:TextStyle(fontSize:9,fontWeight:FontWeight.w700,color:Color(0xFF19B86A)))]),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
-    body:brandedBackground(tab==0?_home():tab==2?const PPOBServicesPage():tab==4?const CustomerProfile():tab==7?const PPOBHistoryPage():const CustomerNotificationsPage()),
+    appBar:AppBar(title:const Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Mitra Sidofast',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),Text('LAYANAN PPOB MURAH',style:TextStyle(fontSize:9,fontWeight:FontWeight.w700,color:Color(0xFF19B86A)))]),actions:[IconButton(tooltip:'Keranjang',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>GroceryCartPage(checkout:_checkoutGrocery))),icon:const Icon(Icons.shopping_cart_outlined)),IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
+    body:brandedBackground(tab==0?GroceryHomePage(openCatalog:()=>_goTab(2),openCart:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>GroceryCartPage(checkout:_checkoutGrocery))),openOrders:()=>_goTab(7)):tab==2?GroceryCatalogPage(openCart:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>GroceryCartPage(checkout:_checkoutGrocery)))):tab==4?const CustomerProfile():tab==7?const GroceryOrdersPage():const CustomerNotificationsPage()),
     floatingActionButton:tab==0?FloatingActionButton.extended(
       onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),
       icon:const Icon(Icons.chat_bubble_outline),label:const Text('Chat Admin'),
@@ -2053,8 +2111,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       onDestinationSelected:(index)=>_goTab([0,2,7,4][index]),
       destinations:const [
         NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:'Beranda'),
-        NavigationDestination(icon:Icon(Icons.assignment_outlined),selectedIcon:Icon(Icons.assignment),label:'PPOB'),
-        NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android),label:'Layanan'),
+        NavigationDestination(icon:Icon(Icons.assignment_outlined),selectedIcon:Icon(Icons.assignment),label:'Katalog'),
+        NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android),label:'Pesanan'),
         NavigationDestination(icon:Icon(Icons.shopping_bag_outlined),selectedIcon:Icon(Icons.shopping_bag),label:'Riwayat'),
         NavigationDestination(icon:Icon(Icons.person_outline),selectedIcon:Icon(Icons.person),label:'Profil'),
       ],
@@ -4176,6 +4234,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       _adminMenu(Icons.qr_code_2,'Kode Marketing','Lihat dan bagikan kode referral',9),
       _adminMenu(Icons.receipt_long_outlined,'Settlement','Riwayat pembayaran pelanggan',11),
       _adminMenu(Icons.shopping_bag_outlined,'Pembelian Tunai','Kelola pesanan langsung',12),
+      _adminMenu(Icons.storefront_outlined,'Distributor Sembako','Kelola katalog dan operasional',14),
       _adminMenu(Icons.payments_outlined,'Konfirmasi Uang Muka','Verifikasi pembayaran pelanggan',3),
       _adminMenu(Icons.assignment_return_outlined,'Pembatalan & Refund','Periksa dan proses refund pelanggan',13),
     ]),
@@ -4184,8 +4243,8 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   Widget _adminMenu(IconData icon,String title,String detail,int target)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>setState(()=>tab=target),child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF4FF),Colors.white])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:30,color:const Color(0xFF145DA0)),const SizedBox(height:8),Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),Text(detail,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(tab==8?'Mitra Sidofast':tab==4?'Live Chat - Mitra Sidofast':tab==10?'Company Profile - Mitra Sidofast':tab==11?'Settlement - Mitra Sidofast':tab==12?'Pembelian Tunai - Mitra Sidofast':tab==13?'Pembatalan & Refund - Mitra Sidofast':tab==2?'Mitra Sidofast - Metode Pembayaran':tab==3?'Mitra Sidofast - Konfirmasi Uang Muka':tab==9?'Mitra Sidofast - Kode Marketing':showArchivedApplications?'Mitra Sidofast - Arsip':'Mitra Sidofast - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Live Chat Admin',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.chat_bubble_outline)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
-    body:brandedBackground(tab==8 ? _adminDashboard() : tab==10 ? const CompanyProfilePage() : tab==11 ? const AdminRevenueHistoryPage() : tab==12 ? const AdminCashOrdersPage() : tab==13 ? const AdminRefundsPage() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
+    appBar:AppBar(title:Text(tab==8?'Mitra Sidofast':tab==4?'Live Chat - Mitra Sidofast':tab==10?'Company Profile - Mitra Sidofast':tab==11?'Settlement - Mitra Sidofast':tab==12?'Pembelian Tunai - Mitra Sidofast':tab==13?'Pembatalan & Refund - Mitra Sidofast':tab==14?'Distributor Sembako - Mitra Sidofast':tab==2?'Mitra Sidofast - Metode Pembayaran':tab==3?'Mitra Sidofast - Konfirmasi Uang Muka':tab==9?'Mitra Sidofast - Kode Marketing':showArchivedApplications?'Mitra Sidofast - Arsip':'Mitra Sidofast - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Live Chat Admin',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.chat_bubble_outline)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
+    body:brandedBackground(tab==14 ? const GroceryAdminPage() : tab==8 ? _adminDashboard() : tab==10 ? const CompanyProfilePage() : tab==11 ? const AdminRevenueHistoryPage() : tab==12 ? const AdminCashOrdersPage() : tab==13 ? const AdminRefundsPage() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off,size:42),const Text('Data pengajuan belum dapat dimuat.'),Text(snap.error.toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:11,color:Colors.red)),TextButton.icon(onPressed:refresh,icon:const Icon(Icons.refresh),label:const Text('Muat ulang'))])));
       final rows=snap.data??[];
