@@ -1799,6 +1799,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     return false;
   }
   Future<void> refresh() async{setState((){products=loadProducts();verification=loadVerification();hasOpenCredit=loadOpenCredit();hasApprovedProductApplication=loadApprovedProductApplication();approvedApplication=loadActiveApprovedApplication();});await Future.wait([products,verification,hasOpenCredit,hasApprovedProductApplication,approvedApplication]);}
+  // ignore: unused_element
   Widget _home(){
     const navy=Color(0xFF082B63), blue=Color(0xFF1266D5), green=Color(0xFF19B86A);
     final services=<Map<String,dynamic>>[
