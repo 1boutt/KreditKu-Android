@@ -81,8 +81,8 @@ class _GroceryOrdersPageState extends State<GroceryOrdersPage>{
 
 class GroceryAdminPage extends StatefulWidget{const GroceryAdminPage({super.key});@override State<GroceryAdminPage> createState()=>_GroceryAdminPageState();}
 class _GroceryAdminPageState extends State<GroceryAdminPage>{
-  int section=0;final labels=['Produk','Pesanan','Voucher','Promo','Pengiriman','Pemasok','Pengaturan'];
-  @override Widget build(BuildContext context)=>Column(children:[SizedBox(height:50,child:ListView(scrollDirection:Axis.horizontal,children:List.generate(labels.length,(i)=>Padding(padding:const EdgeInsets.all(4),child:ChoiceChip(label:Text(labels[i]),selected:section==i,onSelected:(_)=>setState(()=>section=i)))))),Expanded(child:IndexedStack(index:section,children:[_products(),_orders(),_simple('grocery_vouchers'),_simple('grocery_promotions'),_simple('grocery_shipping_zones'),_simple('grocery_suppliers'),_simple('grocery_admin_settings')]))]);
+  int section=0;final labels=['Produk','Kategori','Pesanan','Voucher','Promo','Pengiriman','Pemasok','Pengaturan'];
+  @override Widget build(BuildContext context)=>Column(children:[SizedBox(height:50,child:ListView(scrollDirection:Axis.horizontal,children:List.generate(labels.length,(i)=>Padding(padding:const EdgeInsets.all(4),child:ChoiceChip(label:Text(labels[i]),selected:section==i,onSelected:(_)=>setState(()=>section=i)))))),Expanded(child:IndexedStack(index:section,children:[_products(),_categories(),_orders(),_simple('grocery_vouchers'),_simple('grocery_promotions'),_simple('grocery_shipping_zones'),_simple('grocery_suppliers'),_simple('grocery_admin_settings')]))]);
   Future<void> refresh()async{if(mounted)setState((){});}
   Future<void> editProduct([Map<String,dynamic>? old])async{final name=TextEditingController(text:old?['name']?.toString()??''),brand=TextEditingController(text:old?['brand']?.toString()??''),sku=TextEditingController(text:old?['sku']?.toString()??''),unit=TextEditingController(text:old?['unit_name']?.toString()??'pcs'),price=TextEditingController(text:old?['retail_price']?.toString()??''),cost=TextEditingController(text:old?['cost_price']?.toString()??'0'),stock=TextEditingController(text:old?['stock_on_hand']?.toString()??'0');final cats=List<Map<String,dynamic>>.from(await _db.from('grocery_categories').select('id,name').order('sort_order'));String? cat=old?['category_id']?.toString();if(!mounted)return;final ok=await showDialog<bool>(context:context,builder:(c)=>StatefulBuilder(builder:(c,local)=>AlertDialog(title:Text(old==null?'Tambah Produk':'Ubah Produk'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:name,decoration:const InputDecoration(labelText:'Nama produk')),TextField(controller:brand,decoration:const InputDecoration(labelText:'Merek')),TextField(controller:sku,decoration:const InputDecoration(labelText:'SKU')),DropdownButtonFormField<String>(value:cat,items:cats.map((x)=>DropdownMenuItem(value:x['id'].toString(),child:Text(x['name'].toString()))).toList(),onChanged:(v)=>local(()=>cat=v),decoration:const InputDecoration(labelText:'Kategori')),TextField(controller:unit,decoration:const InputDecoration(labelText:'Satuan')),TextField(controller:price,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Harga eceran')),TextField(controller:cost,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Harga modal')),TextField(controller:stock,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Stok'))])),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Simpan'))])));if(ok==true){try{final d={'name':name.text.trim(),'brand':brand.text.trim(),'sku':sku.text.trim().isEmpty?null:sku.text.trim(),'category_id':cat,'unit_name':unit.text.trim().isEmpty?'pcs':unit.text.trim(),'retail_price':double.parse(price.text),'cost_price':double.tryParse(cost.text)??0,'stock_on_hand':double.parse(stock.text),'updated_at':DateTime.now().toUtc().toIso8601String()};if(old==null)await _db.from('grocery_products').insert(d);else await _db.from('grocery_products').update(d).eq('id',old['id']);await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_err(e))));}}name.dispose();brand.dispose();sku.dispose();unit.dispose();price.dispose();cost.dispose();stock.dispose();}
   Future<void> editTier(Map<String,dynamic> p) async {
@@ -92,6 +92,131 @@ class _GroceryAdminPageState extends State<GroceryAdminPage>{
     qty.dispose();price.dispose();
   }
   Widget _products()=>FutureBuilder<List<Map<String,dynamic>>>(future:_db.from('grocery_products').select('*,grocery_categories(name)').order('created_at',ascending:false).then((v)=>List<Map<String,dynamic>>.from(v)),builder:(c,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());if(s.hasError)return Center(child:Text(_err(s.error!)));final rows=s.data??[];return RefreshIndicator(onRefresh:refresh,child:ListView(padding:const EdgeInsets.all(10),children:[Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:()=>editProduct(),icon:const Icon(Icons.add),label:const Text('Tambah Produk'))),...rows.map((p)=>Card(child:ListTile(title:Text(p['name'].toString(),style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text((p['grocery_categories']?['name']??'Tanpa kategori').toString()+' • '+_rp(p['retail_price'])+' • Stok '+p['stock_on_hand'].toString()),trailing:PopupMenuButton<String>(onSelected:(v)async{if(v=='edit')await editProduct(p);if(v=='tier')await editTier(p);if(v=='toggle'){await _db.from('grocery_products').update({'is_active':!(p['is_active']==true)}).eq('id',p['id']);await refresh();}},itemBuilder:(_)=>const[PopupMenuItem(value:'edit',child:Text('Ubah')),PopupMenuItem(value:'tier',child:Text('Atur Harga Grosir')),PopupMenuItem(value:'toggle',child:Text('Aktif / Nonaktif'))])))]));});
+  Future<void> _addCategory() async {
+    final name=TextEditingController(),description=TextEditingController();
+    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Tambah Kategori'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:name,decoration:const InputDecoration(labelText:'Nama kategori')),TextField(controller:description,decoration:const InputDecoration(labelText:'Deskripsi'))]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Simpan'))]));
+    if(ok==true&&name.text.trim().isNotEmpty){try{final slug=name.text.toLowerCase().trim().replaceAll(RegExp(r'[^a-z0-9]+'),'-').replaceAll(RegExp(r'^-|-try{await _db.from('grocery_orders').update({'order_status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',r['id']);await _db.from('grocery_order_status_history').insert({'order_id':r['id'],'old_status':r['order_status'],'new_status':status,'changed_by':_db.auth.currentUser!.id});await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_err(e))));}}
+  Widget _orders()=>FutureBuilder<List<Map<String,dynamic>>>(future:_db.from('grocery_orders').select().order('created_at',ascending:false).then((v)=>List<Map<String,dynamic>>.from(v)),builder:(c,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());if(s.hasError)return Center(child:Text(_err(s.error!)));const statuses=['pending','confirmed','processing','packed','shipped','delivered','completed','cancelled','returned'];final rows=s.data??[];return ListView(padding:const EdgeInsets.all(10),children:rows.map((r)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(r['order_number'].toString(),style:const TextStyle(fontWeight:FontWeight.bold)),Text(_rp(r['grand_total'])+' • Pembayaran '+r['payment_status'].toString()),Text(r['shipping_address_snapshot'].toString()),DropdownButtonFormField<String>(value:statuses.contains(r['order_status'])?r['order_status']:'pending',decoration:const InputDecoration(labelText:'Status pesanan'),items:statuses.map((x)=>DropdownMenuItem(value:x,child:Text(x))).toList(),onChanged:(v){if(v!=null&&v!=r['order_status'])setOrder(r,v);})])))).toList());});
+  Widget _simple(String table) {
+    if(table=='grocery_vouchers') return _vouchers();
+    if(table=='grocery_promotions') return _promotions();
+    if(table=='grocery_shipping_zones') return _shipping();
+    if(table=='grocery_suppliers') return _suppliers();
+    if(table=='grocery_admin_settings') return _settings();
+    return FutureBuilder<List<Map<String,dynamic>>>(future:_db.from(table).select().limit(100).then((v)=>List<Map<String,dynamic>>.from(v)),builder:(c,s){
+      if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+      if(s.hasError)return Center(child:Text(_err(s.error!)));
+      final rows=s.data??[];
+      return ListView(padding:const EdgeInsets.all(12),children:rows.map((r)=>Card(child:ListTile(title:Text((r['name']??r['title']??r['code']??r['setting_key']??r['courier_name']??r['id']).toString()),subtitle:Text(r.toString(),maxLines:2,overflow:TextOverflow.ellipsis)))).toList());
+    });
+  }
+  Future<void> _addVoucher() async {
+    final code=TextEditingController(),title=TextEditingController(),value=TextEditingController(),minimum=TextEditingController(text:'0'),max=TextEditingController();
+    String type='percent';
+    final ok=await showDialog<bool>(context:context,builder:(c)=>StatefulBuilder(builder:(c,local)=>AlertDialog(title:const Text('Buat Voucher'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      TextField(controller:code,decoration:const InputDecoration(labelText:'Kode voucher')),
+      TextField(controller:title,decoration:const InputDecoration(labelText:'Nama voucher')),
+      DropdownButtonFormField<String>(value:type,items:const[DropdownMenuItem(value:'percent',child:Text('Persentase')),DropdownMenuItem(value:'fixed',child:Text('Nominal'))],onChanged:(v)=>local(()=>type=v??'percent')),
+      TextField(controller:value,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nilai diskon')),
+      TextField(controller:minimum,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Minimum belanja')),
+      TextField(controller:max,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Maksimum diskon (opsional)')),
+    ])),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Simpan'))])));
+    if(ok==true){try{await _db.from('grocery_vouchers').insert({'code':code.text.trim().toUpperCase(),'title':title.text.trim(),'discount_type':type,'discount_value':double.parse(value.text),'min_purchase':double.tryParse(minimum.text)??0,'max_discount':double.tryParse(max.text),'is_active':false,'created_by':_db.auth.currentUser!.id});await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_err(e))));}}
+    code.dispose();title.dispose();value.dispose();minimum.dispose();max.dispose();
+  }
+  Widget _vouchers()=>FutureBuilder<List<Map<String,dynamic>>>(future:_db.from('grocery_vouchers').select().order('created_at',ascending:false).then((v)=>List<Map<String,dynamic>>.from(v)),builder:(c,s){
+    if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+    if(s.hasError)return Center(child:Text(_err(s.error!)));
+    final rows=s.data??[];
+    return ListView(padding:const EdgeInsets.all(10),children:[
+      Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:_addVoucher,icon:const Icon(Icons.add),label:const Text('Buat Voucher'))),
+      ...rows.map((r)=>Card(child:ListTile(title:Text(r['code'].toString(),style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(r['title'].toString()+' • '+r['discount_value'].toString()+(r['discount_type']=='percent'?'%':'')+' • Min '+_rp(r['min_purchase']),trailing:Switch(value:r['is_active']==true,onChanged:(v)async{await _db.from('grocery_vouchers').update({'is_active':v}).eq('id',r['id']);await refresh();})))),
+    ]);
+  });
+  Future<void> _addPromotion() async {
+    final title=TextEditingController(),description=TextEditingController(),value=TextEditingController();String type='percent';
+    final ok=await showDialog<bool>(context:context,builder:(c)=>StatefulBuilder(builder:(c,local)=>AlertDialog(title:const Text('Tambah Promo'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:title,decoration:const InputDecoration(labelText:'Nama promo')),TextField(controller:description,decoration:const InputDecoration(labelText:'Deskripsi')),DropdownButtonFormField<String>(value:type,items:const[DropdownMenuItem(value:'percent',child:Text('Persentase')),DropdownMenuItem(value:'fixed',child:Text('Nominal'))],onChanged:(v)=>local(()=>type=v??'percent')),TextField(controller:value,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nilai diskon'))]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Simpan'))])));
+    if(ok==true){try{await _db.from('grocery_promotions').insert({'title':title.text.trim(),'description':description.text.trim(),'discount_type':type,'discount_value':double.parse(value.text),'is_active':false});await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_err(e))));}}
+    title.dispose();description.dispose();value.dispose();
+  }
+  Widget _promotions()=>FutureBuilder<List<Map<String,dynamic>>>(future:_db.from('grocery_promotions').select().order('created_at',ascending:false).then((v)=>List<Map<String,dynamic>>.from(v)),builder:(c,s){
+    if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+    if(s.hasError)return Center(child:Text(_err(s.error!)));
+    final rows=s.data??[];
+    return ListView(padding:const EdgeInsets.all(10),children:[
+      Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:_addPromotion,icon:const Icon(Icons.add),label:const Text('Tambah Promo'))),
+      ...rows.map((r)=>Card(child:ListTile(title:Text(r['title'].toString(),style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(r['description'].toString()+' • '+r['discount_value'].toString()),trailing:Switch(value:r['is_active']==true,onChanged:(v)async{await _db.from('grocery_promotions').update({'is_active':v}).eq('id',r['id']);await refresh();})))),
+    ]);
+  });
+  Future<void> _addZone() async {
+    final name=TextEditingController(),city=TextEditingController(),district=TextEditingController();
+    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Tambah Wilayah Ongkir'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:name,decoration:const InputDecoration(labelText:'Nama wilayah')),TextField(controller:city,decoration:const InputDecoration(labelText:'Kota')),TextField(controller:district,decoration:const InputDecoration(labelText:'Kecamatan'))]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Simpan'))]));
+    if(ok==true){try{await _db.from('grocery_shipping_zones').insert({'name':name.text.trim(),'city':city.text.trim(),'district':district.text.trim()});await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_err(e))));}}
+    name.dispose();city.dispose();district.dispose();
+  }
+  Future<void> _addRate(Map<String,dynamic> zone) async {
+    final courier=TextEditingController(text:'Kurir Mitra Sidofast'),service=TextEditingController(text:'Reguler'),fee=TextEditingController(text:'0');
+    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text('Tarif '+zone['name'].toString()),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:courier,decoration:const InputDecoration(labelText:'Kurir')),TextField(controller:service,decoration:const InputDecoration(labelText:'Layanan')),TextField(controller:fee,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Ongkir dasar'))]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Simpan'))]));
+    if(ok==true){try{await _db.from('grocery_shipping_rates').insert({'zone_id':zone['id'],'courier_name':courier.text.trim(),'service_name':service.text.trim(),'base_fee':double.parse(fee.text)});await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_err(e))));}}
+    courier.dispose();service.dispose();fee.dispose();
+  }
+  Widget _shipping()=>FutureBuilder<List<Map<String,dynamic>>>(future:_db.from('grocery_shipping_zones').select('*,grocery_shipping_rates(*)').order('name').then((v)=>List<Map<String,dynamic>>.from(v)),builder:(c,s){
+    if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+    if(s.hasError)return Center(child:Text(_err(s.error!)));
+    final rows=s.data??[];
+    return ListView(padding:const EdgeInsets.all(10),children:[
+      Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:_addZone,icon:const Icon(Icons.add),label:const Text('Tambah Wilayah'))),
+      ...rows.map((z)=>Card(child:ExpansionTile(title:Text(z['name'].toString(),style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(z['city'].toString()+' • '+z['district'].toString()),children:[
+        ...((z['grocery_shipping_rates'] as List?)??[]).map((r)=>ListTile(title:Text(r['courier_name'].toString()+' '+r['service_name'].toString()),subtitle:Text(_rp(r['base_fee'])),trailing:Switch(value:r['is_active']==true,onChanged:(v)async{await _db.from('grocery_shipping_rates').update({'is_active':v}).eq('id',r['id']);await refresh();}))),
+        TextButton.icon(onPressed:()=>_addRate(z),icon:const Icon(Icons.add),label:const Text('Tambah tarif')),
+      ]))),
+    ]);
+  });
+  Widget _settings()=>FutureBuilder<List<Map<String,dynamic>>>(future:_db.from('grocery_admin_settings').select().order('setting_key').then((v)=>List<Map<String,dynamic>>.from(v)),builder:(c,s){
+    if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+    if(s.hasError)return Center(child:Text(_err(s.error!)));
+    final rows=s.data??[];
+    return ListView(padding:const EdgeInsets.all(12),children:[
+      const Card(child:ListTile(leading:Icon(Icons.settings),title:Text('Pengaturan operasional'),subtitle:Text('Perubahan disimpan di database dan tidak memerlukan pembaruan APK.'))),
+      ...rows.map((r)=>Card(child:ListTile(title:Text(r['setting_key'].toString(),style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(r['description'].toString()),trailing:const Icon(Icons.edit),onTap:()=>_editSetting(r)))),
+    ]);
+  });
+  Future<void> _editSetting(Map<String,dynamic> row) async {
+    final current=row['setting_value'];
+    final controller=TextEditingController(text:const JsonEncoder.withIndent('  ').convert(current));
+    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text('Ubah '+row['setting_key'].toString()),content:SizedBox(width:520,child:TextField(controller:controller,maxLines:14,decoration:const InputDecoration(border:OutlineInputBorder(),helperText:'Nilai harus berupa JSON yang valid.'))),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Simpan'))]));
+    if(ok==true){try{final value=jsonDecode(controller.text);if(value is! Map)throw Exception('Format harus berupa objek JSON.');await _db.from('grocery_admin_settings').update({'setting_value':value,'updated_by':_db.auth.currentUser!.id,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('setting_key',row['setting_key']);await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_err(e))));}}
+    controller.dispose();
+  }
+  Future<void> _addSupplier() async {
+    final name=TextEditingController(),phone=TextEditingController(),address=TextEditingController();
+    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Tambah Pemasok'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:name,decoration:const InputDecoration(labelText:'Nama pemasok')),TextField(controller:phone,decoration:const InputDecoration(labelText:'Telepon')),TextField(controller:address,decoration:const InputDecoration(labelText:'Alamat'))]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Simpan'))]));
+    if(ok==true){try{await _db.from('grocery_suppliers').insert({'name':name.text.trim(),'phone':phone.text.trim(),'address':address.text.trim()});await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_err(e))));}}
+    name.dispose();phone.dispose();address.dispose();
+  }
+  Widget _suppliers()=>FutureBuilder<List<Map<String,dynamic>>>(future:_db.from('grocery_suppliers').select().order('name').then((v)=>List<Map<String,dynamic>>.from(v)),builder:(c,s){
+    if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+    if(s.hasError)return Center(child:Text(_err(s.error!)));
+    final rows=s.data??[];
+    return ListView(padding:const EdgeInsets.all(10),children:[
+      Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:_addSupplier,icon:const Icon(Icons.add),label:const Text('Tambah Pemasok'))),
+      ...rows.map((r)=>Card(child:ListTile(title:Text(r['name'].toString()),subtitle:Text(r['phone'].toString()+' • '+r['address'].toString())))),
+    ]);
+  });
+
+}
+),'');await _db.from('grocery_categories').insert({'name':name.text.trim(),'slug':slug,'description':description.text.trim(),'sort_order':100});await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_err(e))));}}
+    name.dispose();description.dispose();
+  }
+  Widget _categories()=>FutureBuilder<List<Map<String,dynamic>>>(future:_db.from('grocery_categories').select().order('sort_order').then((v)=>List<Map<String,dynamic>>.from(v)),builder:(c,s){
+    if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+    if(s.hasError)return Center(child:Text(_err(s.error!)));
+    final rows=s.data??[];
+    return ListView(padding:const EdgeInsets.all(10),children:[
+      Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:_addCategory,icon:const Icon(Icons.add),label:const Text('Tambah Kategori'))),
+      ...rows.map((r)=>Card(child:ListTile(title:Text(r['name'].toString(),style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(r['slug'].toString()+' • '+r['description'].toString()),trailing:Switch(value:r['is_active']==true,onChanged:(v)async{await _db.from('grocery_categories').update({'is_active':v}).eq('id',r['id']);await refresh();})))),
+    ]);
+  });
   Future<void> setOrder(Map<String,dynamic> r,String status)async{try{await _db.from('grocery_orders').update({'order_status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',r['id']);await _db.from('grocery_order_status_history').insert({'order_id':r['id'],'old_status':r['order_status'],'new_status':status,'changed_by':_db.auth.currentUser!.id});await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_err(e))));}}
   Widget _orders()=>FutureBuilder<List<Map<String,dynamic>>>(future:_db.from('grocery_orders').select().order('created_at',ascending:false).then((v)=>List<Map<String,dynamic>>.from(v)),builder:(c,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());if(s.hasError)return Center(child:Text(_err(s.error!)));const statuses=['pending','confirmed','processing','packed','shipped','delivered','completed','cancelled','returned'];final rows=s.data??[];return ListView(padding:const EdgeInsets.all(10),children:rows.map((r)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(r['order_number'].toString(),style:const TextStyle(fontWeight:FontWeight.bold)),Text(_rp(r['grand_total'])+' • Pembayaran '+r['payment_status'].toString()),Text(r['shipping_address_snapshot'].toString()),DropdownButtonFormField<String>(value:statuses.contains(r['order_status'])?r['order_status']:'pending',decoration:const InputDecoration(labelText:'Status pesanan'),items:statuses.map((x)=>DropdownMenuItem(value:x,child:Text(x))).toList(),onChanged:(v){if(v!=null&&v!=r['order_status'])setOrder(r,v);})])))).toList());});
   Widget _simple(String table) {
