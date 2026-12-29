@@ -125,6 +125,7 @@ create table if not exists public.grocery_orders (
   shipping_status text not null default 'awaiting_confirmation',
   order_status text not null default 'pending'
     check (order_status in ('pending','confirmed','processing','packed','shipped','delivered','completed','cancelled','returned')),
+  cash_order_id uuid unique references public.cash_purchase_orders(id) on delete set null,
   payment_provider text not null default 'tipzy',
   payment_status text not null default 'unpaid'
     check (payment_status in ('unpaid','pending','paid','failed','refunded','cancelled')),
@@ -309,6 +310,9 @@ create policy "grocery stores own or admin read" on public.grocery_store_profile
 for select to authenticated using (owner_id=(select auth.uid()) or private.is_admin());
 create policy "grocery stores own create" on public.grocery_store_profiles
 for insert to authenticated with check (owner_id=(select auth.uid()));
+create policy "grocery stores owner update" on public.grocery_store_profiles
+for update to authenticated using (owner_id=(select auth.uid()))
+with check (owner_id=(select auth.uid()));
 create policy "grocery stores admin update" on public.grocery_store_profiles
 for update to authenticated using (private.is_admin())
 with check (private.is_admin());
@@ -428,3 +432,27 @@ insert into public.grocery_admin_settings(setting_key,setting_value,description)
  ('shipping_defaults', '{"default_courier":"Kurir Mitra Sidofast","free_shipping_minimum":0}','Pengaturan awal ongkir'),
  ('store_rules', '{"minimum_order":1,"allow_reorder":true}','Aturan toko dan pemesanan')
 on conflict (setting_key) do nothing;
+
+-- Link Tipzy's existing cash-purchase callback to the distributor order.
+-- The existing Tipzy endpoints, transaction tables and callback function remain unchanged.
+create or replace function public.sync_grocery_order_after_cash_payment()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.payment_status = 'paid'
+     and old.payment_status is distinct from new.payment_status then
+    update public.grocery_orders
+       set payment_status='paid',
+           updated_at=coalesce(new.paid_at,now())
+     where cash_order_id=new.id
+       and payment_status in ('unpaid','pending');
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists sync_grocery_order_after_cash_payment on public.cash_purchase_orders;
+create trigger sync_grocery_order_after_cash_payment
+after update of payment_status on public.cash_purchase_orders
+for each row execute function public.sync_grocery_order_after_cash_payment();
