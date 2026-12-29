@@ -38,7 +38,7 @@ jobs:
           print("Existing application ID retained: id.freshingadget.kreditku")
           PY
 
-      - name: Set Ayo Cuan app identity and launcher icon
+      - name: Set Mitra Sidofast app identity and launcher icon
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -283,9 +283,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
-          name: Mitra Sidofast ${{ steps.version.outputs.version }}
+          name: Ayo Cuan ${{ steps.version.outputs.version }}
           body: |
-            Mitra Sidofast ${{ steps.version.outputs.version }} — rilis aplikasi distributor sembako dan kebutuhan toko.
+            Pembaruan transisi Ayo Cuan ke Mitra Sidofast ${{ steps.version.outputs.version }}. Nama aplikasi dan fitur distributor toko diperbarui.
             Perbaikan pemilih merchant/cabang dan metode pengiriman, serta pencocokan kota untuk status ketersediaan cabang.
           files: build/app/outputs/flutter-apk/app-release.apk
           prerelease: false
