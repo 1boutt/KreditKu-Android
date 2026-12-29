@@ -934,6 +934,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
   Future<void> addVoucher([Map<String, dynamic>? old]) async {
     final code = TextEditingController(text: old?['code']?.toString() ?? '');
     final title = TextEditingController(text: old?['title']?.toString() ?? '');
+    final description = TextEditingController(text: old?['description']?.toString() ?? '');
     final value = TextEditingController(text: old?['discount_value']?.toString() ?? '');
     final minimum = TextEditingController(text: old?['min_purchase']?.toString() ?? '0');
     final max = TextEditingController(text: old?['max_discount']?.toString() ?? '');
@@ -948,6 +949,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
       content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: code, decoration: const InputDecoration(labelText: 'Kode voucher')),
         TextField(controller: title, decoration: const InputDecoration(labelText: 'Nama voucher')),
+        TextField(controller: description, maxLines: 2, decoration: const InputDecoration(labelText: 'Deskripsi voucher')),
         DropdownButtonFormField<String>(value: type, items: const [
           DropdownMenuItem(value: 'percent', child: Text('Persentase')),
           DropdownMenuItem(value: 'fixed', child: Text('Nominal')),
@@ -971,6 +973,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
         final data = {
           'code': code.text.trim().toUpperCase(),
           'title': title.text.trim(),
+          'description': description.text.trim(),
           'discount_type': type,
           'discount_value': double.parse(value.text),
           'min_purchase': double.tryParse(minimum.text) ?? 0,
@@ -989,7 +992,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_err(e))));
       }
     }
-    code.dispose(); title.dispose(); value.dispose(); minimum.dispose(); max.dispose(); quota.dispose(); perCustomer.dispose(); starts.dispose(); ends.dispose(); terms.dispose();
+    code.dispose(); title.dispose(); description.dispose(); value.dispose(); minimum.dispose(); max.dispose(); quota.dispose(); perCustomer.dispose(); starts.dispose(); ends.dispose(); terms.dispose();
   }
 
   Widget _promotions() => FutureBuilder<List<Map<String, dynamic>>>(
@@ -1313,6 +1316,8 @@ class _GroceryAdsCarouselState extends State<GroceryAdsCarousel> {
       final now=DateTime.now().toUtc().toIso8601String();
       final data=await _db.from('grocery_ads').select().eq('is_active',true).inFilter('placement',[widget.placement,'both']).or('starts_at.is.null,starts_at.lte.$now').or('ends_at.is.null,ends_at.gte.$now').order('sort_order').order('created_at',ascending:false);
       if(!mounted)return;
+      timer?.cancel();
+      page=0;
       setState(()=>ads=List<Map<String,dynamic>>.from(data));
       if(ads.length>1){timer=Timer.periodic(const Duration(seconds:4),(t){if(!mounted||!controller.hasClients||ads.isEmpty)return;page=(page+1)%ads.length;controller.animateToPage(page,duration:const Duration(milliseconds:450),curve:Curves.easeInOut);});}
     }catch(_){}
