@@ -62,7 +62,9 @@ class GroceryHomePage extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
+        const GroceryStoreProfileCard(),
+        const SizedBox(height: 8),
         Row(children: [
           const Expanded(child: Text('Kategori', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: _navy))),
           TextButton(onPressed: openCatalog, child: const Text('Lihat semua')),
@@ -121,6 +123,57 @@ class GroceryHomePage extends StatelessWidget {
       ],
     );
   }
+}
+
+class GroceryStoreProfileCard extends StatefulWidget {
+  const GroceryStoreProfileCard({super.key});
+  @override State<GroceryStoreProfileCard> createState()=>_GroceryStoreProfileCardState();
+}
+class _GroceryStoreProfileCardState extends State<GroceryStoreProfileCard> {
+  late Future<Map<String,dynamic>?> future;
+  @override void initState(){super.initState();future=load();}
+  Future<Map<String,dynamic>?> load()=>_db.from('grocery_store_profiles').select().eq('owner_id',_db.auth.currentUser!.id).maybeSingle();
+  Future<void> edit([Map<String,dynamic>? old]) async {
+    final store=TextEditingController(text:old?['store_name']?.toString()??'');
+    final owner=TextEditingController(text:old?['owner_name']?.toString()??'');
+    final phone=TextEditingController(text:old?['phone']?.toString()??'');
+    final address=TextEditingController(text:old?['address']?.toString()??'');
+    final province=TextEditingController(text:old?['province']?.toString()??'');
+    final city=TextEditingController(text:old?['city']?.toString()??'');
+    final district=TextEditingController(text:old?['district']?.toString()??'');
+    final postal=TextEditingController(text:old?['postal_code']?.toString()??'');
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:Text(old==null?'Daftarkan Toko':'Ubah Profil Toko'),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:store,decoration:const InputDecoration(labelText:'Nama toko/warung')),
+        TextField(controller:owner,decoration:const InputDecoration(labelText:'Nama pemilik')),
+        TextField(controller:phone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'Nomor HP')),
+        TextField(controller:address,maxLines:2,decoration:const InputDecoration(labelText:'Alamat lengkap')),
+        TextField(controller:province,decoration:const InputDecoration(labelText:'Provinsi')),
+        TextField(controller:city,decoration:const InputDecoration(labelText:'Kota/Kabupaten')),
+        TextField(controller:district,decoration:const InputDecoration(labelText:'Kecamatan')),
+        TextField(controller:postal,decoration:const InputDecoration(labelText:'Kode pos')),
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Simpan'))],
+    ));
+    if(ok==true){
+      try{
+        final data={'store_name':store.text.trim(),'owner_name':owner.text.trim(),'phone':phone.text.trim(),'address':address.text.trim(),'province':province.text.trim(),'city':city.text.trim(),'district':district.text.trim(),'postal_code':postal.text.trim(),'updated_at':DateTime.now().toUtc().toIso8601String()};
+        if(old==null){data['owner_id']=_db.auth.currentUser!.id;data['verification_status']='pending';await _db.from('grocery_store_profiles').insert(data);}
+        else{await _db.from('grocery_store_profiles').update(data).eq('id',old['id']);}
+        if(mounted)setState(()=>future=load());
+      }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_err(e))));}
+    }
+    store.dispose();owner.dispose();phone.dispose();address.dispose();province.dispose();city.dispose();district.dispose();postal.dispose();
+  }
+  @override Widget build(BuildContext context)=>FutureBuilder<Map<String,dynamic>?>(future:future,builder:(context,snap){
+    if(snap.connectionState!=ConnectionState.done)return const SizedBox.shrink();
+    if(snap.hasError)return const SizedBox.shrink();
+    final row=snap.data;
+    if(row==null)return Card(child:ListTile(leading:const Icon(Icons.store_mall_directory_outlined,color:_blue),title:const Text('Daftarkan Toko Anda'),subtitle:const Text('Lengkapi profil warung untuk pemesanan grosir.'),trailing:const Icon(Icons.chevron_right),onTap:()=>edit()));
+    final status=(row['verification_status']??'pending').toString();
+    return Card(child:ListTile(leading:const Icon(Icons.store,color:_blue),title:Text(row['store_name'].toString(),style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text('Status toko: '+status+' • '+row['city'].toString()),trailing:IconButton(onPressed:()=>edit(row),icon:const Icon(Icons.edit_outlined))));
+  });
 }
 
 class GroceryCatalogPage extends StatefulWidget {
