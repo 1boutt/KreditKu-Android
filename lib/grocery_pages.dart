@@ -199,7 +199,7 @@ class _GroceryCatalogPageState extends State<GroceryCatalogPage> {
   @override void initState() { super.initState(); load(); refreshCartCount(); }
   Future<void> refreshCartCount() async {
     try {
-      final data = await _db.from('grocery_cart_items').select('quantity').eq('customer_id', _db.auth.currentUser!.id);
+      final data = await _db.from('grocery_cart_items').select('product_id,quantity').eq('customer_id', _db.auth.currentUser!.id);
       final count = (data as List).fold<int>(0, (sum, row) => sum + ((row['quantity'] as num?)?.round() ?? 0));
       if (mounted) setState(() {
         cartCount = count;
