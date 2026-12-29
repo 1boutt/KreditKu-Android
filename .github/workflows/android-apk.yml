@@ -132,12 +132,12 @@ jobs:
           test -n "$ANDROID_KEYSTORE_PASSWORD" || (echo "Missing GitHub secret: ANDROID_KEYSTORE_PASSWORD"; exit 1)
           test -n "$ANDROID_KEY_ALIAS" || (echo "Missing GitHub secret: ANDROID_KEY_ALIAS"; exit 1)
           test -n "$ANDROID_KEY_PASSWORD" || (echo "Missing GitHub secret: ANDROID_KEY_PASSWORD"; exit 1)
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/ayo-cuan-release.jks"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/mitra-sidofast-release.jks"
           cat > android/key.properties <<EOF
           storePassword=$ANDROID_KEYSTORE_PASSWORD
           keyPassword=$ANDROID_KEY_PASSWORD
           keyAlias=$ANDROID_KEY_ALIAS
-          storeFile=$RUNNER_TEMP/ayo-cuan-release.jks
+          storeFile=$RUNNER_TEMP/mitra-sidofast-release.jks
           EOF
           python3 - <<'PY'
           from pathlib import Path
@@ -267,7 +267,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Freshin-Gadget-APK
+          name: Mitra-Sidofast-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
@@ -283,9 +283,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
-          name: Ayo Cuan ${{ steps.version.outputs.version }}
+          name: Mitra Sidofast ${{ steps.version.outputs.version }}
           body: |
-            Ayo Cuan ${{ steps.version.outputs.version }} — rilis stabil.
+            Mitra Sidofast ${{ steps.version.outputs.version }} — rilis aplikasi distributor sembako dan kebutuhan toko.
             Perbaikan pemilih merchant/cabang dan metode pengiriman, serta pencocokan kota untuk status ketersediaan cabang.
           files: build/app/outputs/flutter-apk/app-release.apk
           prerelease: false
