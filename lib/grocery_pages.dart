@@ -570,7 +570,7 @@ class GroceryAdminPage extends StatefulWidget {
   @override State<GroceryAdminPage> createState() => _GroceryAdminPageState();
 }
 class _GroceryAdminPageState extends State<GroceryAdminPage> {
-  int section = 0;
+  int section = 2;
   final labels = const ['Produk', 'Kategori', 'Persetujuan Toko', 'Pesanan', 'Retur', 'Voucher', 'Promo', 'Pengiriman', 'Pemasok', 'Pengaturan', 'Iklan'];
 
   @override
