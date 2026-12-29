@@ -296,8 +296,10 @@ for select to authenticated using (is_active or private.is_admin());
 create policy "grocery products admin manage" on public.grocery_products
 for all to authenticated using (private.is_admin()) with check (private.is_admin());
 
-create policy "grocery tier prices public read" on public.grocery_product_tier_prices
-for select to anon, authenticated using (exists(select 1 from public.grocery_products p where p.id=product_id and p.is_active) or private.is_admin());
+create policy "grocery tier prices anon read active" on public.grocery_product_tier_prices
+for select to anon using (exists(select 1 from public.grocery_products p where p.id=product_id and p.is_active));
+create policy "grocery tier prices signed in read active or admin" on public.grocery_product_tier_prices
+for select to authenticated using (exists(select 1 from public.grocery_products p where p.id=product_id and p.is_active) or private.is_admin());
 create policy "grocery tier prices admin manage" on public.grocery_product_tier_prices
 for all to authenticated using (private.is_admin()) with check (private.is_admin());
 
@@ -354,8 +356,10 @@ for select to authenticated using (is_active or private.is_admin());
 create policy "grocery shipping zones admin manage" on public.grocery_shipping_zones
 for all to authenticated using (private.is_admin()) with check (private.is_admin());
 
-create policy "grocery shipping rates active read" on public.grocery_shipping_rates
-for select to anon, authenticated using ((is_active and exists(select 1 from public.grocery_shipping_zones z where z.id=zone_id and z.is_active)) or private.is_admin());
+create policy "grocery shipping rates anon active read" on public.grocery_shipping_rates
+for select to anon using (is_active and exists(select 1 from public.grocery_shipping_zones z where z.id=zone_id and z.is_active));
+create policy "grocery shipping rates signed in active read or admin" on public.grocery_shipping_rates
+for select to authenticated using ((is_active and exists(select 1 from public.grocery_shipping_zones z where z.id=zone_id and z.is_active)) or private.is_admin());
 create policy "grocery shipping rates admin manage" on public.grocery_shipping_rates
 for all to authenticated using (private.is_admin()) with check (private.is_admin());
 
