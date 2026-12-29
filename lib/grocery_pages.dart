@@ -501,7 +501,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
           final ext = pickedImage!.name.split('.').last.toLowerCase();
           imagePath = 'products/' + DateTime.now().microsecondsSinceEpoch.toString() + '.' + ext;
           final mime = ext == 'png' ? 'image/png' : ext == 'webp' ? 'image/webp' : 'image/jpeg';
-          await _db.storage.from('grocery-product-images').upload(imagePath!, File(pickedImage!.path), fileOptions: FileOptions(contentType: mime, upsert: true));
+          await _db.storage.from('grocery-product-images').upload(imagePath, File(pickedImage!.path), fileOptions: FileOptions(contentType: mime, upsert: true));
         }
         final data = {
           'name': name.text.trim(),
