@@ -456,3 +456,22 @@ drop trigger if exists sync_grocery_order_after_cash_payment on public.cash_purc
 create trigger sync_grocery_order_after_cash_payment
 after update of payment_status on public.cash_purchase_orders
 for each row execute function public.sync_grocery_order_after_cash_payment();
+
+create or replace function public.guard_grocery_store_profile_owner_update()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if old.owner_id=(select auth.uid()) and not private.is_admin() then
+    new.owner_id := old.owner_id;
+    new.verification_status := old.verification_status;
+    new.is_active := old.is_active;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists guard_grocery_store_profile_owner_update on public.grocery_store_profiles;
+create trigger guard_grocery_store_profile_owner_update
+before update on public.grocery_store_profiles
+for each row execute function public.guard_grocery_store_profile_owner_update();
