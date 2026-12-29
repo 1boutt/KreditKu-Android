@@ -1409,7 +1409,7 @@ class _LoginPageState extends State<LoginPage> {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'Upgrade HP impianmu bareng Mitra Sidofast!',
+                    'Belanja grosir kebutuhan warung bersama Mitra Sidofast!',
                     style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17, height: 1.2),
                   ),
                 ),
