@@ -1227,7 +1227,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
     )));
     if(ok==true){
       try{
-        if(image!=null){final ext=image.name.split('.').last.toLowerCase();imagePath='ads/${DateTime.now().microsecondsSinceEpoch}.$ext';final mime=ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg';await _db.storage.from('grocery-ad-images').upload(imagePath,File(image.path),fileOptions:FileOptions(contentType:mime,upsert:true));}
+        final selectedImage=image;if(selectedImage!=null){final ext=selectedImage.name.split('.').last.toLowerCase();imagePath='ads/${DateTime.now().microsecondsSinceEpoch}.$ext';final mime=ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg';await _db.storage.from('grocery-ad-images').upload(imagePath,File(selectedImage.path),fileOptions:FileOptions(contentType:mime,upsert:true));}
         if(imagePath==null||imagePath.isEmpty)throw Exception('Pilih gambar iklan terlebih dahulu.');
         final data={'title':title.text.trim(),'image_path':imagePath,'placement':placement,'target_url':url.text.trim().isEmpty?null:url.text.trim(),'sort_order':int.tryParse(order.text)??0,'starts_at':starts.text.trim().isEmpty?null:DateTime.parse(starts.text.trim()).toUtc().toIso8601String(),'ends_at':ends.text.trim().isEmpty?null:DateTime.parse(ends.text.trim()).toUtc().toIso8601String(),'updated_at':DateTime.now().toUtc().toIso8601String()};
         if(old==null){await _db.from('grocery_ads').insert({...data,'created_by':_db.auth.currentUser!.id,'is_active':true});}else{await _db.from('grocery_ads').update(data).eq('id',old['id']);}
