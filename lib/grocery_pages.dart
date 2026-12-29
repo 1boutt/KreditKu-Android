@@ -688,7 +688,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
     ));
     if (ok == true && name.text.trim().isNotEmpty) {
       try {
-        final slug = name.text.toLowerCase().trim().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-|-, '');
+        final slug = name.text.toLowerCase().trim().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-|-
         await _db.from('grocery_categories').insert({'name': name.text.trim(), 'slug': slug, 'description': description.text.trim(), 'sort_order': 100});
         await refresh();
       } catch (e) {
@@ -1130,8 +1130,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
     }
     controller.dispose();
   }
-}
-), '');
+}), '');
         await _db.from('grocery_categories').insert({'name': name.text.trim(), 'slug': slug, 'description': description.text.trim(), 'sort_order': 100});
         await refresh();
       } catch (e) {
@@ -1158,6 +1157,26 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
           }),
         ))),
       ]);
+    },
+  );
+
+  Widget _stores()=>FutureBuilder<List<Map<String,dynamic>>>(
+    future:_db.from('grocery_store_profiles').select().order('created_at',ascending:false).then((v)=>List<Map<String,dynamic>>.from(v)),
+    builder:(context,snap){
+      if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+      if(snap.hasError)return Center(child:Text(_err(snap.error!)));
+      final rows=snap.data??[];
+      return ListView(padding:const EdgeInsets.all(10),children:rows.map((r)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(r['store_name'].toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
+        Text(r['owner_name'].toString()+' • '+r['phone'].toString()),
+        Text(r['address'].toString()+' • '+r['city'].toString()),
+        DropdownButtonFormField<String>(value:['pending','approved','rejected'].contains(r['verification_status'])?r['verification_status']:'pending',decoration:const InputDecoration(labelText:'Verifikasi toko'),items:const[
+          DropdownMenuItem(value:'pending',child:Text('Menunggu')),
+          DropdownMenuItem(value:'approved',child:Text('Disetujui')),
+          DropdownMenuItem(value:'rejected',child:Text('Ditolak')),
+        ],onChanged:(v)async{if(v!=null){await _db.from('grocery_store_profiles').update({'verification_status':v,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',r['id']);await refresh();}}),
+        SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Akun toko aktif'),value:r['is_active']==true,onChanged:(v)async{await _db.from('grocery_store_profiles').update({'is_active':v,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',r['id']);await refresh();}),
+      ])))).toList());
     },
   );
 
@@ -1217,6 +1236,35 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
           ),
         ]),
       ))).toList());
+    },
+  );
+
+  Future<void> setReturn(Map<String,dynamic> row,String status) async {
+    try {
+      await _db.from('grocery_return_requests').update({
+        'status':status,
+        'reviewed_by':_db.auth.currentUser!.id,
+        'reviewed_at':DateTime.now().toUtc().toIso8601String(),
+        'updated_at':DateTime.now().toUtc().toIso8601String(),
+      }).eq('id',row['id']);
+      await refresh();
+    } catch(e) {
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_err(e))));
+    }
+  }
+  Widget _returns()=>FutureBuilder<List<Map<String,dynamic>>>(
+    future:_db.from('grocery_return_requests').select().order('created_at',ascending:false).then((v)=>List<Map<String,dynamic>>.from(v)),
+    builder:(context,snap){
+      if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+      if(snap.hasError)return Center(child:Text(_err(snap.error!)));
+      const statuses=['submitted','reviewing','approved','rejected','received','refunded','closed'];
+      final rows=snap.data??[];
+      return ListView(padding:const EdgeInsets.all(10),children:rows.map((r)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text('Pesanan '+r['order_id'].toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
+        Text('Alasan: '+r['reason'].toString()),
+        Text(r['description'].toString()),
+        DropdownButtonFormField<String>(value:statuses.contains(r['status'])?r['status']:'submitted',decoration:const InputDecoration(labelText:'Status retur'),items:statuses.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v){if(v!=null&&v!=r['status'])setReturn(r,v);}),
+      ])))).toList());
     },
   );
 
@@ -1413,12 +1461,16 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
     final courier = TextEditingController(text: 'Kurir Mitra Sidofast');
     final service = TextEditingController(text: 'Reguler');
     final fee = TextEditingController(text: '0');
+    final perKg = TextEditingController(text: '0');
+    final freeMin = TextEditingController();
     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       title: Text('Tarif ' + zone['name'].toString()),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: courier, decoration: const InputDecoration(labelText: 'Kurir')),
         TextField(controller: service, decoration: const InputDecoration(labelText: 'Layanan')),
         TextField(controller: fee, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Ongkir dasar')),
+        TextField(controller: perKg, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Biaya per kg')),
+        TextField(controller: freeMin, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Gratis ongkir minimum belanja')),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
@@ -1427,13 +1479,13 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
     ));
     if (ok == true) {
       try {
-        await _db.from('grocery_shipping_rates').insert({'zone_id': zone['id'], 'courier_name': courier.text.trim(), 'service_name': service.text.trim(), 'base_fee': double.parse(fee.text)});
+        await _db.from('grocery_shipping_rates').insert({'zone_id': zone['id'], 'courier_name': courier.text.trim(), 'service_name': service.text.trim(), 'base_fee': double.parse(fee.text), 'per_kg_fee': double.tryParse(perKg.text) ?? 0, 'free_shipping_minimum': double.tryParse(freeMin.text)});
         await refresh();
       } catch (e) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_err(e))));
       }
     }
-    courier.dispose(); service.dispose(); fee.dispose();
+    courier.dispose(); service.dispose(); fee.dispose(); perKg.dispose(); freeMin.dispose();
   }
 
   Widget _suppliers() => FutureBuilder<List<Map<String, dynamic>>>(
