@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -62,6 +63,8 @@ class GroceryHomePage extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        const GroceryAdsCarousel(placement: 'home'),
         const SizedBox(height: 12),
         const GroceryStoreProfileCard(),
         const SizedBox(height: 8),
@@ -187,8 +190,17 @@ class _GroceryCatalogPageState extends State<GroceryCatalogPage> {
   List<Map<String, dynamic>> categories = [];
   List<Map<String, dynamic>> products = [];
   bool loading = true;
+  int cartCount = 0;
+  bool categoriesExpanded = false;
 
-  @override void initState() { super.initState(); load(); }
+  @override void initState() { super.initState(); load(); refreshCartCount(); }
+  Future<void> refreshCartCount() async {
+    try {
+      final data = await _db.from('grocery_cart_items').select('quantity').eq('customer_id', _db.auth.currentUser!.id);
+      final count = (data as List).fold<int>(0, (sum, row) => sum + ((row['quantity'] as num?)?.round() ?? 0));
+      if (mounted) setState(() => cartCount = count);
+    } catch (_) {}
+  }
   @override void dispose() { search.dispose(); super.dispose(); }
 
   Future<void> load() async {
@@ -221,6 +233,7 @@ class _GroceryCatalogPageState extends State<GroceryCatalogPage> {
         'quantity': quantity,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       }, onConflict: 'customer_id,product_id');
+      await refreshCartCount();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Produk masuk keranjang.')));
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_err(e))));
@@ -244,18 +257,28 @@ class _GroceryCatalogPageState extends State<GroceryCatalogPage> {
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Cari sembako dan kebutuhan toko', border: OutlineInputBorder(), isDense: true),
           )),
-          IconButton.filledTonal(onPressed: widget.openCart, icon: const Icon(Icons.shopping_cart)),
+          Stack(clipBehavior: Clip.none, children: [
+            IconButton.filledTonal(onPressed: widget.openCart, icon: const Icon(Icons.shopping_cart)),
+            if (cartCount > 0) Positioned(right: 0, top: 0, child: Container(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2), decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle), child: Text(cartCount > 99 ? '99+' : '$cartCount', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)))),
+          ]),
         ]),
       ),
-      SizedBox(
-        height: 48,
-        child: ListView(scrollDirection: Axis.horizontal, children: [
-          Padding(padding: const EdgeInsets.all(4), child: ChoiceChip(label: const Text('Semua'), selected: category == 'all', onSelected: (_) => setState(() => category = 'all'))),
-          ...categories.map((c) => Padding(
-            padding: const EdgeInsets.all(4),
-            child: ChoiceChip(label: Text(c['name'].toString()), selected: category == c['id'].toString(), onSelected: (_) => setState(() => category = c['id'].toString())),
-          )),
-        ]),
+      Card(
+        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+        child: ExpansionTile(
+          initiallyExpanded: false,
+          title: Text(category == 'all' ? 'Kategori produk' : categories.firstWhere((c) => c['id'].toString() == category, orElse: () => {'name':'Kategori produk'})['name'].toString()),
+          subtitle: Text('${categories.length} kategori • ketuk untuk menampilkan'),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+              child: Wrap(spacing: 8, runSpacing: 6, children: [
+                ChoiceChip(label: const Text('Semua'), selected: category == 'all', onSelected: (_) => setState(() => category = 'all')),
+                ...categories.map((c) => ChoiceChip(label: Text(c['name'].toString()), selected: category == c['id'].toString(), onSelected: (_) => setState(() => category = c['id'].toString()))),
+              ]),
+            ),
+          ],
+        ),
       ),
       Expanded(
         child: loading
@@ -336,42 +359,92 @@ class _GroceryCartPageState extends State<GroceryCartPage> {
   }
 
   Future<void> submit() async {
-    final name = TextEditingController();
-    final phone = TextEditingController();
-    final address = TextEditingController();
-    final city = TextEditingController();
-    final postal = TextEditingController();
     final voucher = TextEditingController();
+    List<Map<String, dynamic>> addresses = [];
+    try {
+      final data = await _db.from('grocery_customer_addresses').select().eq('customer_id', _db.auth.currentUser!.id).order('is_default', ascending: false).order('created_at', ascending: false);
+      addresses = List<Map<String, dynamic>>.from(data);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Alamat tersimpan belum dapat dimuat: ${_err(e)}')));
+      voucher.dispose();
+      return;
+    }
+    String? selectedId = addresses.isEmpty ? null : addresses.first['id'].toString();
     final result = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => StatefulBuilder(builder: (ctx, local) => AlertDialog(
         title: const Text('Alamat Pengiriman'),
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: name, decoration: const InputDecoration(labelText: 'Nama penerima')),
-          TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Nomor HP')),
-          TextField(controller: address, maxLines: 2, decoration: const InputDecoration(labelText: 'Alamat lengkap')),
-          TextField(controller: city, decoration: const InputDecoration(labelText: 'Kota')),
-          TextField(controller: postal, decoration: const InputDecoration(labelText: 'Kode pos')),
-          TextField(controller: voucher, decoration: const InputDecoration(labelText: 'Kode voucher (opsional)')),
+          if (addresses.isEmpty) const Padding(padding: EdgeInsets.only(bottom: 10), child: Text('Belum ada alamat tersimpan. Tambahkan alamat pengiriman terlebih dahulu.')),
+          if (addresses.isNotEmpty) DropdownButtonFormField<String>(
+            value: selectedId,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Pilih alamat tersimpan'),
+            items: addresses.map((a) => DropdownMenuItem(value: a['id'].toString(), child: Text('${a['address_label']} • ${a['recipient_name']} — ${a['city']}', overflow: TextOverflow.ellipsis))).toList(),
+            onChanged: (v) => local(() => selectedId = v),
+          ),
+          Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+            onPressed: () async {
+              final label = TextEditingController(text: 'Rumah');
+              final name = TextEditingController();
+              final phone = TextEditingController();
+              final street = TextEditingController();
+              final province = TextEditingController();
+              final city = TextEditingController();
+              final district = TextEditingController();
+              final subdistrict = TextEditingController();
+              final postal = TextEditingController();
+              final saved = await showDialog<Map<String, dynamic>>(context: ctx, builder: (dctx) => AlertDialog(
+                title: const Text('Tambah Alamat Baru'),
+                content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  TextField(controller: label, decoration: const InputDecoration(labelText: 'Label alamat (Rumah/Toko)')),
+                  TextField(controller: name, decoration: const InputDecoration(labelText: 'Nama penerima')),
+                  TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Nomor HP')),
+                  TextField(controller: street, maxLines: 2, decoration: const InputDecoration(labelText: 'Alamat lengkap')),
+                  TextField(controller: province, decoration: const InputDecoration(labelText: 'Provinsi')),
+                  TextField(controller: city, decoration: const InputDecoration(labelText: 'Kota/Kabupaten')),
+                  TextField(controller: district, decoration: const InputDecoration(labelText: 'Kecamatan')),
+                  TextField(controller: subdistrict, decoration: const InputDecoration(labelText: 'Kelurahan/Desa')),
+                  TextField(controller: postal, decoration: const InputDecoration(labelText: 'Kode pos')),
+                ])),
+                actions: [TextButton(onPressed: () => Navigator.pop(dctx), child: const Text('Batal')), FilledButton(onPressed: () => Navigator.pop(dctx, {
+                  'address_label': label.text.trim(), 'recipient_name': name.text.trim(), 'recipient_phone': phone.text.trim(),
+                  'street': street.text.trim(), 'province': province.text.trim(), 'city': city.text.trim(),
+                  'district': district.text.trim(), 'subdistrict': subdistrict.text.trim(), 'postal_code': postal.text.trim(),
+                }), child: const Text('Simpan Alamat'))],
+              ));
+              for (final c in [label,name,phone,street,province,city,district,subdistrict,postal]) { c.dispose(); }
+              if (saved == null) return;
+              if ([saved['recipient_name'],saved['recipient_phone'],saved['street'],saved['city']].any((v) => v.toString().isEmpty)) {
+                ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Lengkapi nama, nomor HP, alamat, dan kota.')));
+                return;
+              }
+              try {
+                final inserted = await _db.from('grocery_customer_addresses').insert({...saved, 'customer_id': _db.auth.currentUser!.id}).select().single();
+                local(() { addresses.add(Map<String,dynamic>.from(inserted)); selectedId = inserted['id'].toString(); });
+              } catch (e) { ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(_err(e)))); }
+            },
+            icon: const Icon(Icons.add_location_alt_outlined), label: const Text('Tambah alamat pengiriman baru'),
+          )),
+          TextField(controller: voucher, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Kode voucher (opsional)')),
         ])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, {
-            'recipient_name': name.text.trim(),
-            'recipient_phone': phone.text.trim(),
-            'street': address.text.trim(),
-            'city': city.text.trim(),
-            'postal_code': postal.text.trim(),
-            'shipping_method': 'Kurir Mitra Sidofast',
-            'voucher_code': voucher.text.trim().toUpperCase(),
-          }), child: const Text('Lanjutkan')),
+          FilledButton(onPressed: selectedId == null ? null : () {
+            final a = addresses.firstWhere((x) => x['id'].toString() == selectedId);
+            Navigator.pop(ctx, {
+              'recipient_name': a['recipient_name'], 'recipient_phone': a['recipient_phone'],
+              'street': a['street'], 'province': a['province'], 'city': a['city'],
+              'district': a['district'], 'subdistrict': a['subdistrict'], 'postal_code': a['postal_code'],
+              'shipping_method': 'Kurir Mitra Sidofast', 'voucher_code': voucher.text.trim().toUpperCase(),
+              'saved_address_id': a['id'],
+            });
+          }, child: const Text('Lanjutkan Checkout')),
         ],
-      ),
+      )),
     );
-    name.dispose(); phone.dispose(); address.dispose(); city.dispose(); postal.dispose(); voucher.dispose();
-    if (result != null && [result['recipient_name'], result['recipient_phone'], result['street'], result['city']].every((v) => v.toString().isNotEmpty)) {
-      await widget.checkout(result);
-    }
+    voucher.dispose();
+    if (result != null) await widget.checkout(result);
   }
 
   @override
@@ -495,7 +568,7 @@ class GroceryAdminPage extends StatefulWidget {
 }
 class _GroceryAdminPageState extends State<GroceryAdminPage> {
   int section = 0;
-  final labels = const ['Produk', 'Kategori', 'Toko', 'Pesanan', 'Retur', 'Voucher', 'Promo', 'Pengiriman', 'Pemasok', 'Pengaturan'];
+  final labels = const ['Produk', 'Kategori', 'Persetujuan Toko', 'Pesanan', 'Retur', 'Voucher', 'Promo', 'Pengiriman', 'Pemasok', 'Pengaturan', 'Iklan'];
 
   @override
   Widget build(BuildContext context) => Column(children: [
@@ -504,7 +577,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
       child: ChoiceChip(label: Text(labels[i]), selected: section == i, onSelected: (_) => setState(() => section = i)),
     )))),
     Expanded(child: IndexedStack(index: section, children: [
-      _products(), _categories(), _stores(), _orders(), _returns(), _vouchers(), _promotions(), _shipping(), _suppliers(), _settings(),
+      _products(), _categories(), _stores(), _orders(), _returns(), _vouchers(), _promotions(), _shipping(), _suppliers(), _settings(), _ads(),
     ])),
   ]);
 
@@ -835,6 +908,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
       return ListView(padding: const EdgeInsets.all(10), children: [
         Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: addVoucher, icon: const Icon(Icons.add), label: const Text('Buat Voucher'))),
         ...rows.map((r) => Card(child: ListTile(
+          onTap: () => addVoucher(r),
           title: Text(r['code'].toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
           subtitle: Text(r['title'].toString() + ' • ' + r['discount_value'].toString() + (r['discount_type'] == 'percent' ? '%' : '') + ' • Min ' + _rp(r['min_purchase'])),
           trailing: Switch(value: r['is_active'] == true, onChanged: (v) async {
@@ -846,19 +920,20 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
     },
   );
 
-  Future<void> addVoucher() async {
-    final code = TextEditingController();
-    final title = TextEditingController();
-    final value = TextEditingController();
-    final minimum = TextEditingController(text: '0');
-    final max = TextEditingController();
-    final quota = TextEditingController();
-    final perCustomer = TextEditingController(text: '1');
-    final starts = TextEditingController();
-    final ends = TextEditingController();
-    String type = 'percent';
+  Future<void> addVoucher([Map<String, dynamic>? old]) async {
+    final code = TextEditingController(text: old?['code']?.toString() ?? '');
+    final title = TextEditingController(text: old?['title']?.toString() ?? '');
+    final value = TextEditingController(text: old?['discount_value']?.toString() ?? '');
+    final minimum = TextEditingController(text: old?['min_purchase']?.toString() ?? '0');
+    final max = TextEditingController(text: old?['max_discount']?.toString() ?? '');
+    final quota = TextEditingController(text: old?['usage_quota']?.toString() ?? '');
+    final perCustomer = TextEditingController(text: old?['per_customer_limit']?.toString() ?? '1');
+    final starts = TextEditingController(text: old?['starts_at']?.toString() ?? '');
+    final ends = TextEditingController(text: old?['ends_at']?.toString() ?? '');
+    final terms = TextEditingController(text: old?['terms_conditions']?.toString() ?? '');
+    String type = old?['discount_type']?.toString() ?? 'percent';
     final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, local) => AlertDialog(
-      title: const Text('Buat Voucher'),
+      title: Text(old == null ? 'Buat Voucher' : 'Ubah Voucher & Syarat'),
       content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: code, decoration: const InputDecoration(labelText: 'Kode voucher')),
         TextField(controller: title, decoration: const InputDecoration(labelText: 'Nama voucher')),
@@ -867,12 +942,14 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
           DropdownMenuItem(value: 'fixed', child: Text('Nominal')),
         ], onChanged: (v) => local(() => type = v ?? 'percent')),
         TextField(controller: value, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Nilai diskon')),
+        TextField(controller: terms, maxLines: 3, decoration: const InputDecoration(labelText: 'Syarat & ketentuan promo')),
         TextField(controller: minimum, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Minimum belanja')),
         TextField(controller: max, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Maksimum diskon')),
         TextField(controller: quota, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Kuota total')),
         TextField(controller: perCustomer, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Batas per pelanggan')),
         TextField(controller: starts, decoration: const InputDecoration(labelText: 'Mulai berlaku (ISO, opsional)')),
         TextField(controller: ends, decoration: const InputDecoration(labelText: 'Berakhir (ISO, opsional)')),
+        TextField(controller: terms, maxLines: 3, decoration: const InputDecoration(labelText: 'Syarat & ketentuan voucher', hintText: 'Contoh: hanya untuk toko terverifikasi, tidak dapat digabung promo lain.')),
       ])),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
@@ -881,7 +958,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
     )));
     if (ok == true) {
       try {
-        await _db.from('grocery_vouchers').insert({
+        final data = {
           'code': code.text.trim().toUpperCase(),
           'title': title.text.trim(),
           'discount_type': type,
@@ -890,17 +967,19 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
           'max_discount': double.tryParse(max.text),
           'usage_quota': int.tryParse(quota.text),
           'per_customer_limit': int.tryParse(perCustomer.text) ?? 1,
+          'terms_conditions': terms.text.trim(),
           'starts_at': starts.text.trim().isEmpty ? null : DateTime.parse(starts.text.trim()).toUtc().toIso8601String(),
           'ends_at': ends.text.trim().isEmpty ? null : DateTime.parse(ends.text.trim()).toUtc().toIso8601String(),
           'is_active': false,
           'created_by': _db.auth.currentUser!.id,
-        });
+        };
+        if (old == null) { await _db.from('grocery_vouchers').insert(data); } else { await _db.from('grocery_vouchers').update(data).eq('id', old['id']); }
         await refresh();
       } catch (e) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_err(e))));
       }
     }
-    code.dispose(); title.dispose(); value.dispose(); minimum.dispose(); max.dispose(); quota.dispose(); perCustomer.dispose(); starts.dispose(); ends.dispose();
+    code.dispose(); title.dispose(); value.dispose(); minimum.dispose(); max.dispose(); quota.dispose(); perCustomer.dispose(); starts.dispose(); ends.dispose(); terms.dispose();
   }
 
   Widget _promotions() => FutureBuilder<List<Map<String, dynamic>>>(
@@ -912,6 +991,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
       return ListView(padding: const EdgeInsets.all(10), children: [
         Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: addPromotion, icon: const Icon(Icons.add), label: const Text('Tambah Promo'))),
         ...rows.map((r) => Card(child: ListTile(
+          onTap: () => addPromotion(r),
           title: Text(r['title'].toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
           subtitle: Text(r['description'].toString() + ' • ' + r['discount_value'].toString()),
           trailing: Switch(value: r['is_active'] == true, onChanged: (v) async {
@@ -923,13 +1003,14 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
     },
   );
 
-  Future<void> addPromotion() async {
-    final title = TextEditingController();
-    final description = TextEditingController();
-    final value = TextEditingController();
-    String type = 'percent';
+  Future<void> addPromotion([Map<String, dynamic>? old]) async {
+    final title = TextEditingController(text: old?['title']?.toString() ?? '');
+    final description = TextEditingController(text: old?['description']?.toString() ?? '');
+    final value = TextEditingController(text: old?['discount_value']?.toString() ?? '');
+    final terms = TextEditingController(text: old?['terms_conditions']?.toString() ?? '');
+    String type = old?['discount_type']?.toString() ?? 'percent';
     final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, local) => AlertDialog(
-      title: const Text('Tambah Promo'),
+      title: Text(old == null ? 'Tambah Promo' : 'Ubah Promo & Syarat'),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: title, decoration: const InputDecoration(labelText: 'Nama promo')),
         TextField(controller: description, decoration: const InputDecoration(labelText: 'Deskripsi')),
@@ -946,19 +1027,21 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
     )));
     if (ok == true) {
       try {
-        await _db.from('grocery_promotions').insert({
+        final data = {
           'title': title.text.trim(),
           'description': description.text.trim(),
           'discount_type': type,
           'discount_value': double.parse(value.text),
-          'is_active': false,
-        });
+          'terms_conditions': terms.text.trim(),
+          'is_active': old?['is_active'] == true,
+        };
+        if (old == null) { await _db.from('grocery_promotions').insert(data); } else { await _db.from('grocery_promotions').update(data).eq('id', old['id']); }
         await refresh();
       } catch (e) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_err(e))));
       }
     }
-    title.dispose(); description.dispose(); value.dispose();
+    title.dispose(); description.dispose(); value.dispose(); terms.dispose();
   }
 
   Widget _shipping() => FutureBuilder<List<Map<String, dynamic>>>(
@@ -1086,6 +1169,70 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
     name.dispose(); phone.dispose(); address.dispose();
   }
 
+
+  Widget _ads() => FutureBuilder<List<Map<String,dynamic>>>(
+    future: _db.from('grocery_ads').select().order('placement').order('sort_order').order('created_at', ascending: false).then((v)=>List<Map<String,dynamic>>.from(v)),
+    builder: (context,snap) {
+      if (snap.connectionState != ConnectionState.done) return const Center(child:CircularProgressIndicator());
+      if (snap.hasError) return Center(child:Text(_err(snap.error!)));
+      final rows=snap.data??[];
+      return ListView(padding:const EdgeInsets.all(10),children:[
+        const Card(child:ListTile(leading:Icon(Icons.campaign_outlined),title:Text('Iklan gambar dinamis'),subtitle:Text('Jumlah iklan tidak dibatasi. Perubahan langsung tampil di aplikasi anggota dan halaman pendaftaran.'))),
+        Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:()=>editAd(),icon:const Icon(Icons.add_photo_alternate_outlined),label:const Text('Tambah Iklan'))),
+        ...rows.map((r){
+          final path=(r['image_path']??'').toString();
+          final url=path.isEmpty?'':_db.storage.from('grocery-ad-images').getPublicUrl(path);
+          return Card(child:ListTile(
+            leading:url.isEmpty?const Icon(Icons.image):Image.network(url,width:76,height:54,fit:BoxFit.cover),
+            title:Text(r['title'].toString(),maxLines:1,overflow:TextOverflow.ellipsis),
+            subtitle:Text('Tampilan: ${r['placement']} • Urutan: ${r['sort_order']}'),
+            onTap:()=>editAd(r),
+            trailing:Switch(value:r['is_active']==true,onChanged:(v)async{await _db.from('grocery_ads').update({'is_active':v,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',r['id']);await refresh();}),
+          ));
+        }),
+      ]);
+    },
+  );
+
+  Future<void> editAd([Map<String,dynamic>? old]) async {
+    final title=TextEditingController(text:old?['title']?.toString()??'');
+    final url=TextEditingController(text:old?['target_url']?.toString()??'');
+    final order=TextEditingController(text:old?['sort_order']?.toString()??'0');
+    final starts=TextEditingController(text:old?['starts_at']?.toString()??'');
+    final ends=TextEditingController(text:old?['ends_at']?.toString()??'');
+    String placement=old?['placement']?.toString()??'home';
+    String? imagePath=old?['image_path']?.toString();
+    XFile? image;
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,local)=>AlertDialog(
+      title:Text(old==null?'Tambah Iklan Gambar':'Ubah Iklan Gambar'),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:title,decoration:const InputDecoration(labelText:'Judul iklan')),
+        DropdownButtonFormField<String>(value:placement,decoration:const InputDecoration(labelText:'Tampilan'),items:const[
+          DropdownMenuItem(value:'home',child:Text('Slide Beranda')),
+          DropdownMenuItem(value:'signup',child:Text('Slide Pendaftaran Akun')),
+          DropdownMenuItem(value:'both',child:Text('Beranda dan Pendaftaran')),
+        ],onChanged:(v)=>local(()=>placement=v??'home')),
+        TextField(controller:url,decoration:const InputDecoration(labelText:'Link tujuan (opsional)')),
+        TextField(controller:order,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Urutan slide')),
+        TextField(controller:starts,decoration:const InputDecoration(labelText:'Mulai tayang (ISO opsional)')),
+        TextField(controller:ends,decoration:const InputDecoration(labelText:'Akhir tayang (ISO opsional)')),
+        OutlinedButton.icon(onPressed:()async{final f=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:88,maxWidth:1800);if(f!=null)local(()=>image=f);},icon:const Icon(Icons.photo_library_outlined),label:Text(image?.name??(imagePath==null?'Pilih gambar iklan':'Ganti gambar iklan'))),
+        if(old!=null) Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()async{final confirm=await showDialog<bool>(context:ctx,builder:(d)=>AlertDialog(title:const Text('Hapus iklan?'),content:const Text('Iklan ini akan dihapus dari semua tampilan.'),actions:[TextButton(onPressed:()=>Navigator.pop(d,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(d,true),child:const Text('Hapus'))]));if(confirm==true){await _db.from('grocery_ads').delete().eq('id',old['id']);if(ctx.mounted)Navigator.pop(ctx,false);}},icon:const Icon(Icons.delete_outline,color:Colors.red),label:const Text('Hapus iklan',style:TextStyle(color:Colors.red)))),
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Simpan'))],
+    )));
+    if(ok==true){
+      try{
+        if(image!=null){final ext=image!.name.split('.').last.toLowerCase();imagePath='ads/${DateTime.now().microsecondsSinceEpoch}.$ext';final mime=ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg';await _db.storage.from('grocery-ad-images').upload(imagePath!,File(image!.path),fileOptions:FileOptions(contentType:mime,upsert:true));}
+        if(imagePath==null||imagePath!.isEmpty)throw Exception('Pilih gambar iklan terlebih dahulu.');
+        final data={'title':title.text.trim(),'image_path':imagePath,'placement':placement,'target_url':url.text.trim().isEmpty?null:url.text.trim(),'sort_order':int.tryParse(order.text)??0,'starts_at':starts.text.trim().isEmpty?null:DateTime.parse(starts.text.trim()).toUtc().toIso8601String(),'ends_at':ends.text.trim().isEmpty?null:DateTime.parse(ends.text.trim()).toUtc().toIso8601String(),'updated_at':DateTime.now().toUtc().toIso8601String()};
+        if(old==null){await _db.from('grocery_ads').insert({...data,'created_by':_db.auth.currentUser!.id,'is_active':true});}else{await _db.from('grocery_ads').update(data).eq('id',old['id']);}
+        await refresh();
+      }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_err(e))));}
+    }
+    title.dispose();url.dispose();order.dispose();starts.dispose();ends.dispose();
+  }
+
   Widget _settings() => FutureBuilder<List<Map<String, dynamic>>>(
     future: _db.from('grocery_admin_settings').select().order('setting_key').then((v) => List<Map<String, dynamic>>.from(v)),
     builder: (context, snap) {
@@ -1129,5 +1276,34 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
       }
     }
     controller.dispose();
+  }
+}
+
+class GroceryAdsCarousel extends StatefulWidget {
+  final String placement;
+  const GroceryAdsCarousel({super.key, required this.placement});
+  @override State<GroceryAdsCarousel> createState()=>_GroceryAdsCarouselState();
+}
+class _GroceryAdsCarouselState extends State<GroceryAdsCarousel> {
+  final PageController controller=PageController(viewportFraction:0.94);
+  Timer? timer;
+  List<Map<String,dynamic>> ads=[];
+  int page=0;
+  @override void initState(){super.initState();load();}
+  Future<void> load()async{
+    try{
+      final data=await _db.from('grocery_ads').select().eq('is_active',true).inFilter('placement',[widget.placement,'both']).order('sort_order').order('created_at',ascending:false);
+      if(!mounted)return;
+      setState(()=>ads=List<Map<String,dynamic>>.from(data));
+      if(ads.length>1){timer=Timer.periodic(const Duration(seconds:4),(t){if(!mounted||!controller.hasClients||ads.isEmpty)return;page=(page+1)%ads.length;controller.animateToPage(page,duration:const Duration(milliseconds:450),curve:Curves.easeInOut);});}
+    }catch(_){}
+  }
+  @override void dispose(){timer?.cancel();controller.dispose();super.dispose();}
+  @override Widget build(BuildContext context){
+    if(ads.isEmpty)return const SizedBox.shrink();
+    return SizedBox(height:widget.placement=='signup'?126:148,child:PageView.builder(controller:controller,itemCount:ads.length,onPageChanged:(v)=>page=v,itemBuilder:(context,index){
+      final ad=ads[index];final url=_db.storage.from('grocery-ad-images').getPublicUrl(ad['image_path'].toString());
+      return Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:ClipRRect(borderRadius:BorderRadius.circular(16),child:Image.network(url,fit:BoxFit.cover,width:double.infinity,errorBuilder:(_,__,___)=>const ColoredBox(color:Color(0xFFEAF2FC),child:Center(child:Icon(Icons.image_not_supported_outlined))))));
+    }));
   }
 }
