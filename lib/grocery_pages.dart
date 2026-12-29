@@ -557,6 +557,32 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
     quantity.dispose(); price.dispose();
   }
 
+  Future<void> addStock(Map<String,dynamic> product) async {
+    final qty=TextEditingController();
+    final cost=TextEditingController(text:product['cost_price'].toString());
+    final note=TextEditingController(text:'Stok masuk');
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:Text('Tambah Stok • '+product['name'].toString()),
+      content:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:qty,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Jumlah masuk')),
+        TextField(controller:cost,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Harga modal per satuan')),
+        TextField(controller:note,decoration:const InputDecoration(labelText:'Catatan')),
+      ]),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Simpan'))],
+    ));
+    if(ok==true){
+      try{
+        final quantity=double.parse(qty.text);
+        if(quantity<=0)throw Exception('Jumlah harus lebih dari nol.');
+        final current=await _db.from('grocery_products').select('stock_on_hand').eq('id',product['id']).single();
+        await _db.from('grocery_products').update({'stock_on_hand':(current['stock_on_hand'] as num).toDouble()+quantity,'cost_price':double.tryParse(cost.text)??0,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',product['id']);
+        await _db.from('grocery_inventory_movements').insert({'product_id':product['id'],'movement_type':'purchase','quantity':quantity,'unit_cost':double.tryParse(cost.text)??0,'reference_type':'manual_stock_in','notes':note.text.trim(),'created_by':_db.auth.currentUser!.id});
+        await refresh();
+      }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_err(e))));}
+    }
+    qty.dispose();cost.dispose();note.dispose();
+  }
+
   Widget _products() => FutureBuilder<List<Map<String, dynamic>>>(
     future: _db.from('grocery_products').select('*,grocery_categories(name)').order('created_at', ascending: false).then((v) => List<Map<String, dynamic>>.from(v)),
     builder: (context, snap) {
