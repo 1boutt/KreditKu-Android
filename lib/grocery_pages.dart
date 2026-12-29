@@ -405,7 +405,7 @@ class GroceryAdminPage extends StatefulWidget {
 }
 class _GroceryAdminPageState extends State<GroceryAdminPage> {
   int section = 0;
-  final labels = const ['Produk', 'Kategori', 'Pesanan', 'Voucher', 'Promo', 'Pengiriman', 'Pemasok', 'Pengaturan'];
+  final labels = const ['Produk', 'Kategori', 'Pesanan', 'Retur', 'Voucher', 'Promo', 'Pengiriman', 'Pemasok', 'Pengaturan'];
 
   @override
   Widget build(BuildContext context) => Column(children: [
@@ -414,7 +414,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
       child: ChoiceChip(label: Text(labels[i]), selected: section == i, onSelected: (_) => setState(() => section = i)),
     )))),
     Expanded(child: IndexedStack(index: section, children: [
-      _products(), _categories(), _orders(), _vouchers(), _promotions(), _shipping(), _suppliers(), _settings(),
+      _products(), _categories(), _orders(), _returns(), _vouchers(), _promotions(), _shipping(), _suppliers(), _settings(),
     ])),
   ]);
 
@@ -653,6 +653,35 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
           ),
         ]),
       ))).toList());
+    },
+  );
+
+  Future<void> setReturn(Map<String,dynamic> row,String status) async {
+    try {
+      await _db.from('grocery_return_requests').update({
+        'status':status,
+        'reviewed_by':_db.auth.currentUser!.id,
+        'reviewed_at':DateTime.now().toUtc().toIso8601String(),
+        'updated_at':DateTime.now().toUtc().toIso8601String(),
+      }).eq('id',row['id']);
+      await refresh();
+    } catch(e) {
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_err(e))));
+    }
+  }
+  Widget _returns()=>FutureBuilder<List<Map<String,dynamic>>>(
+    future:_db.from('grocery_return_requests').select().order('created_at',ascending:false).then((v)=>List<Map<String,dynamic>>.from(v)),
+    builder:(context,snap){
+      if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+      if(snap.hasError)return Center(child:Text(_err(snap.error!)));
+      const statuses=['submitted','reviewing','approved','rejected','received','refunded','closed'];
+      final rows=snap.data??[];
+      return ListView(padding:const EdgeInsets.all(10),children:rows.map((r)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text('Pesanan '+r['order_id'].toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
+        Text('Alasan: '+r['reason'].toString()),
+        Text(r['description'].toString()),
+        DropdownButtonFormField<String>(value:statuses.contains(r['status'])?r['status']:'submitted',decoration:const InputDecoration(labelText:'Status retur'),items:statuses.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v){if(v!=null&&v!=r['status'])setReturn(r,v);}),
+      ])))).toList());
     },
   );
 
