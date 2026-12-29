@@ -2110,7 +2110,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
 
   @override Widget build(BuildContext context)=>WillPopScope(onWillPop:_handleBack,child:Scaffold(
-    appBar:AppBar(title:const Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Mitra Sidofast',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),Text('LAYANAN PPOB MURAH',style:TextStyle(fontSize:9,fontWeight:FontWeight.w700,color:Color(0xFF19B86A)))]),actions:[IconButton(tooltip:'Keranjang',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>GroceryCartPage(checkout:_checkoutGrocery))),icon:const Icon(Icons.shopping_cart_outlined)),IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
+    appBar:AppBar(title:const Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Mitra Sidofast',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),Text('DISTRIBUTOR SEMBAKO & KEBUTUHAN TOKO',style:TextStyle(fontSize:9,fontWeight:FontWeight.w700,color:Color(0xFF19B86A)))]),actions:[IconButton(tooltip:'Keranjang',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>GroceryCartPage(checkout:_checkoutGrocery))),icon:const Icon(Icons.shopping_cart_outlined)),IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
     body:brandedBackground(tab==0?GroceryHomePage(openCatalog:()=>_goTab(2),openCart:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>GroceryCartPage(checkout:_checkoutGrocery))),openOrders:()=>_goTab(7)):tab==2?GroceryCatalogPage(openCart:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>GroceryCartPage(checkout:_checkoutGrocery)))):tab==4?const CustomerProfile():tab==7?const GroceryOrdersPage():const CustomerNotificationsPage()),
     floatingActionButton:tab==0?FloatingActionButton.extended(
       onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),
@@ -4213,7 +4213,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     Card(clipBehavior:Clip.antiAlias,child:Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:16,vertical:14),decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF8FF),Color(0xFFFFFFFF)],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Row(children:[
       const KreditKuLogo(size:66),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text('Mitra Sidofast',maxLines:2,overflow:TextOverflow.visible,style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,color:Color(0xFF073D79),height:1.15)),
-        SizedBox(height:2),Text('Layanan PPOB Murah',style:TextStyle(fontSize:10,fontWeight:FontWeight.w700,color:Color(0xFF1685B9))),
+        SizedBox(height:2),Text('Distributor Sembako & Kebutuhan Toko',style:TextStyle(fontSize:10,fontWeight:FontWeight.w700,color:Color(0xFF1685B9))),
         SizedBox(height:5),Text('Dashboard Admin',style:TextStyle(fontSize:13,fontWeight:FontWeight.w700,color:Color(0xFF1685B9))),
         Text('Ringkasan pembayaran dan pengelolaan',style:TextStyle(fontSize:11,color:Colors.black54)),
         SizedBox(height:5),
@@ -4669,8 +4669,8 @@ class KreditKuLogo extends StatelessWidget {
       borderRadius:BorderRadius.circular(size*.24),border:Border.all(color:const Color(0xFF20C95A),width:size*.035),
       boxShadow:[BoxShadow(color:const Color(0xFF073D91).withOpacity(.18),blurRadius:10,offset:const Offset(0,4))]),
       child:Stack(alignment:Alignment.center,children:[
-        Icon(Icons.account_balance_wallet_rounded,color:Colors.white,size:size*.62),
-        Positioned(right:size*.08,top:size*.08,child:Icon(Icons.trending_up_rounded,color:const Color(0xFF8BFF35),size:size*.32)),
+        Icon(Icons.storefront_rounded,color:Colors.white,size:size*.62),
+        Positioned(right:size*.08,top:size*.08,child:Icon(Icons.eco_rounded,color:const Color(0xFF8BFF35),size:size*.32)),
         Positioned(bottom:size*.08,right:size*.09,child:Container(width:size*.23,height:size*.23,decoration:const BoxDecoration(color:Color(0xFFFFC928),shape:BoxShape.circle),child:Icon(Icons.currency_exchange_rounded,color:Color(0xFF073D91),size:size*.15))),
       ]),
     ),
@@ -4680,7 +4680,7 @@ class KreditKuLogo extends StatelessWidget {
 
 class KreditKuMarkPainter extends CustomPainter {
   @override void paint(Canvas canvas,Size size) {
-    final p=TextPainter(text:const TextSpan(text:'AC',style:TextStyle(color:Colors.white,fontSize:58,fontWeight:FontWeight.w900,letterSpacing:-5)),textDirection:ui.TextDirection.ltr)..layout(maxWidth:100);
+    final p=TextPainter(text:const TextSpan(text:'MS',style:TextStyle(color:Colors.white,fontSize:58,fontWeight:FontWeight.w900,letterSpacing:-5)),textDirection:ui.TextDirection.ltr)..layout(maxWidth:100);
     p.paint(canvas,Offset((size.width-p.width)/2,(size.height-p.height)/2));
   }
   @override bool shouldRepaint(covariant KreditKuMarkPainter oldDelegate)=>false;
