@@ -194,14 +194,17 @@ class _GroceryCatalogPageState extends State<GroceryCatalogPage> {
   List<Map<String, dynamic>> products = [];
   bool loading = true;
   int cartCount = 0;
-  bool categoriesExpanded = false;
+  final Map<String, int> productCartCounts = {};
 
   @override void initState() { super.initState(); load(); refreshCartCount(); }
   Future<void> refreshCartCount() async {
     try {
       final data = await _db.from('grocery_cart_items').select('quantity').eq('customer_id', _db.auth.currentUser!.id);
       final count = (data as List).fold<int>(0, (sum, row) => sum + ((row['quantity'] as num?)?.round() ?? 0));
-      if (mounted) setState(() => cartCount = count);
+      if (mounted) setState(() {
+        cartCount = count;
+        productCartCounts..clear()..addEntries((data as List).map((row) => MapEntry(row['product_id'].toString(), (row['quantity'] as num?)?.round() ?? 0)));
+      });
     } catch (_) {}
   }
   @override void dispose() { search.dispose(); super.dispose(); }
@@ -311,7 +314,7 @@ class _GroceryCatalogPageState extends State<GroceryCatalogPage> {
                                 Text((p['brand'] ?? '').toString() + ' • ' + p['unit_name'].toString(), style: const TextStyle(fontSize: 11, color: Colors.black54)),
                                 Text(_rp(p['retail_price']), style: const TextStyle(fontWeight: FontWeight.w900, color: _navy)),
                                 Text('Stok ' + p['stock_on_hand'].toString()),
-                                SizedBox(width: double.infinity, child: FilledButton(onPressed: () => add(p), child: const Text('Tambah'))),
+                                SizedBox(width: double.infinity, child: FilledButton(onPressed: () => add(p), child: Text(productCartCounts[p['id'].toString()] == null ? 'Tambah' : 'Tambah • ${productCartCounts[p['id'].toString()]} di keranjang'))),
                               ]),
                             ),
                           ]),
@@ -800,7 +803,11 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return Center(child:Text(_err(snap.error!)));
       final rows=snap.data??[];
-      return ListView(padding:const EdgeInsets.all(10),children:rows.map((r)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      final pending=rows.where((r)=>(r['verification_status']??'pending')=='pending').length;
+      return ListView(padding:const EdgeInsets.all(10),children:[
+        Card(child:ListTile(leading:const Icon(Icons.fact_check_outlined,color:_blue),title:const Text('Persetujuan Pendaftaran Toko'),subtitle:Text('$pending pendaftaran menunggu • ${rows.length} total toko'))),
+        if(rows.isEmpty) const Card(child:Padding(padding:EdgeInsets.all(16),child:Text('Belum ada pendaftaran toko dari anggota.'))),
+        ...rows.map((r)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(r['store_name'].toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
         Text(r['owner_name'].toString()+' • '+r['phone'].toString()),
         Text(r['address'].toString()+' • '+r['city'].toString()),
@@ -810,7 +817,8 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
           DropdownMenuItem(value:'rejected',child:Text('Ditolak')),
         ],onChanged:(v)async{if(v!=null){await _db.from('grocery_store_profiles').update({'verification_status':v,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',r['id']);await refresh();}}),
         SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Akun toko aktif'),value:r['is_active']==true,onChanged:(v)async{await _db.from('grocery_store_profiles').update({'is_active':v,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',r['id']);await refresh();}),
-      ])))).toList());
+      ])))).toList(),
+      ]);
     },
   );
 
@@ -945,7 +953,6 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
           DropdownMenuItem(value: 'fixed', child: Text('Nominal')),
         ], onChanged: (v) => local(() => type = v ?? 'percent')),
         TextField(controller: value, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Nilai diskon')),
-        TextField(controller: terms, maxLines: 3, decoration: const InputDecoration(labelText: 'Syarat & ketentuan voucher')),
         TextField(controller: minimum, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Minimum belanja')),
         TextField(controller: max, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Maksimum diskon')),
         TextField(controller: quota, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Kuota total')),
@@ -973,7 +980,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
           'terms_conditions': terms.text.trim(),
           'starts_at': starts.text.trim().isEmpty ? null : DateTime.parse(starts.text.trim()).toUtc().toIso8601String(),
           'ends_at': ends.text.trim().isEmpty ? null : DateTime.parse(ends.text.trim()).toUtc().toIso8601String(),
-          'is_active': false,
+          'is_active': old?['is_active'] == true,
           'created_by': _db.auth.currentUser!.id,
         };
         if (old == null) { await _db.from('grocery_vouchers').insert(data); } else { await _db.from('grocery_vouchers').update(data).eq('id', old['id']); }
@@ -1011,6 +1018,8 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
     final description = TextEditingController(text: old?['description']?.toString() ?? '');
     final value = TextEditingController(text: old?['discount_value']?.toString() ?? '');
     final terms = TextEditingController(text: old?['terms_conditions']?.toString() ?? '');
+    final starts = TextEditingController(text: old?['starts_at']?.toString() ?? '');
+    final ends = TextEditingController(text: old?['ends_at']?.toString() ?? '');
     String type = old?['discount_type']?.toString() ?? 'percent';
     final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, local) => AlertDialog(
       title: Text(old == null ? 'Tambah Promo' : 'Ubah Promo & Syarat'),
@@ -1023,6 +1032,8 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
         ], onChanged: (v) => local(() => type = v ?? 'percent')),
         TextField(controller: value, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Nilai diskon')),
         TextField(controller: terms, maxLines: 3, decoration: const InputDecoration(labelText: 'Syarat & ketentuan promo')),
+        TextField(controller: starts, decoration: const InputDecoration(labelText: 'Mulai berlaku (ISO, opsional)')),
+        TextField(controller: ends, decoration: const InputDecoration(labelText: 'Berakhir (ISO, opsional)')),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
@@ -1037,6 +1048,8 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
           'discount_type': type,
           'discount_value': double.parse(value.text),
           'terms_conditions': terms.text.trim(),
+          'starts_at': starts.text.trim().isEmpty ? null : DateTime.parse(starts.text.trim()).toUtc().toIso8601String(),
+          'ends_at': ends.text.trim().isEmpty ? null : DateTime.parse(ends.text.trim()).toUtc().toIso8601String(),
           'is_active': old?['is_active'] == true,
         };
         if (old == null) { await _db.from('grocery_promotions').insert(data); } else { await _db.from('grocery_promotions').update(data).eq('id', old['id']); }
@@ -1045,7 +1058,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage> {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_err(e))));
       }
     }
-    title.dispose(); description.dispose(); value.dispose(); terms.dispose();
+    title.dispose(); description.dispose(); value.dispose(); terms.dispose(); starts.dispose(); ends.dispose();
   }
 
   Widget _shipping() => FutureBuilder<List<Map<String, dynamic>>>(
@@ -1291,18 +1304,20 @@ class GroceryAdsCarousel extends StatefulWidget {
 class _GroceryAdsCarouselState extends State<GroceryAdsCarousel> {
   final PageController controller=PageController(viewportFraction:0.94);
   Timer? timer;
+  RealtimeChannel? adsChannel;
   List<Map<String,dynamic>> ads=[];
   int page=0;
-  @override void initState(){super.initState();load();}
+  @override void initState(){super.initState();load();adsChannel=_db.channel('grocery-ads-${widget.placement}')..onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'grocery_ads',callback:(_)=>load())..subscribe();}
   Future<void> load()async{
     try{
-      final data=await _db.from('grocery_ads').select().eq('is_active',true).inFilter('placement',[widget.placement,'both']).order('sort_order').order('created_at',ascending:false);
+      final now=DateTime.now().toUtc().toIso8601String();
+      final data=await _db.from('grocery_ads').select().eq('is_active',true).inFilter('placement',[widget.placement,'both']).or('starts_at.is.null,starts_at.lte.$now').or('ends_at.is.null,ends_at.gte.$now').order('sort_order').order('created_at',ascending:false);
       if(!mounted)return;
       setState(()=>ads=List<Map<String,dynamic>>.from(data));
       if(ads.length>1){timer=Timer.periodic(const Duration(seconds:4),(t){if(!mounted||!controller.hasClients||ads.isEmpty)return;page=(page+1)%ads.length;controller.animateToPage(page,duration:const Duration(milliseconds:450),curve:Curves.easeInOut);});}
     }catch(_){}
   }
-  @override void dispose(){timer?.cancel();controller.dispose();super.dispose();}
+  @override void dispose(){timer?.cancel();if(adsChannel!=null)_db.removeChannel(adsChannel!);controller.dispose();super.dispose();}
   @override Widget build(BuildContext context){
     if(ads.isEmpty)return const SizedBox.shrink();
     return SizedBox(height:widget.placement=='signup'?126:148,child:PageView.builder(controller:controller,itemCount:ads.length,onPageChanged:(v)=>page=v,itemBuilder:(context,index){
