@@ -99,6 +99,7 @@ class _GroceryAdminPageState extends State<GroceryAdminPage>{
     if(table=='grocery_promotions') return _promotions();
     if(table=='grocery_shipping_zones') return _shipping();
     if(table=='grocery_suppliers') return _suppliers();
+    if(table=='grocery_admin_settings') return _settings();
     return FutureBuilder<List<Map<String,dynamic>>>(future:_db.from(table).select().limit(100).then((v)=>List<Map<String,dynamic>>.from(v)),builder:(c,s){
       if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(s.hasError)return Center(child:Text(_err(s.error!)));
@@ -168,6 +169,22 @@ class _GroceryAdminPageState extends State<GroceryAdminPage>{
       ]))),
     ]);
   });
+  Widget _settings()=>FutureBuilder<List<Map<String,dynamic>>>(future:_db.from('grocery_admin_settings').select().order('setting_key').then((v)=>List<Map<String,dynamic>>.from(v)),builder:(c,s){
+    if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+    if(s.hasError)return Center(child:Text(_err(s.error!)));
+    final rows=s.data??[];
+    return ListView(padding:const EdgeInsets.all(12),children:[
+      const Card(child:ListTile(leading:Icon(Icons.settings),title:Text('Pengaturan operasional'),subtitle:Text('Perubahan disimpan di database dan tidak memerlukan pembaruan APK.'))),
+      ...rows.map((r)=>Card(child:ListTile(title:Text(r['setting_key'].toString(),style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(r['description'].toString()),trailing:const Icon(Icons.edit),onTap:()=>_editSetting(r)))),
+    ]);
+  });
+  Future<void> _editSetting(Map<String,dynamic> row) async {
+    final current=row['setting_value'];
+    final controller=TextEditingController(text:const JsonEncoder.withIndent('  ').convert(current));
+    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text('Ubah '+row['setting_key'].toString()),content:SizedBox(width:520,child:TextField(controller:controller,maxLines:14,decoration:const InputDecoration(border:OutlineInputBorder(),helperText:'Nilai harus berupa JSON yang valid.'))),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Simpan'))]));
+    if(ok==true){try{final value=jsonDecode(controller.text);if(value is! Map)throw Exception('Format harus berupa objek JSON.');await _db.from('grocery_admin_settings').update({'setting_value':value,'updated_by':_db.auth.currentUser!.id,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('setting_key',row['setting_key']);await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_err(e))));}}
+    controller.dispose();
+  }
   Future<void> _addSupplier() async {
     final name=TextEditingController(),phone=TextEditingController(),address=TextEditingController();
     final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Tambah Pemasok'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:name,decoration:const InputDecoration(labelText:'Nama pemasok')),TextField(controller:phone,decoration:const InputDecoration(labelText:'Telepon')),TextField(controller:address,decoration:const InputDecoration(labelText:'Alamat'))]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Simpan'))]));
