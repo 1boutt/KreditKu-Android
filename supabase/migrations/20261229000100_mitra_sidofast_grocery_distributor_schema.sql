@@ -282,13 +282,17 @@ begin
 end $$;
 
 -- Catalog data is readable to shoppers; only admins can modify it.
-create policy "grocery categories public read active" on public.grocery_categories
-for select to anon, authenticated using (is_active or private.is_admin());
+create policy "grocery categories anon read active" on public.grocery_categories
+for select to anon using (is_active);
+create policy "grocery categories signed in read active or admin" on public.grocery_categories
+for select to authenticated using (is_active or private.is_admin());
 create policy "grocery categories admin manage" on public.grocery_categories
 for all to authenticated using (private.is_admin()) with check (private.is_admin());
 
-create policy "grocery products public read active" on public.grocery_products
-for select to anon, authenticated using (is_active or private.is_admin());
+create policy "grocery products anon read active" on public.grocery_products
+for select to anon using (is_active);
+create policy "grocery products signed in read active or admin" on public.grocery_products
+for select to authenticated using (is_active or private.is_admin());
 create policy "grocery products admin manage" on public.grocery_products
 for all to authenticated using (private.is_admin()) with check (private.is_admin());
 
@@ -301,9 +305,9 @@ create policy "grocery stores own or admin read" on public.grocery_store_profile
 for select to authenticated using (owner_id=(select auth.uid()) or private.is_admin());
 create policy "grocery stores own create" on public.grocery_store_profiles
 for insert to authenticated with check (owner_id=(select auth.uid()));
-create policy "grocery stores own update or admin" on public.grocery_store_profiles
-for update to authenticated using (owner_id=(select auth.uid()) or private.is_admin())
-with check (owner_id=(select auth.uid()) or private.is_admin());
+create policy "grocery stores admin update" on public.grocery_store_profiles
+for update to authenticated using (private.is_admin())
+with check (private.is_admin());
 
 create policy "grocery cart own manage" on public.grocery_cart_items
 for all to authenticated using (customer_id=(select auth.uid()))
@@ -324,8 +328,10 @@ for select to authenticated using (exists(select 1 from public.grocery_orders o 
 create policy "grocery order history admin manage" on public.grocery_order_status_history
 for all to authenticated using (private.is_admin()) with check (private.is_admin());
 
-create policy "grocery vouchers active read" on public.grocery_vouchers
-for select to anon, authenticated using ((is_active and (starts_at is null or starts_at<=now()) and (ends_at is null or ends_at>=now())) or private.is_admin());
+create policy "grocery vouchers anon active read" on public.grocery_vouchers
+for select to anon using (is_active and (starts_at is null or starts_at<=now()) and (ends_at is null or ends_at>=now()));
+create policy "grocery vouchers signed in active read or admin" on public.grocery_vouchers
+for select to authenticated using ((is_active and (starts_at is null or starts_at<=now()) and (ends_at is null or ends_at>=now())) or private.is_admin());
 create policy "grocery vouchers admin manage" on public.grocery_vouchers
 for all to authenticated using (private.is_admin()) with check (private.is_admin());
 
@@ -334,13 +340,17 @@ for select to authenticated using (customer_id=(select auth.uid()) or private.is
 create policy "grocery voucher redemptions admin manage" on public.grocery_voucher_redemptions
 for all to authenticated using (private.is_admin()) with check (private.is_admin());
 
-create policy "grocery promotions active read" on public.grocery_promotions
-for select to anon, authenticated using ((is_active and (starts_at is null or starts_at<=now()) and (ends_at is null or ends_at>=now())) or private.is_admin());
+create policy "grocery promotions anon active read" on public.grocery_promotions
+for select to anon using (is_active and (starts_at is null or starts_at<=now()) and (ends_at is null or ends_at>=now()));
+create policy "grocery promotions signed in active read or admin" on public.grocery_promotions
+for select to authenticated using ((is_active and (starts_at is null or starts_at<=now()) and (ends_at is null or ends_at>=now())) or private.is_admin());
 create policy "grocery promotions admin manage" on public.grocery_promotions
 for all to authenticated using (private.is_admin()) with check (private.is_admin());
 
-create policy "grocery shipping zones active read" on public.grocery_shipping_zones
-for select to anon, authenticated using (is_active or private.is_admin());
+create policy "grocery shipping zones anon active read" on public.grocery_shipping_zones
+for select to anon using (is_active);
+create policy "grocery shipping zones signed in active read or admin" on public.grocery_shipping_zones
+for select to authenticated using (is_active or private.is_admin());
 create policy "grocery shipping zones admin manage" on public.grocery_shipping_zones
 for all to authenticated using (private.is_admin()) with check (private.is_admin());
 
@@ -349,8 +359,10 @@ for select to anon, authenticated using ((is_active and exists(select 1 from pub
 create policy "grocery shipping rates admin manage" on public.grocery_shipping_rates
 for all to authenticated using (private.is_admin()) with check (private.is_admin());
 
-create policy "grocery delivery slots active read" on public.grocery_delivery_slots
-for select to anon, authenticated using (is_active or private.is_admin());
+create policy "grocery delivery slots anon active read" on public.grocery_delivery_slots
+for select to anon using (is_active);
+create policy "grocery delivery slots signed in active read or admin" on public.grocery_delivery_slots
+for select to authenticated using (is_active or private.is_admin());
 create policy "grocery delivery slots admin manage" on public.grocery_delivery_slots
 for all to authenticated using (private.is_admin()) with check (private.is_admin());
 
