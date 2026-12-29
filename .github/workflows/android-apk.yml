@@ -69,11 +69,11 @@ jobs:
               <path android:fillColor="#073D91" android:pathData="M18,4h72c7.7,0 14,6.3 14,14v72c0,7.7 -6.3,14 -14,14h-72c-7.7,0 -14,-6.3 -14,-14v-72c0,-7.7 6.3,-14 14,-14z"/>
               <path android:fillColor="#20C95A" android:pathData="M18,8h72c5.5,0 10,4.5 10,10v72c0,5.5 -4.5,10 -10,10h-72c-5.5,0 -10,-4.5 -10,-10v-72c0,-5.5 4.5,-10 10,-10z"/>
               <path android:fillColor="#0877E8" android:pathData="M20,13h68c4.4,0 8,3.6 8,8v66c0,4.4 -3.6,8 -8,8h-68c-4.4,0 -8,-3.6 -8,-8v-66c0,-4.4 3.6,-8 8,-8z"/>
-              <path android:fillColor="#FFFFFF" android:pathData="M26,37c0,-5 4,-9 9,-9h39c5,0 9,4 9,9v5h-6v-4c0,-2 -2,-4 -4,-4h-37c-2,0 -4,2 -4,4v26h-6z"/>
-              <path android:fillColor="#FFFFFF" android:pathData="M26,48h56v27c0,5 -4,9 -9,9h-38c-5,0 -9,-4 -9,-9z"/>
-              <path android:fillColor="#073D91" android:pathData="M65,57h20v12h-20c-4,0 -6,-2 -6,-6s2,-6 6,-6z"/>
-              <path android:fillColor="#FFC928" android:pathData="M73,60a3,3 0,1 0,0 6a3,3 0,1 0,0 -6"/>
-              <path android:fillColor="#8BFF35" android:pathData="M62,28l8,-11l8,8l10,-10l5,5l-15,16l-8,-8l-5,7z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M31,43c0,-14 9,-24 23,-24s23,10 23,24h-7c0,-10 -6,-17 -16,-17s-16,7 -16,17z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M24,43h60l-5,46h-50z"/>
+              <path android:fillColor="#8BFF35" android:pathData="M38,64c-8,-10 -4,-20 8,-23c8,10 4,20 -8,23z"/>
+              <path android:fillColor="#FFC928" android:pathData="M54,59l10,24l10,-24c-7,-4 -14,-4 -20,0z"/>
+              <path android:fillColor="#20C95A" android:pathData="M39,71c7,-7 14,-7 20,0l-10,12z"/>
           </vector>
           """)
           print("Mitra Sidofast label, launcher icon and auth link configured.")
