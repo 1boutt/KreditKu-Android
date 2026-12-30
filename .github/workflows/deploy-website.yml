@@ -1,7 +1,7 @@
-name: Deploy MyPay Website
+name: Deploy Mitra Sidofast Website
 on:
   push:
-    branches: [main]
+    branches: [main, mitra-sidofast]
     paths:
       - 'website/**'
       - '.github/workflows/deploy-website.yml'
