@@ -1,4 +1,4 @@
-name: Deploy MyPay Website
+name: Deploy MitraSidofast Website
 on:
   push:
     branches: [main]
