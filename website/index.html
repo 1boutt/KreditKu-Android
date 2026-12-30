@@ -3,111 +3,73 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#075985">
-<meta name="description" content="MyPay — katalog gadget dan informasi pengajuan cicilan HP.">
-<title>MyPay</title>
+<meta name="theme-color" content="#176b45">
+<meta name="description" content="Mitra Sidofast — pusat kebutuhan sembako grosir dan layanan agen PPOB untuk toko, warung, dan mitra usaha.">
+<title>Mitra Sidofast | Distributor Sembako & Agen PPOB</title>
 <style>
-:root{--navy:#073b63;--blue:#087ea4;--cyan:#06b6d4;--ink:#123047;--muted:#617789;--paper:#f3f8fc;--white:#fff}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper);line-height:1.55}
-a{color:inherit}.wrap{width:min(1120px,calc(100% - 36px));margin:auto}
-header{background:linear-gradient(115deg,#073b63,#087ea4 65%,#06b6d4);color:white;padding:18px 0 64px}
-nav{display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{font-weight:850;font-size:1.08rem;letter-spacing:.2px}.brand small{display:block;font-size:.72rem;font-weight:500;opacity:.85}
-.navlinks{display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.navlinks a{white-space:nowrap}.navlinks a{text-decoration:none;font-size:.92rem;color:#e7f8ff}
-.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);gap:clamp(22px,4vw,48px);align-items:center;padding-top:48px}.hero-copy{min-width:0}.promo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:26px}.promo-card{min-width:0;padding:17px 18px;border:1px solid #ffffff45;border-radius:18px;background:#ffffff13;backdrop-filter:blur(8px)}.promo-card h2{font-size:1.04rem;line-height:1.3;margin:0 0 7px;color:#fff}.promo-card p{font-size:.9rem;line-height:1.5;margin:0;color:#e4f6fc}.promo-card strong{color:#fde68a}.hero-art{width:100%;max-width:380px;justify-self:end}.eyebrow{font-size:.78rem;letter-spacing:.13em;text-transform:uppercase;font-weight:800;color:#b8f4ff}
-h1{font-size:clamp(2.2rem,5vw,4rem);line-height:1.06;letter-spacing:-.04em;margin:12px 0 18px}.hero p{max-width:610px;color:#e4f6fc;font-size:1.08rem}
-.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:25px}.btn{display:inline-flex;justify-content:center;align-items:center;padding:12px 19px;border-radius:999px;text-decoration:none;font-weight:800;background:#fff;color:#075985;box-shadow:0 8px 22px #00304a30}.btn.secondary{background:#ffffff20;color:#fff;border:1px solid #ffffff70;box-shadow:none}
-.hero-art{min-height:250px;border:1px solid #ffffff45;border-radius:28px;background:linear-gradient(145deg,#ffffff25,#ffffff0a);display:grid;place-items:center;padding:25px;position:relative;overflow:hidden}
-.phone{width:132px;height:230px;border-radius:26px;border:7px solid #e9faff;background:linear-gradient(160deg,#dffaff,#7dd3fc 48%,#075985);box-shadow:0 24px 45px #002b4860;transform:rotate(-8deg);position:relative}
-.phone:before{content:"";position:absolute;top:8px;left:43px;width:32px;height:6px;border-radius:8px;background:#075985}
-.phone:after{content:"M";position:absolute;inset:42px 0 auto;text-align:center;color:white;font-size:65px;font-weight:900}
-.orb{position:absolute;width:180px;height:180px;border-radius:50%;background:#facc15;opacity:.9;right:12%;top:14%;filter:blur(1px)}
-.hero-art .phone{z-index:1}.hero-art:after{content:"GADGET IMPIAN";position:absolute;bottom:22px;left:0;right:0;text-align:center;color:white;font-weight:900;letter-spacing:.16em;font-size:.75rem}
-section{padding:clamp(38px,6vw,64px) 0}.section-head{display:flex;justify-content:space-between;gap:20px;align-items:end;flex-wrap:wrap;margin-bottom:22px}.section-head h2{margin:0;font-size:clamp(1.6rem,3vw,2.2rem);letter-spacing:-.03em}.section-head p{margin:5px 0 0;color:var(--muted)}
-.status{color:var(--muted);font-size:.88rem}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px}.card{min-width:0}.card h3{overflow-wrap:anywhere}
-.card{background:#fff;border:1px solid #e2edf4;border-radius:18px;overflow:hidden;box-shadow:0 8px 24px #0a3a5710}
-.product-image{height:190px;background:linear-gradient(145deg,#e9f8ff,#d9f3fa);display:grid;place-items:center;padding:14px}.product-image img{width:100%;height:100%;object-fit:contain}.placeholder{font-size:3.2rem}
-.card-body{padding:15px}.tag{font-size:.7rem;font-weight:800;color:#087ea4;letter-spacing:.08em}.card h3{font-size:1rem;margin:5px 0 10px}.price{font-size:1.05rem;font-weight:850;color:#075985}.meta{font-size:.8rem;color:var(--muted);margin-top:5px}
-.partner-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.partner-tile{background:#fff;border:1px solid #e2edf4;border-radius:16px;padding:17px 14px;display:flex;align-items:center;gap:11px;min-width:0;box-shadow:0 8px 24px #0a3a5710}.partner-mark{width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:linear-gradient(145deg,#073b63,#08aed4);color:#fff;display:grid;place-items:center;font-weight:900;font-size:.76rem}.partner-tile strong{font-size:.91rem;line-height:1.25;overflow-wrap:anywhere}.partner-note{margin-top:16px;padding:14px 16px;border-radius:14px;background:#e8f6fb;color:#456477;font-size:.88rem}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.step{background:#fff;padding:22px;border:1px solid #e2edf4;border-radius:18px}.num{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#cffafe;color:#075985;font-weight:900}.step h3{margin:12px 0 5px}.step p{margin:0;color:var(--muted);font-size:.92rem}
-.cta{background:linear-gradient(110deg,#073b63,#087ea4);color:#fff;border-radius:26px;padding:clamp(22px,4vw,36px);display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}.cta>div{min-width:0;flex:1 1 260px}.cta .btn{flex:0 0 auto}.cta h2{margin:0 0 7px}.cta p{margin:0;color:#d8f3fc}
-footer{background:#062b45;color:#d3e8f2;padding:28px 0;font-size:.86rem}footer .foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-@media(max-width:850px){.partner-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr;padding-top:36px}.hero-art{justify-self:center;max-width:100%;min-height:220px}.steps{grid-template-columns:1fr}}
-@media(max-width:560px){.wrap{width:min(100% - 28px,1120px)}nav{align-items:flex-start;flex-direction:column}.navlinks{width:100%;justify-content:flex-start;gap:8px 14px}.navlinks a{font-size:.82rem}.hero{padding-top:30px}.hero h1{font-size:clamp(2rem,10vw,2.8rem)}.hero p{font-size:.98rem}.promo-grid{grid-template-columns:1fr;gap:10px}.hero-art{min-height:205px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.product-image{height:145px}.card-body{padding:12px}.price{font-size:.95rem}.meta{overflow-wrap:anywhere;font-size:.76rem}.cta{display:flex;align-items:flex-start}.cta .btn{margin-top:0;width:100%}footer .foot{display:grid;gap:10px}}
-.play-badge{display:inline-flex;align-items:center;gap:12px;padding:9px 17px;background:#050505;color:#fff;border:1px solid #8b949e;border-radius:10px;text-decoration:none;box-shadow:0 5px 14px #001b2b35;min-height:58px}.play-badge svg{width:31px;height:35px;flex:0 0 auto}.play-badge span{display:flex;flex-direction:column;line-height:1.1}.play-badge small{font-size:.61rem;letter-spacing:.08em}.play-badge strong{font-size:1.12rem;font-weight:650;white-space:nowrap}.cta-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.cta-actions .btn{flex:0 0 auto}@media(max-width:560px){.cta-actions{width:100%}.cta-actions>a{width:100%}}</style>
+:root{--green:#176b45;--green2:#238653;--lime:#c7e96b;--orange:#f4a340;--ink:#18352a;--muted:#64776c;--paper:#f5f8f2;--line:#e2eadf;--white:#fff}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.55}a{color:inherit}.wrap{width:min(1160px,calc(100% - 36px));margin:auto}
+header{background:linear-gradient(125deg,#104c35,#176b45 58%,#2b9258);color:#fff;overflow:hidden}
+nav{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 0}.brand{display:flex;align-items:center;gap:11px;font-weight:900;font-size:1.12rem;letter-spacing:-.02em}.brand-mark{width:43px;height:43px;border-radius:14px;background:var(--lime);color:#16452e;display:grid;place-items:center;font-size:1.3rem;box-shadow:0 7px 18px #082d1e55}.brand small{display:block;font-size:.68rem;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:#d5f2df}.navlinks{display:flex;align-items:center;gap:20px;flex-wrap:wrap;justify-content:flex-end}.navlinks a{text-decoration:none;font-size:.9rem;font-weight:700;color:#e8f6ec}.navlinks a:hover{color:var(--lime)}.nav-cta{padding:9px 15px;border-radius:999px;background:var(--lime);color:#17462f!important}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);align-items:center;gap:40px;padding:50px 0 72px}.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:#ffffff18;border:1px solid #ffffff35;color:#e3f8cf;font-size:.76rem;font-weight:850;letter-spacing:.09em;text-transform:uppercase}.hero h1{font-size:clamp(2.4rem,5.4vw,4.5rem);line-height:1.04;letter-spacing:-.055em;margin:18px 0}.hero h1 em{font-style:normal;color:var(--lime)}.hero p{max-width:600px;color:#e0f1e6;font-size:1.08rem;margin:0}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 19px;border-radius:13px;text-decoration:none;font-weight:850;background:var(--lime);color:#183e2b;box-shadow:0 8px 20px #0b3b2850}.btn.alt{background:#ffffff15;color:#fff;border:1px solid #ffffff55;box-shadow:none}.hero-visual{min-height:340px;border-radius:30px;padding:22px;position:relative;overflow:hidden;background:linear-gradient(145deg,#f6ffdf,#cceba0);box-shadow:0 24px 55px #062c1b45;display:grid;place-items:center;color:#174a31}.visual-label{position:absolute;top:18px;left:20px;background:#fff;border-radius:999px;padding:7px 12px;font-size:.72rem;font-weight:900;color:var(--green)}.basket{width:min(330px,90%);height:205px;border-radius:20px 20px 38px 38px;background:linear-gradient(150deg,#d88a39,#9e5728);border:8px solid #7c431f;display:flex;align-items:center;justify-content:center;gap:8px;transform:rotate(-4deg);box-shadow:0 20px 30px #315b3035;position:relative;margin-top:38px}.basket:before{content:"";position:absolute;width:180px;height:75px;border:12px solid #9d602d;border-bottom:0;border-radius:100px 100px 0 0;top:-65px}.goods{font-size:clamp(2.3rem,5vw,4rem);filter:drop-shadow(0 4px 2px #68411d50)}.visual-stamp{position:absolute;bottom:18px;right:18px;background:var(--green);color:#fff;padding:10px 14px;border-radius:13px;font-size:.78rem;font-weight:900;transform:rotate(3deg)}
+section{padding:clamp(42px,6vw,70px) 0}.section-head{display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:24px}.section-head h2{font-size:clamp(1.7rem,3.5vw,2.5rem);letter-spacing:-.04em;line-height:1.1;margin:0}.section-head p{color:var(--muted);margin:7px 0 0;max-width:650px}.pill{font-size:.75rem;font-weight:850;color:var(--green);background:#e5f3d1;padding:7px 11px;border-radius:999px}
+.promo{background:#fff;border:1px solid var(--line);border-radius:24px;padding:clamp(20px,3vw,32px);display:grid;grid-template-columns:1fr 1fr;gap:16px;box-shadow:0 10px 30px #24472b0a}.promo-main{background:linear-gradient(125deg,#176b45,#258a55);border-radius:18px;padding:24px;color:#fff;display:flex;flex-direction:column;justify-content:center;min-height:205px}.promo-main .kicker{color:var(--lime);font-size:.75rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase}.promo-main h2{font-size:clamp(1.5rem,3vw,2.2rem);line-height:1.1;margin:10px 0}.promo-main p{color:#e2f2e6;margin:0}.promo-side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mini-promo{border-radius:16px;padding:17px;background:#f2f7e9;border:1px solid #e3edda}.mini-promo:nth-child(2){background:#fff5e6;border-color:#f6e5c9}.mini-promo strong{display:block;font-size:1rem;margin:9px 0 4px}.mini-promo p{font-size:.84rem;color:var(--muted);margin:0}.mini-icon{font-size:1.8rem}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}.tile{background:#fff;border:1px solid var(--line);border-radius:18px;padding:19px;min-width:0;box-shadow:0 8px 22px #23482b08}.tile-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:#edf6df;font-size:1.55rem;margin-bottom:13px}.tile h3{font-size:1rem;margin:0 0 6px}.tile p{font-size:.86rem;color:var(--muted);margin:0}.ppob .tile-icon{background:#fff1dc}.ppob .tile{border-top:3px solid var(--orange)}
+.benefits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.benefit{padding:20px;border-radius:18px;background:#eaf3e3;border:1px solid #dce9d3}.benefit b{display:block;margin:8px 0 4px}.benefit p{margin:0;color:var(--muted);font-size:.88rem}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.step{background:#fff;border:1px solid var(--line);border-radius:18px;padding:21px}.num{width:37px;height:37px;border-radius:12px;background:var(--green);color:#fff;display:grid;place-items:center;font-weight:900}.step h3{margin:12px 0 5px}.step p{margin:0;color:var(--muted);font-size:.9rem}
+.cta{background:linear-gradient(115deg,#153f2b,#176b45);color:#fff;border-radius:26px;padding:clamp(24px,4vw,40px);display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap}.cta h2{font-size:clamp(1.6rem,3vw,2.25rem);line-height:1.1;margin:0 0 8px}.cta p{margin:0;color:#d8eee0}.cta .btn{flex:0 0 auto}
+footer{background:#103b29;color:#d7eadd;padding:30px 0;font-size:.86rem}.foot{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}.foot strong{font-size:1rem;color:#fff}.foot p{margin:5px 0 0;color:#bcd5c4}
+@media(max-width:850px){.hero{grid-template-columns:1fr;padding:35px 0 52px}.hero-visual{min-height:280px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.promo{grid-template-columns:1fr}.benefits,.steps{grid-template-columns:1fr}}
+@media(max-width:560px){.wrap{width:calc(100% - 28px)}nav{align-items:flex-start;flex-direction:column}.navlinks{width:100%;justify-content:flex-start;gap:9px 14px}.navlinks a{font-size:.8rem}.nav-cta{padding:7px 11px}.hero{padding-top:28px;gap:28px}.hero h1{font-size:clamp(2.25rem,11vw,3.1rem)}.hero p{font-size:.97rem}.hero-visual{min-height:235px}.basket{height:145px}.goods{font-size:2.4rem}.promo-side{grid-template-columns:1fr 1fr}.mini-promo{padding:13px}.cards{gap:10px}.tile{padding:14px}.tile-icon{width:42px;height:42px}.tile h3{font-size:.92rem}.tile p{font-size:.8rem}.cta .btn{width:100%}.foot{display:grid}}
+</style>
 </head>
 <body>
 <header>
- <div class="wrap">
-  <nav><div class="brand">MyPay<small>Solusi cicilan gadget</small></div><div class="navlinks"><a href="#produk">Produk</a><a href="#mitra">Toko Mitra</a><a href="#cara">Cara Pengajuan</a><a href="#unduh">Unduh APK</a></div></nav>
-  <div class="hero">
-   <div class="hero-copy"><div class="eyebrow">Saatnya upgrade, bestie!</div><h1>Gadget baru? Gaskeun bareng MyPay! ✨</h1><p>HP incaran makin dekat. Cek pilihan gadget, intip info harga dan uang muka, lalu pilih cara belanja yang paling pas buat kamu.</p><div class="promo-grid"><article class="promo-card"><h2>🛍️ Beli sekarang, gadget-mu di MyPay!</h2><p>Yuk, pilih HP favoritmu. Saatnya tampil makin <strong>fresh</strong> dengan gadget baru yang bikin aktivitas makin sat-set!</p></article><article class="promo-card"><h2>📱 Mau HP baru? Ajukan lewat mitra kami!</h2><p>Punya incaran? Kenalan dengan mitra kami dan ikuti info pengajuan melalui aplikasi. <strong>Gas upgrade, jangan cuma wishlist!</strong></p></article></div><div class="actions"><a class="btn" href="#produk">Cek Gadget Pilihan</a><a class="btn secondary" href="#unduh">Download Aplikasi</a></div></div>
-   <div class="hero-art" aria-label="Ilustrasi smartphone"><div class="orb"></div><div class="phone"></div></div>
-  </div>
- </div>
+<div class="wrap">
+<nav>
+ <a class="brand" href="#" aria-label="Mitra Sidofast beranda"><span class="brand-mark">MS</span><span>MITRA SIDOFAST<small>Distributor Sembako • Agen PPOB</small></span></a>
+ <div class="navlinks"><a href="#sembako">Produk Sembako</a><a href="#ppob">Layanan PPOB</a><a href="#keunggulan">Keunggulan</a><a href="#cara">Cara Bergabung</a><a class="nav-cta" href="#unduh">Unduh Aplikasi</a></div>
+</nav>
+<div class="hero">
+ <div><span class="eyebrow">Mitra usaha makin mudah berkembang</span><h1>Kebutuhan warung lengkap, transaksi PPOB <em>lebih praktis.</em></h1><p>Mitra Sidofast hadir untuk mendukung toko, warung, dan pelaku usaha melalui kebutuhan sembako grosir serta layanan agen PPOB dalam satu ekosistem.</p><div class="actions"><a class="btn" href="#sembako">Jelajahi Produk <span>→</span></a><a class="btn alt" href="#unduh">Gabung Jadi Mitra</a></div></div>
+ <div class="hero-visual" aria-label="Ilustrasi keranjang kebutuhan sembako"><span class="visual-label">PUSAT KEBUTUHAN MITRA</span><div class="basket"><span class="goods">🌾</span><span class="goods">🛢️</span><span class="goods">🍚</span><span class="goods">🥚</span></div><span class="visual-stamp">SEMBAKO + PPOB</span></div>
+</div>
+</div>
 </header>
 <main>
-<section id="produk"><div class="wrap">
- <div class="section-head"><div><h2>Produk pilihan</h2><p>Katalog gadget pilihan MyPay.</p></div><div class="status" id="product-status">Memuat katalog…</div></div>
- <div class="grid" id="products"></div>
+<section id="promo"><div class="wrap"><div class="section-head"><div><span class="pill">PROMO & INFORMASI MITRA</span><h2 style="margin-top:10px">Dukung usaha harian dari satu tempat</h2><p>Informasi layanan dan penawaran Mitra Sidofast untuk toko, warung, dan agen.</p></div></div>
+<div class="promo"><article class="promo-main"><span class="kicker">Mitra Sidofast</span><h2>Belanja kebutuhan warung, layani pelanggan lebih lengkap.</h2><p>Kenali pilihan sembako grosir dan layanan PPOB untuk menunjang aktivitas usaha sehari-hari.</p></article><div class="promo-side"><article class="mini-promo"><span class="mini-icon">🛒</span><strong>Belanja grosir</strong><p>Kebutuhan pokok untuk stok toko dan warung.</p></article><article class="mini-promo"><span class="mini-icon">📲</span><strong>Agen PPOB</strong><p>Layanan transaksi digital dalam satu aplikasi.</p></article></div></div>
 </div></section>
-<section id="mitra"><div class="wrap">
- <div class="section-head"><div><h2>Toko & jaringan mitra</h2><p>Kenali nama merchant dan jaringan toko yang juga ditampilkan pada aplikasi MyPay.</p></div></div>
- <div class="partner-grid">
-  <article class="partner-tile"><span class="partner-mark">TOP</span><strong>Topsell Indonesia</strong></article>
-  <article class="partner-tile"><span class="partner-mark">SP</span><strong>Sentral Ponsel</strong></article>
-  <article class="partner-tile"><span class="partner-mark">DP</span><strong>Dunia Ponsel</strong></article>
-  <article class="partner-tile"><span class="partner-mark">ERA</span><strong>Erafone</strong></article>
-  <article class="partner-tile"><span class="partner-mark">KP</span><strong>King Ponsel</strong></article>
-  <article class="partner-tile"><span class="partner-mark">BS</span><strong>BS Store</strong></article>
-  <article class="partner-tile"><span class="partner-mark">EB</span><strong>Erablue</strong></article>
-  <article class="partner-tile"><span class="partner-mark">i</span><strong>iBox</strong></article>
-  <article class="partner-tile"><span class="partner-mark">KC</span><strong>King Cell</strong></article>
-  <article class="partner-tile"><span class="partner-mark">mi</span><strong>Xiaomi Store</strong></article>
-  <article class="partner-tile"><span class="partner-mark">V</span><strong>Vivo Store</strong></article>
-  <article class="partner-tile"><span class="partner-mark">OP</span><strong>OPPO Store</strong></article>
-  <article class="partner-tile"><span class="partner-mark">SAM</span><strong>Samsung Authorized Store</strong></article>
- </div>
- <div class="partner-note">Nama-nama di atas mengikuti daftar merchant yang saat ini tercantum di aplikasi. Ketersediaan toko, produk, dan layanan dapat berbeda menurut wilayah. Konfirmasikan status kerja sama dan ketersediaan sebelum melakukan transaksi.</div>
-</div></section>
-<section id="cara"><div class="wrap"><div class="section-head"><div><h2>Bagaimana cara mengajukan?</h2><p>Informasi produk dan pengajuan tersedia melalui aplikasi MyPay.</p></div></div>
- <div class="steps"><article class="step"><div class="num">1</div><h3>Daftar dan lengkapi data</h3><p>Buat akun, lengkapi informasi yang diminta, lalu kirim pengajuan Anda.</p></article><article class="step"><div class="num">2</div><h3>Tunggu verifikasi</h3><p>Admin akan meninjau data dan memberikan informasi status pengajuan.</p></article><article class="step"><div class="num">3</div><h3>Checkout gadget</h3><p>Jika disetujui, lanjutkan proses pembayaran uang muka melalui aplikasi.</p></article></div>
-</div></section>
-<section id="unduh"><div class="wrap"><div class="cta"><div><h2>Mulai dari aplikasi MyPay</h2><p>Unduh aplikasi MyPay versi terbaru untuk Android.</p><div id="app-version" class="status" style="color:#c8f2ff;margin-top:8px">Memeriksa versi aplikasi…</div></div><div class="cta-actions"><div class="play-badge" aria-label="Logo Google Play"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#00D6FF" d="M5 3.8v40.4L26 24z"/><path fill="#00F076" d="M5 3.8 30.5 18.5 26 24z"/><path fill="#FFCE00" d="m30.5 18.5 11.2 6.4c1.7 1 1.7 2.2 0 3.2l-11.2 6.4L26 24z"/><path fill="#FF3A44" d="M5 44.2 30.5 29.5 26 24z"/></svg><span><small>GET IT ON</small><strong>Google Play</strong></span></div><a class="btn" id="download-link" href="https://github.com/1boutt/KreditKu-Android/releases" target="_blank" rel="noopener">Unduh APK</a></div></div></div></section>
+<section id="sembako"><div class="wrap"><div class="section-head"><div><span class="pill">DISTRIBUTOR SEMBAKO</span><h2 style="margin-top:10px">Kebutuhan pokok untuk toko & warung</h2><p>Jelajahi kelompok produk kebutuhan harian. Harga, stok, dan ketersediaan mengikuti informasi produk yang tampil di aplikasi.</p></div></div>
+<div class="cards">
+<article class="tile"><div class="tile-icon">🍚</div><h3>Beras</h3><p>Pilihan beras untuk kebutuhan rumah tangga, toko, dan warung.</p></article>
+<article class="tile"><div class="tile-icon">🛢️</div><h3>Minyak Goreng</h3><p>Kebutuhan dapur dan stok penjualan harian.</p></article>
+<article class="tile"><div class="tile-icon">🍬</div><h3>Gula & Pemanis</h3><p>Produk kebutuhan pokok untuk pelanggan warung.</p></article>
+<article class="tile"><div class="tile-icon">🌾</div><h3>Tepung & Bahan Pokok</h3><p>Bahan pangan untuk kebutuhan sehari-hari.</p></article>
+<article class="tile"><div class="tile-icon">🍜</div><h3>Mie & Makanan Instan</h3><p>Produk praktis untuk melengkapi pilihan toko.</p></article>
+<article class="tile"><div class="tile-icon">🥚</div><h3>Telur & Kebutuhan Segar</h3><p>Kategori kebutuhan pangan sesuai ketersediaan.</p></article>
+<article class="tile"><div class="tile-icon">🥫</div><h3>Makanan & Minuman</h3><p>Aneka produk konsumsi untuk pelanggan.</p></article>
+<article class="tile"><div class="tile-icon">🧼</div><h3>Kebutuhan Rumah Tangga</h3><p>Produk penunjang kebutuhan harian rumah tangga.</p></article>
+</div></div></section>
+<section id="ppob" class="ppob" style="background:#fff"><div class="wrap"><div class="section-head"><div><span class="pill" style="background:#fff0d9;color:#985718">AGEN PPOB</span><h2 style="margin-top:10px">Layanan pembayaran & transaksi digital</h2><p>Dukung kebutuhan pelanggan dengan layanan PPOB melalui aplikasi Mitra Sidofast. Ketersediaan layanan mengikuti produk aktif di aplikasi.</p></div></div>
+<div class="cards">
+<article class="tile"><div class="tile-icon">📱</div><h3>Pulsa & Paket Data</h3><p>Isi ulang pulsa dan paket internet berbagai operator.</p></article>
+<article class="tile"><div class="tile-icon">⚡</div><h3>Token & Tagihan PLN</h3><p>Layanan listrik prabayar dan pembayaran tagihan.</p></article>
+<article class="tile"><div class="tile-icon">💧</div><h3>Tagihan Air</h3><p>Pembayaran tagihan air sesuai wilayah layanan.</p></article>
+<article class="tile"><div class="tile-icon">📺</div><h3>Internet & TV</h3><p>Pembayaran layanan internet dan hiburan berlangganan.</p></article>
+<article class="tile"><div class="tile-icon">👛</div><h3>Top Up E-Wallet</h3><p>Pengisian saldo dompet digital yang tersedia.</p></article>
+<article class="tile"><div class="tile-icon">🏥</div><h3>BPJS & Kesehatan</h3><p>Pembayaran iuran sesuai layanan yang tersedia.</p></article>
+<article class="tile"><div class="tile-icon">🎮</div><h3>Voucher & Game</h3><p>Produk digital dan voucher sesuai katalog aplikasi.</p></article>
+<article class="tile"><div class="tile-icon">🧾</div><h3>Pembayaran Lainnya</h3><p>Beragam transaksi digital dalam satu tempat.</p></article>
+</div></div></section>
+<section id="keunggulan"><div class="wrap"><div class="section-head"><div><span class="pill">KENAPA MITRA SIDOFAST</span><h2 style="margin-top:10px">Satu mitra untuk kebutuhan usaha</h2></div></div><div class="benefits"><article class="benefit"><div class="tile-icon">📦</div><b>Kebutuhan grosir</b><p>Mendukung pengadaan kebutuhan pokok untuk operasional toko dan warung.</p></article><article class="benefit"><div class="tile-icon">🤝</div><b>Dukungan kemitraan</b><p>Ekosistem layanan untuk membantu mitra mengembangkan aktivitas usahanya.</p></article><article class="benefit"><div class="tile-icon">📲</div><b>Sembako dan PPOB</b><p>Kelola kebutuhan produk dan transaksi digital melalui aplikasi mitra.</p></article></div></div></section>
+<section id="cara"><div class="wrap"><div class="section-head"><div><span class="pill">MULAI BERGABUNG</span><h2 style="margin-top:10px">Cara menjadi Mitra Sidofast</h2><p>Mulai melalui aplikasi dan ikuti proses pendaftaran yang tersedia.</p></div></div><div class="steps"><article class="step"><div class="num">1</div><h3>Unduh aplikasi</h3><p>Pasang aplikasi Mitra Sidofast pada perangkat Android Anda.</p></article><article class="step"><div class="num">2</div><h3>Daftar sebagai mitra</h3><p>Lengkapi data pendaftaran dan informasi usaha sesuai formulir.</p></article><article class="step"><div class="num">3</div><h3>Mulai bertransaksi</h3><p>Setelah akun disetujui dan layanan aktif, gunakan aplikasi untuk kebutuhan usaha.</p></article></div></div></section>
+<section id="unduh"><div class="wrap"><div class="cta"><div><h2>Siap mengembangkan usaha bersama?</h2><p>Gunakan aplikasi Mitra Sidofast untuk mengakses layanan sembako dan PPOB.</p><div id="app-version" style="font-size:.82rem;color:#cce8d4;margin-top:9px">Memeriksa versi aplikasi…</div></div><a class="btn" id="download-link" href="https://github.com/1boutt/KreditKu-Android/releases" target="_blank" rel="noopener">Unduh APK Mitra Sidofast ↗</a></div></div></section>
 </main>
-<footer><div class="wrap foot"><div><strong>MyPay</strong><br>Informasi produk dan layanan cicilan gadget.</div><div>© <span id="year"></span> MyPay. Hak cipta dilindungi.</div></div></footer>
-<script type="module">
-const SUPABASE_URL='https://ghrutmazeuygkfmzjwtf.supabase.co';
-const SUPABASE_KEY='sb_publishable_UDVIAsB2DsrYDwWuyvXXwg_W7pnm_sb';
-const money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n||0));
-const productRoot=document.getElementById('products');
-const statusEl=document.getElementById('product-status');
+<footer><div class="wrap foot"><div><strong>MITRA SIDOFAST</strong><p>Distributor sembako dan layanan agen PPOB.</p></div><div>© <span id="year"></span> Mitra Sidofast. Hak cipta dilindungi.</div></div></footer>
+<script>
 document.getElementById('year').textContent=new Date().getFullYear();
-function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-async function loadProducts(){
- try{
-  const res=await fetch(SUPABASE_URL+'/rest/v1/products?select=id,brand,model,description,cash_price,down_payment,available_tenors,image_path&is_active=eq.true&order=created_at.desc&limit=24',{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}});
-  if(!res.ok) throw new Error('HTTP '+res.status);
-  const items=await res.json();
-  productRoot.innerHTML='';
-  if(!items.length){statusEl.textContent='Belum ada produk aktif.';return;}
-  for(const p of items){
-   const img=p.image_path?SUPABASE_URL+'/storage/v1/object/public/product-images/'+p.image_path:'';
-   const article=document.createElement('article');article.className='card';
-   article.innerHTML='<div class="product-image">'+(img?'<img loading="lazy" src="'+safe(img)+'" alt="'+safe(p.brand+' '+p.model)+'" onerror="this.remove()">':'<span class="placeholder" aria-hidden="true">📱</span>')+'</div><div class="card-body"><div class="tag">'+safe(p.brand)+'</div><h3>'+safe(p.model)+'</h3><div class="price">'+money(p.cash_price)+'</div><div class="meta">Uang muka mulai '+money(p.down_payment)+'</div><div class="meta">Tenor tersedia: '+safe((p.available_tenors||[]).join(', '))+' bulan</div></div>';
-   productRoot.appendChild(article);
-  }
-  statusEl.textContent=items.length+' produk ditampilkan';
- }catch(e){statusEl.textContent='Katalog belum dapat dimuat. Silakan coba lagi nanti.';console.error(e);}
-}
-async function loadRelease(){
- try{
-  const r=await fetch('https://api.github.com/repos/1boutt/KreditKu-Android/releases?per_page=100',{headers:{Accept:'application/vnd.github+json'}});
-  if(!r.ok)throw new Error('GitHub '+r.status);
-  const releases=await r.json();
-  const parsed=releases.filter(x=>!x.draft&&!x.prerelease&&x.assets?.some(a=>a.name.toLowerCase().endsWith('.apk'))).map(x=>({...x,build:Number((x.tag_name.match(/\+(\d+)$/)||[])[1]||0)})).sort((a,b)=>b.build-a.build);
-  if(parsed.length){const latest=parsed[0],apk=latest.assets.find(a=>a.name.toLowerCase().endsWith('.apk'));document.getElementById('app-version').textContent='Rilis APK terakhir: '+latest.tag_name;document.getElementById('download-link').href=apk.browser_download_url;}
-  else document.getElementById('app-version').textContent='Lihat halaman rilis untuk versi terbaru.';
- }catch(e){document.getElementById('app-version').textContent='Versi terbaru dapat diperiksa di halaman rilis GitHub.';console.error(e);}
-}
-loadProducts();loadRelease();
+async function loadRelease(){const version=document.getElementById('app-version'),link=document.getElementById('download-link');try{const r=await fetch('https://api.github.com/repos/1boutt/KreditKu-Android/releases?per_page=100',{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error('release');const all=await r.json();const releases=all.filter(x=>!x.draft&&!x.prerelease&&x.assets?.some(a=>a.name.toLowerCase().endsWith('.apk'))).map(x=>({...x,build:Number((x.tag_name.match(/\+(\d+)$/)||[])[1]||0)})).sort((a,b)=>b.build-a.build);if(releases.length){const latest=releases[0],apk=latest.assets.find(a=>a.name.toLowerCase().endsWith('.apk'));version.textContent='Versi aplikasi tersedia: '+latest.tag_name;link.href=apk.browser_download_url;}else version.textContent='Silakan buka halaman rilis untuk memeriksa APK.';}catch(e){version.textContent='Versi terbaru dapat diperiksa melalui halaman rilis GitHub.';}}
+loadRelease();
 </script>
 </body></html>
