@@ -344,11 +344,17 @@ class _SignalCard extends StatelessWidget {
           const Spacer(),
           Text(data['timeframe']?.toString() ?? '-', style: const TextStyle(color: Color(0xFF6D778A), fontWeight: FontWeight.w700)),
         ]),
-        const SizedBox(height: 13),
+        const SizedBox(height: 8),
+        Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: const Color(0xFFFFF3D8), borderRadius: BorderRadius.circular(7)), child: const Text('LIVE EKSPERIMENTAL', style: TextStyle(color: Color(0xFF8A5B0A), fontWeight: FontWeight.w900, fontSize: 9))),
+          Text(data['strategy_code']?.toString() ?? 'BBMA', style: const TextStyle(color: Color(0xFF6D778A), fontWeight: FontWeight.w700, fontSize: 11)),
+        ]),
+        const SizedBox(height: 10),
         _PriceLine(label: 'Entry', value: data['entry_price']),
         _PriceLine(label: 'Stop Loss', value: data['stop_loss']),
-        _PriceLine(label: 'Take Profit', value: tp.isEmpty ? '-' : tp),
+        _PriceLine(label: 'TP1 • TP2 • TP3', value: tp.isEmpty ? '-' : tp),
         const SizedBox(height: 8),
+        Text('Dibuat: ${_dateTime(data['generated_at'])}', style: const TextStyle(fontSize: 10, color: Color(0xFF8A93A3))),
         Text('Status: ${data['status'] ?? '-'}', style: const TextStyle(fontSize: 11, color: Color(0xFF6D778A))),
       ]),
     );
@@ -415,6 +421,13 @@ class _AccountPage extends StatelessWidget {
       const Text('Pemeriksaan IB, saldo akun trading minimum USD 10, masa uji coba 7 hari, dan langganan dilakukan di server. Jangan masukkan password trading Exness ke aplikasi.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12, height: 1.5)),
     ]);
   }
+}
+
+String _dateTime(dynamic value) {
+  if (value == null) return '-';
+  final parsed = DateTime.tryParse(value.toString())?.toLocal();
+  if (parsed == null) return '-';
+  return '${parsed.day.toString().padLeft(2, '0')}/${parsed.month.toString().padLeft(2, '0')} ${parsed.hour.toString().padLeft(2, '0')}:${parsed.minute.toString().padLeft(2, '0')}";
 }
 
 String _date(dynamic value) {
