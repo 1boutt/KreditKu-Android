@@ -58,7 +58,76 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _submit() async {
     final email = _email.text.trim().toLowerCase();
-    if (!RegExp(r'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+
+    final emailParts = email.split('@');
+    final validEmail = emailParts.length == 2 &&
+        emailParts.first.isNotEmpty &&
+        emailParts.last.contains('.') &&
+        !email.contains(' ');
+    if (!validEmail || _password.text.length < 6) {
+      setState(() => _error = 'Periksa alamat email dan gunakan password minimal 6 karakter.');
+      return;
+    }
+    setState(() { _busy = true; _error = null; });
+    try {
+      final auth = Supabase.instance.client.auth;
+      if (_register) {
+        final result = await auth.signUp(email: email, password: _password.text);
+        if (result.user?.identities?.isEmpty ?? false) {
+          if (mounted) setState(() {
+            _register = false;
+            _pendingEmail = null;
+            _error = 'Email ini sudah terdaftar. Silakan masuk menggunakan password akun tersebut atau pulihkan password.';
+          });
+        } else if (result.session == null && result.user != null && mounted) {
+          setState(() {
+            _pendingEmail = email;
+            _error = 'Pendaftaran diterima. Buka email verifikasi, lalu kembali ke aplikasi dan masuk.';
+          });
+        } else if (result.user == null && mounted) {
+          setState(() => _error = 'Server belum mengembalikan data akun. Silakan coba kembali.');
+        }
+      } else {
+        await auth.signInWithPassword(email: email, password: _password.text);
+      }
+    } on AuthException catch (e) {
+      if (mounted) {
+        final message = e.message.toLowerCase();
+        setState(() {
+          if (message.contains('email not confirmed')) {
+            _pendingEmail = email;
+            _error = 'Email belum diverifikasi. Periksa kotak masuk/spam atau kirim ulang verifikasi.';
+          } else if (message.contains('already registered') || message.contains('user already')) {
+            _error = 'Email sudah terdaftar. Silakan masuk atau pulihkan password.';
+          } else if (message.contains('rate limit') || message.contains('too many')) {
+            _pendingEmail = email;
+            _error = 'Terlalu banyak permintaan. Tunggu sebentar sebelum mencoba lagi.';
+          } else {
+            _error = e.message;
+          }
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Tidak dapat menghubungi server. Periksa koneksi internet dan coba kembali.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _resendConfirmation() async {
+    final email = _pendingEmail;
+    if (email == null) return;
+    setState(() { _busy = true; _error = null; });
+    try {
+      await Supabase.instance.client.auth.resend(type: OtpType.signup, email: email);
+      if (mounted) setState(() => _error = 'Permintaan verifikasi dikirim ulang. Periksa kotak masuk dan folder spam.');
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Gagal mengirim ulang email. Periksa koneksi dan coba lagi nanti.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   void dispose() { _email.dispose(); _password.dispose(); super.dispose(); }
