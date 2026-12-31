@@ -144,3 +144,43 @@ def test_historical_candle_request_signs_exact_query_path(monkeypatch):
     assert "price_type=both" in captured["path"]
     assert "timeframe=H1" in captured["path"]
     assert "count=120" in captured["path"]
+
+
+def test_h4_is_enabled_for_higher_timeframe_confirmation():
+    assert main.TIMEFRAMES["H4"] == 14400
+    now = datetime.fromtimestamp(14400 * 3, timezone.utc)
+    payload = {"candles": [{
+        "time": "1970-01-01T00:00:00+00:00",
+        "bid": {"open": 2000, "high": 2004, "low": 1998, "close": 2002},
+        "ask": {"open": 2002, "high": 2006, "low": 2000, "close": 2004},
+        "volume": 12,
+    }]}
+    assert len(main.parse_historical_candles(payload, "H4", now=now)) == 1
+
+
+def test_background_backfill_does_not_block_live_tick_loop():
+    import threading
+
+    entered = threading.Event()
+    release = threading.Event()
+
+    class SlowExness:
+        max_candles_per_request = 1000
+
+        def candle_history(self, timeframe, count=120):
+            entered.set()
+            release.wait(timeout=2)
+            return {"candles": []}
+
+    class NullDb:
+        def save_candle(self, timeframe, candle):
+            raise AssertionError("empty fixture should not write candles")
+
+    history = {tf: __import__("collections").deque(maxlen=600) for tf in main.TIMEFRAMES}
+    thread = main.start_backfill_background(SlowExness(), NullDb(), history)
+    assert entered.wait(timeout=1)
+    assert thread.is_alive()
+    # The caller has already returned while historical HTTP work remains blocked.
+    release.set()
+    thread.join(timeout=2)
+    assert not thread.is_alive()
