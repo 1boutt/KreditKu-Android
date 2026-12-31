@@ -88,9 +88,9 @@ Deno.serve(async (req: Request) => {
     let history: unknown[] = [];
     if (allowed) {
       const [activeResult, historyResult] = await Promise.all([
-        db.from("signals").select("id,symbol,direction,timeframe,entry_price,stop_loss,take_profits,status,strategy_code,generated_at,closed_at,rationale_internal")
+        db.from("signals").select("id,symbol,direction,timeframe,entry_price,stop_loss,take_profits,status,strategy_code,generated_at,closed_at")
           .in("status", ["active", "tp1", "tp2", "tp3"]).order("generated_at", { ascending: false }).limit(50),
-        db.from("signals").select("id,symbol,direction,timeframe,entry_price,stop_loss,take_profits,status,strategy_code,generated_at,closed_at,rationale_internal")
+        db.from("signals").select("id,symbol,direction,timeframe,entry_price,stop_loss,take_profits,status,strategy_code,generated_at,closed_at")
           .in("status", ["sl", "closed", "cancelled"]).order("generated_at", { ascending: false }).limit(100),
       ]);
       if (activeResult.error) throw activeResult.error;
