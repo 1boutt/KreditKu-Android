@@ -163,10 +163,12 @@ as $$
   from (
     select symbol,timeframe,candle_open,candle_close,open_price,high_price,
            low_price,close_price,tick_count
-    from gain_family.market_candles
-    where symbol='XAUUSD' and timeframe in ('M15','H1','H4')
-    order by candle_open desc
-    limit least(greatest(coalesce(p_limit,600),1),1800)
+    from (
+      select mc.*, row_number() over(partition by timeframe order by candle_open desc) as rn
+      from gain_family.market_candles mc
+      where symbol='XAUUSD' and timeframe in ('M15','H1','H4')
+    ) ranked
+    where rn <= least(greatest(coalesce(p_limit,600),1),600)
   ) x;
 $$;
 
