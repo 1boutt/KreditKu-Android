@@ -375,6 +375,7 @@ def run():
                 },
             }))
             db.status("connected")
+            last_status_tick = 0.0
             log.info("Subscribed to Exness live tick stream for %s", SYMBOL)
             while True:
                 raw = ws.recv()
@@ -390,7 +391,9 @@ def run():
                 bid, ask, stamp = tick
                 price = (bid + ask) / 2
                 closed = aggregator.add(price, stamp)
-                db.status("connected", tick_at=stamp)
+                if stamp.timestamp() - last_status_tick >= 10:
+                    db.status("connected", tick_at=stamp)
+                    last_status_tick = stamp.timestamp()
                 new_candidates = []
                 for timeframe, candle in closed:
                     db.save_candle(timeframe, candle)
