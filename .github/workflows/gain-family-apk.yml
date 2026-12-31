@@ -25,7 +25,7 @@ jobs:
           import re
           gradle = Path("android/app/build.gradle.kts")
           text = gradle.read_text()
-          text, count = re.subn(r'applicationId\\s*=\\s*"[^"]+"', 'applicationId = "id.gainfamily.signals"', text, count=1)
+          text, count = re.subn(r'applicationId\s*=\s*"[^"]+"', 'applicationId = "id.gainfamily.signals"', text, count=1)
           if count != 1:
               raise SystemExit("Could not set Gain Family application ID")
           gradle.write_text(text)
