@@ -41,8 +41,6 @@ def validate_bars(bars: list[Candle], timeframe: str | None = None) -> None:
         if previous is not None:
             if bar.timestamp <= previous:
                 raise ValueError("Candle timestamps must be strictly increasing")
-            if seconds and bar.timestamp - previous != seconds:
-                raise ValueError("Missing or irregular candle interval")
         previous = bar.timestamp
 
 
@@ -249,7 +247,8 @@ def load_csv(path: str, timeframe: str) -> list[Candle]:
             bars.append(Candle(ts, float(row["open"]), float(row["high"]),
                                float(row["low"]), float(row["close"]),
                                int(float(row.get("ticks") or 0))))
-    validate_bars(bars, timeframe)
+    # Weekend/session closures naturally create timestamp gaps.
+    validate_bars(bars)
     return bars
 
 
