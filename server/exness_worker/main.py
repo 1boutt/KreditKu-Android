@@ -301,6 +301,19 @@ def backfill_missing_history(exness, db, history, history_lock=None):
                         timeframe, type(exc).__name__)
 
 
+
+def start_backfill_background(exness, db, history, history_lock=None):
+    """Start slow historical warm-up without blocking the live tick reader."""
+    thread = threading.Thread(
+        target=backfill_missing_history,
+        args=(exness, db, history, history_lock),
+        name="gain-family-candle-backfill",
+        daemon=True,
+    )
+    thread.start()
+    return thread
+
+
 def find_tick(message):
     # Exness stream envelopes can include metadata; only accept an explicit XAUUSD quote.
     if not isinstance(message, dict):
@@ -385,13 +398,7 @@ def run():
             last_status_tick = 0.0
             log.info("Subscribed to Exness live tick stream for %s", SYMBOL)
             if backfill_thread is None or not backfill_thread.is_alive():
-                backfill_thread = threading.Thread(
-                    target=backfill_missing_history,
-                    args=(exness, db, history, history_lock),
-                    name="gain-family-candle-backfill",
-                    daemon=True,
-                )
-                backfill_thread.start()
+                backfill_thread = start_backfill_background(exness, db, history, history_lock)
                 log.info("Historical candle backfill started in background; live ticks remain unblocked")
             while True:
                 raw = ws.recv()
