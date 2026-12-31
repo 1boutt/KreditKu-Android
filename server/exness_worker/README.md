@@ -67,7 +67,7 @@ The database migration files are in `supabase/migrations`. They create an idempo
 - Entry is the signal candle close; SL is beyond the recent five-bar swing; TP1/TP2/TP3 use 1.0R/1.5R/2.0R.
 - Extreme is a watch condition, not an automatic reversal entry. MHV, CSA, CSAK, CSM and Diamond have explicit baseline detection rules in code. Diamond is a strict composite research interpretation; it must be reviewed against the exact BBMA rules you want to follow.
 
-Run `python -m py_compile main.py bbma_engine.py` and `pytest -q` from this directory. The worker restores up to 600 previously closed candles per timeframe from Supabase on startup, then continues forming new candles from Exness ticks. It requires 60 bars per timeframe before BBMA evaluation can begin. The forward-test ledger is persistent across worker restarts. A live Exness connection and fresh stored ticks/candles are required before forward testing can be considered started.
+Run `python -m py_compile main.py bbma_engine.py` and `pytest -q` from this directory. The worker restores up to 600 previously closed candles per timeframe from Supabase on startup. If a timeframe has fewer than 60 bars, it requests up to 120 historical Bid/Ask candles from Exness, converts them to midpoint OHLC, stores them, and then continues with live ticks. Only fully closed candles are used. It requires 60 bars per timeframe before BBMA evaluation can begin. The forward-test ledger is persistent across worker restarts. A live Exness connection and fresh stored ticks/candles are required before forward testing can be considered started.
 
 
 ## Forward-test activation policy
