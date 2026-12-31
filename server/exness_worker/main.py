@@ -186,6 +186,12 @@ class SupabaseSink:
         }
         return self.rpc("gain_family_paper_tick", {"p_payload": payload}).json()
 
+    def publish_candidate(self, candidate):
+        return self.rpc("gain_family_publish_candidate", {"p_candidate": candidate}).json()
+
+    def sync_signals(self):
+        return self.rpc("gain_family_sync_signals", {}).json()
+
     def save_candle(self, timeframe, candle):
         start = datetime.fromtimestamp(candle["start"], timezone.utc)
         end = datetime.fromtimestamp(candle["start"] + TIMEFRAMES[timeframe], timezone.utc)
@@ -330,6 +336,12 @@ def run():
                             candidate.get("take_profits"), candidate["setup"],
                         )
                         new_candidates.append(candidate)
+                        if candidate.get("status") == "RESEARCH_CANDIDATE":
+                            published = db.publish_candidate(candidate)
+                            if published.get("published"):
+                                log.info("LIVE EKSPERIMENTAL SIGNAL PUBLISHED id=%s %s %s %s",
+                                         published.get("signal_id"), timeframe,
+                                         candidate["direction"], candidate["setup"])
                 # The tick that closes the signal candle is the first quote of the
                 # next bar. Simulated entries use ask for BUY and bid for SELL.
                 paper_result = db.paper_tick(
@@ -338,6 +350,9 @@ def run():
                 )
                 if paper_result.get("opened") or paper_result.get("updated"):
                     log.info("Paper forward-test ledger: %s", paper_result)
+                sync_result = db.sync_signals()
+                if sync_result.get("updated"):
+                    log.info("Member signal statuses synchronized: %s", sync_result)
         except KeyboardInterrupt:
             raise
         except Exception as exc:
