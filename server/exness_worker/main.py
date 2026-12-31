@@ -1,0 +1,271 @@
+import base64
+import hashlib
+import json
+import logging
+import os
+import re
+import time
+from datetime import datetime, timezone
+from urllib.parse import urlsplit
+
+import requests
+import websocket
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(message)s")
+log = logging.getLogger("gain-family-worker")
+
+SYMBOL = os.getenv("EXN_INSTRUMENT", "XAUUSD")
+TIMEFRAMES = {"M15": 900, "H1": 3600, "H4": 14400}
+WORKER_NAME = "exness-xauusd"
+
+
+def required(name):
+    value = os.getenv(name)
+    if not value:
+        raise RuntimeError(f"Missing required environment variable: {name}")
+    return value
+
+
+def b64url(raw):
+    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+def load_signing_key(value):
+    value = value.strip()
+    if value.startswith("-----BEGIN PRIVATE KEY-----"):
+        key = serialization.load_pem_private_key(value.encode(), password=None)
+        if not isinstance(key, Ed25519PrivateKey):
+            raise ValueError("Exness signing key must be Ed25519")
+        return key
+    if not re.fullmatch(r"[0-9a-fA-F]{128}", value):
+        raise ValueError("EXN_PRIVATE_KEY must be 128 hex characters or PKCS#8 PEM")
+    raw = bytes.fromhex(value)
+    key = Ed25519PrivateKey.from_private_bytes(raw[:32])
+    public = key.public_key().public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw
+    )
+    if public != raw[32:]:
+        raise ValueError("Exness private key public half does not match seed")
+    return key
+
+
+def https_origin(value):
+    parsed = urlsplit(value)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+        raise ValueError("Expected HTTPS URL without embedded credentials")
+    if parsed.path not in ("", "/") or parsed.query or parsed.fragment:
+        raise ValueError("Expected a base URL without path/query/fragment")
+    return f"https://{parsed.netloc}"
+
+
+class ExnessReadOnly:
+    def __init__(self):
+        self.api_key = required("EXN_API_KEY")
+        self.account_id = required("EXN_ACCOUNT_ID")
+        if not re.fullmatch(r"[1-9][0-9]*", self.account_id) or int(self.account_id) > 2**64 - 1:
+            raise ValueError("EXN_ACCOUNT_ID must be a positive uint64")
+        self.gateway = https_origin(required("EXN_DISCOVERY_BASE_URL"))
+        self.key = load_signing_key(required("EXN_PRIVATE_KEY"))
+        self.access_point = None
+
+    def headers(self, path):
+        timestamp = int(time.time() * 1000)
+        payload = json.dumps({
+            "api_key": self.api_key,
+            "idempotency_key": "",
+            "timestamp": timestamp,
+            "sign_version": 1,
+            "method": "GET",
+            "path": path,
+            "body_hash": b64url(hashlib.sha256(b"").digest()),
+        }, separators=(",", ":"), ensure_ascii=False).encode()
+        return {
+            "EXN-API-KEY": self.api_key,
+            "EXN-IDEMPOTENCY-KEY": "",
+            "EXN-TIMESTAMP": str(timestamp),
+            "EXN-SIGN-VERSION": "1",
+            "EXN-DATA": b64url(payload),
+            "EXN-SIGN": b64url(self.key.sign(payload)),
+            "User-Agent": "GainFamilySignals/1.0",
+        }
+
+    def get(self, host, path):
+        response = requests.get(host + path, headers=self.headers(path), timeout=15, allow_redirects=False)
+        if not response.ok:
+            raise RuntimeError(f"Exness request failed HTTP {response.status_code}")
+        return response.json()
+
+    def connect(self):
+        discovery = self.get(self.gateway, f"/v1/trading/access-point?account_id={self.account_id}")
+        self.access_point = https_origin(discovery.get("access_point", ""))
+        # Read-only account request verifies key, account scope, signature and access point.
+        self.get(self.access_point, f"/v1/configuration/accounts/{self.account_id}/account")
+        log.info("Exness Trading API read-only account verification succeeded")
+
+    def websocket_headers(self, path):
+        return [f"{key}: {value}" for key, value in self.headers(path).items()]
+
+
+class CandleAggregator:
+    def __init__(self):
+        self.current = {}
+
+    def add(self, price, timestamp):
+        closed = []
+        epoch = int(timestamp.timestamp())
+        for timeframe, seconds in TIMEFRAMES.items():
+            start = epoch - (epoch % seconds)
+            key = (timeframe, start)
+            candle = self.current.get(timeframe)
+            if candle is None:
+                self.current[timeframe] = {
+                    "start": start, "open": price, "high": price,
+                    "low": price, "close": price, "ticks": 1,
+                }
+                continue
+            if candle["start"] != start:
+                closed.append((timeframe, candle))
+                self.current[timeframe] = {
+                    "start": start, "open": price, "high": price,
+                    "low": price, "close": price, "ticks": 1,
+                }
+            else:
+                candle["high"] = max(candle["high"], price)
+                candle["low"] = min(candle["low"], price)
+                candle["close"] = price
+                candle["ticks"] += 1
+        return closed
+
+
+class SupabaseSink:
+    def __init__(self):
+        self.url = required("SUPABASE_URL").rstrip("/")
+        self.key = required("SUPABASE_SERVICE_ROLE_KEY")
+        self.headers = {
+            "apikey": self.key,
+            "Authorization": f"Bearer {self.key}",
+            "Content-Type": "application/json",
+            "Accept-Profile": "gain_family",
+            "Content-Profile": "gain_family",
+            "Prefer": "resolution=merge-duplicates,return=minimal",
+        }
+
+    def request(self, method, path, **kwargs):
+        response = requests.request(method, self.url + "/rest/v1/" + path,
+                                    headers=self.headers, timeout=15, **kwargs)
+        if not response.ok:
+            raise RuntimeError(f"Gain Family database request failed HTTP {response.status_code}")
+        return response
+
+    def status(self, state, tick_at=None, candle_at=None, error=None):
+        payload = {"connection_state": state, "updated_at": datetime.now(timezone.utc).isoformat(),
+                   "last_error_code": error}
+        if tick_at:
+            payload["last_tick_at"] = tick_at.isoformat()
+        if candle_at:
+            payload["last_candle_at"] = candle_at.isoformat()
+        self.request("PATCH", f"worker_status?worker_name=eq.{WORKER_NAME}", json=payload)
+
+    def save_candle(self, timeframe, candle):
+        start = datetime.fromtimestamp(candle["start"], timezone.utc)
+        end = datetime.fromtimestamp(candle["start"] + TIMEFRAMES[timeframe], timezone.utc)
+        payload = {
+            "symbol": SYMBOL, "timeframe": timeframe,
+            "candle_open": start.isoformat(), "candle_close": end.isoformat(),
+            "open_price": candle["open"], "high_price": candle["high"],
+            "low_price": candle["low"], "close_price": candle["close"],
+            "tick_count": candle["ticks"], "source": "exness_trading_api",
+        }
+        self.request("POST", "market_candles?on_conflict=symbol,timeframe,candle_open", json=payload)
+
+
+def find_tick(message):
+    # Exness stream envelopes can include metadata; only accept an explicit XAUUSD quote.
+    if not isinstance(message, dict):
+        return None
+    candidates = [message]
+    for key in ("data", "tick", "payload", "result"):
+        if isinstance(message.get(key), dict):
+            candidates.append(message[key])
+    for item in candidates:
+        instrument = item.get("instrument") or item.get("symbol")
+        if instrument != SYMBOL:
+            continue
+        bid, ask = item.get("bid"), item.get("ask")
+        try:
+            bid, ask = float(bid), float(ask)
+        except (TypeError, ValueError):
+            continue
+        if bid <= 0 or ask <= 0 or ask < bid:
+            continue
+        raw_ts = item.get("timestamp") or item.get("time") or item.get("ts")
+        try:
+            if isinstance(raw_ts, (int, float)):
+                stamp = datetime.fromtimestamp(raw_ts / (1000 if raw_ts > 10**11 else 1), timezone.utc)
+            else:
+                stamp = datetime.fromisoformat(str(raw_ts).replace("Z", "+00:00"))
+                if stamp.tzinfo is None:
+                    stamp = stamp.replace(tzinfo=timezone.utc)
+        except Exception:
+            stamp = datetime.now(timezone.utc)
+        return (bid + ask) / 2, stamp
+    return None
+
+
+def run():
+    exness = ExnessReadOnly()
+    db = SupabaseSink()
+    aggregator = CandleAggregator()
+    exness.connect()
+    path = f"/v1/server-events/accounts/{exness.account_id}/ws/ticks"
+    ws_url = exness.access_point.replace("https://", "wss://") + path
+    while True:
+        try:
+            db.status("connecting")
+            headers = exness.websocket_headers(path)
+            ws = websocket.create_connection(ws_url, header=headers, timeout=30,
+                                             enable_multithread=True)
+            ws.send(json.dumps({
+                "id": "gain-family-xauusd-live",
+                "subscribe": {
+                    "event": "ticks",
+                    "instruments": [SYMBOL],
+                    "send-last-ticks-on-subscribe": True,
+                },
+            }))
+            db.status("connected")
+            log.info("Subscribed to Exness live tick stream for %s", SYMBOL)
+            while True:
+                raw = ws.recv()
+                if not raw:
+                    continue
+                try:
+                    message = json.loads(raw)
+                except json.JSONDecodeError:
+                    continue
+                tick = find_tick(message)
+                if tick is None:
+                    continue
+                price, stamp = tick
+                closed = aggregator.add(price, stamp)
+                db.status("connected", tick_at=stamp)
+                for timeframe, candle in closed:
+                    db.save_candle(timeframe, candle)
+                    db.status("connected", candle_at=stamp)
+                    log.info("Saved closed %s candle for %s", timeframe, SYMBOL)
+        except KeyboardInterrupt:
+            raise
+        except Exception as exc:
+            # Never log request headers, API key, or private signing material.
+            log.error("Worker reconnecting after %s", type(exc).__name__)
+            try:
+                db.status("error", error=type(exc).__name__)
+            except Exception:
+                pass
+            time.sleep(5)
+
+
+if __name__ == "__main__":
+    run()
