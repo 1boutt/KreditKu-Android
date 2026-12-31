@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -182,9 +184,22 @@ class _GainHomePageState extends State<GainHomePage> {
   bool _loading = true;
   String? _error;
   Map<String, dynamic> _payload = {};
+  Timer? _pollTimer;
 
   @override
-  void initState() { super.initState(); _refresh(); }
+  void initState() {
+    super.initState();
+    _refresh();
+    _pollTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (mounted && !_loading) _refresh();
+    });
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
+  }
 
   Future<void> _refresh() async {
     setState(() { _loading = true; _error = null; });
@@ -276,6 +291,8 @@ class _SignalsPage extends StatelessWidget {
               const SizedBox(width: 7),
               Expanded(child: Text(_workerLabel(worker['connection_state']?.toString()), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12))),
             ]),
+            const SizedBox(height: 5),
+            Text('Tick terakhir: ${_dateTime(worker['last_tick_at'])}', style: const TextStyle(color: Color(0xFFD5DCEB), fontSize: 10)),
           ]),
         ),
         const SizedBox(height: 14),
