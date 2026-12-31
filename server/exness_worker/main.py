@@ -478,7 +478,7 @@ def run():
             raise
         except Exception as exc:
             # Never log request headers, API key, or private signing material.
-            log.error("Worker reconnecting after %s", type(exc).__name__)
+            log.error("Worker reconnecting after %s: %s", type(exc).__name__, str(exc)[:200])
             try:
                 db.status("error", error=type(exc).__name__)
             except Exception:
