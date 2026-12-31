@@ -91,3 +91,56 @@ def test_gateway_must_be_https_origin():
         main.https_origin("http://gateway.example")
     with pytest.raises(ValueError):
         main.https_origin("https://gateway.example/path")
+
+
+def test_parse_historical_candles_uses_bid_ask_midpoint_and_closed_bars():
+    now = datetime.fromtimestamp(1800, timezone.utc)
+    payload = {
+        "candles": [
+            {
+                "time": "1970-01-01T00:00:00+00:00",
+                "bid": {"open": 2000, "high": 2004, "low": 1998, "close": 2002},
+                "ask": {"open": 2002, "high": 2006, "low": 2000, "close": 2004},
+                "volume": 12,
+            },
+            {
+                "time": "1970-01-01T00:15:00+00:00",
+                "bid": {"open": 2002, "high": 2005, "low": 2001, "close": 2004},
+                "ask": {"open": 2004, "high": 2007, "low": 2003, "close": 2006},
+                "volume": 8,
+            },
+        ]
+    }
+    candles = main.parse_historical_candles(payload, "M15", now=now)
+    assert len(candles) == 1
+    assert candles[0] == {
+        "start": 0, "open": 2001.0, "high": 2005.0,
+        "low": 1999.0, "close": 2003.0, "ticks": 12,
+    }
+
+
+def test_historical_candle_request_signs_exact_query_path(monkeypatch):
+    monkeypatch.setenv("EXN_API_KEY", "test-key-id")
+    monkeypatch.setenv("EXN_ACCOUNT_ID", "123456")
+    monkeypatch.setenv("EXN_DISCOVERY_BASE_URL", "https://gateway.example")
+    private = Ed25519PrivateKey.generate()
+    raw = private.private_bytes(
+        serialization.Encoding.Raw,
+        serialization.PrivateFormat.Raw,
+        serialization.NoEncryption(),
+    )
+    public = private.public_key().public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw
+    )
+    monkeypatch.setenv("EXN_PRIVATE_KEY", (raw + public).hex())
+    client = main.ExnessReadOnly()
+    client.access_point = "https://access.example"
+    captured = {}
+    monkeypatch.setattr(client, "get", lambda host, path: captured.update(host=host, path=path) or {"candles": []})
+    client.candle_history("H1", count=120)
+    assert captured["host"] == "https://access.example"
+    assert captured["path"].startswith("/v1/market-data/accounts/123456/candles?")
+    assert "instrument=XAUUSD" in captured["path"]
+    assert "price_type=both" in captured["path"]
+    assert "timeframe=H1" in captured["path"]
+    assert "count=-120" in captured["path"]
