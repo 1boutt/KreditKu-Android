@@ -18,7 +18,7 @@ Long-running cloud process for **Exness Trading API Read-only** market data. Thi
 - Track partial TP1/TP2/TP3 realization and SL closure on each live bid/ask tick.
 - Persist forward-test trades in a private Supabase ledger and restore candle history after worker restart.
 
-No order placement or trade modification code is included. The BBMA module currently creates **research candidates only** for explicit, testable interpretations of Extreme, MHV, CSA, CSAK, CSM, Diamond, Reentry and Momentum. These definitions are a configurable research baseline, not a claim that every BBMA practitioner uses identical rules. Candidates are written to a private paper-forward-test ledger only; they are never inserted into the member-facing signals table. Publication is hard-disabled.
+No order placement or trade modification code is included. The BBMA module currently creates **research candidates only** for explicit, testable interpretations of Extreme, MHV, CSA, CSAK, CSM, Diamond, Reentry and Momentum. These definitions are a configurable research baseline, not a claim that every BBMA practitioner uses identical rules. Candidates are written to the private paper-forward-test ledger and, when they pass the explicit research-candidate filter, published to the member-facing live signal feed with the label LIVE EKSPERIMENTAL. Extreme-only watch conditions are not published. Member access is still enforced by the Gain Family API.
 
 ## Deploy as a Railway service
 
@@ -74,4 +74,15 @@ Run `python -m py_compile main.py bbma_engine.py` and `pytest -q` from this dire
 
 This deployment is paper-only: no order placement, no account trading, and no member-facing signals. BUY paper entries are filled at the first post-signal ask; SELL entries at the first post-signal bid. Exits use bid for BUY and ask for SELL, so the spread is represented. One third of position risk is realized at each TP level; remaining thirds are stopped at SL. Candidate records are deduplicated by symbol, timeframe, setup, direction and signal candle.
 
-The current rule set is an explicit research interpretation of BBMA labels, not an assertion of a single canonical rulebook. Keep it in paper mode while collecting real ticks. Review results by setup and timeframe, including closed trade count, win rate, realized R, expectancy, profit factor, spread impact and drawdown. No automatic promotion to the APK signal feed exists.
+The current rule set is an explicit research interpretation of BBMA labels, not an assertion of a single canonical rulebook. Keep it in paper mode while collecting real ticks. Review results by setup and timeframe, including closed trade count, win rate, realized R, expectancy, profit factor, spread impact and drawdown. Qualifying live candidates are published to the APK signal feed automatically. Paper-trade outcomes synchronize the member signal status (TP1, TP2, TP3 or SL). Publication does not imply that the strategy is profitable or validated.
+
+
+## Railway first deployment checklist
+
+1. Connect the Railway app to GitHub and create a project from repository `1boutt/Mitra-Sidofastku`.
+2. Select branch `gain-family`.
+3. Set the service root directory to `server/exness_worker`; Railway should detect the Dockerfile.
+4. Add all variables from the table above in Railway Variables (server-side only).
+5. Deploy and inspect logs. A successful start must show Exness read-only account verification and a live XAUUSD tick subscription.
+6. Confirm `gain_family.worker_status.last_tick_at` updates and new M15/H1/H4 candles appear. BBMA needs 60 closed candles per timeframe before generating candidates.
+7. The APK signal list refreshes automatically every 15 seconds. Do not treat signals as validated trading advice; they are experimental research outputs.
