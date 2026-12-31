@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 const supabaseUrl = 'https://ghrutmazeuygkfmzjwtf.supabase.co';
 const supabasePublishableKey = 'sb_publishable_UDVIAsB2DsrYDwWuyvXXwg_W7pnm_sb';
+const supabaseAnonJwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdocnV0bWF6ZXV5Z2tmbXpqd3RmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMjI0MzgsImV4cCI6MjExMTU5ODQzOH0.SSmbgyeFav_LA8xGKkwaUvZkggMPHOyL1puAjECo1iM';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -81,6 +82,7 @@ class _LoginPageState extends State<LoginPage> {
         final response = await Supabase.instance.client.functions.invoke(
           'gain-family-register',
           body: {'email': email, 'password': _password.text, 'phone_e164': phone},
+          headers: {'Authorization': 'Bearer $supabaseAnonJwt'},
         );
         if (response.status < 200 || response.status >= 300) {
           final body = response.data;
