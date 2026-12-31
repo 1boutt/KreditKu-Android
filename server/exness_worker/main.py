@@ -228,7 +228,7 @@ def find_tick(message):
                     stamp = stamp.replace(tzinfo=timezone.utc)
         except Exception:
             stamp = datetime.now(timezone.utc)
-        return (bid + ask) / 2, stamp
+        return bid, ask, stamp
     return None
 
 
@@ -289,7 +289,8 @@ def run():
                 tick = find_tick(message)
                 if tick is None:
                     continue
-                price, stamp = tick
+                bid, ask, stamp = tick
+                price = (bid + ask) / 2
                 closed = aggregator.add(price, stamp)
                 db.status("connected", tick_at=stamp)
                 new_candidates = []
@@ -332,7 +333,7 @@ def run():
                 # The tick that closes the signal candle is the first quote of the
                 # next bar. Simulated entries use ask for BUY and bid for SELL.
                 paper_result = db.paper_tick(
-                    bid=(price - 0.0), ask=(price + 0.0), stamp=stamp,
+                    bid=bid, ask=ask, stamp=stamp,
                     candidates=new_candidates,
                 )
                 if paper_result.get("opened") or paper_result.get("updated"):
