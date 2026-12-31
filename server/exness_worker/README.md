@@ -15,7 +15,7 @@ Long-running cloud process for **Exness Trading API Read-only** market data. Thi
 - Apply conservative higher-timeframe alignment (M15 needs H1+H4; H1 needs H4).
 - Calculate candidate Entry, swing-based SL and TP1/TP2/TP3 for supported Reentry/Momentum setups.
 
-No order placement or trade modification code is included. The BBMA module currently creates **research candidates only** for a first, explicit rule set (Reentry and Momentum). Extreme is watch-only; MHV, CSA/CSAK, CSM and Diamond are not yet automated. Candidates are written only to worker logs and are not saved to the member-facing signals table. Publication is hard-disabled.
+No order placement or trade modification code is included. The BBMA module currently creates **research candidates only** for explicit, testable interpretations of Extreme, MHV, CSA, CSAK, CSM, Diamond, Reentry and Momentum. These definitions are a configurable research baseline, not a claim that every BBMA practitioner uses identical rules. Candidates are written only to worker logs and are not saved to the member-facing signals table. Publication is hard-disabled.
 
 ## Deploy as a Railway service
 
@@ -52,14 +52,21 @@ The database migration files are in `supabase/migrations`. They create an idempo
 - Do not mark the product live until real ticks and stored candles have been observed.
 - ## BBMA research engine (not live signals)
 
-`bbma_engine.py` calculates Bollinger Bands (20, 2), EMA 5 High/Low, EMA 10 High/Low and SMA 50. The first research rules are conservative:
+`bbma_engine.py` calculates Bollinger Bands (20, 2), EMA 5 High/Low, EMA 10 High/Low, SMA 50 and ATR(14). Research labels are defined as follows:
 
 - Reentry: MA50 and EMA ribbon trend alignment, pullback intersects the EMA5/EMA10 ribbon, then a directional close resumes beyond EMA5.
 - Momentum: directional candle closes outside the Bollinger Band with MA50 and EMA ribbon alignment.
 - M15 candidates require H1 and H4 trend agreement; H1 requires H4 agreement; H4 is evaluated independently.
 - Entry is the signal candle close; SL is beyond the recent five-bar swing; TP1/TP2/TP3 use 1.0R/1.5R/2.0R.
-- Extreme is watch-only. MHV, CSA/CSAK, CSM and Diamond remain unimplemented pending precise rule review and test cases.
+- Extreme is a watch condition, not an automatic reversal entry. MHV, CSA, CSAK, CSM and Diamond have explicit baseline detection rules in code. Diamond is a strict composite research interpretation; it must be reviewed against the exact BBMA rules you want to follow.
 
-Run `python -m py_compile main.py bbma_engine.py` and `pytest -q` from this directory. `backtest()` is a conservative first-pass OHLC outcome evaluator (stop takes precedence if SL and TP occur in the same bar). Its output always keeps `publication_enabled=false`; passing its minimum-trade/expectancy/profit-factor gate is only eligibility for further walk-forward and live paper testing, never automatic publication.
+Run `python -m py_compile main.py bbma_engine.py backtest_bbma.py` and `pytest -q` from this directory. Offline CSV backtest: `python backtest_bbma.py M15 xauusd_m15.csv report_m15.json` (repeat for H1 and H4). CSV columns: `timestamp,open,high,low,close` (optional `ticks`); timestamps may be Unix seconds or ISO-8601. Data must be chronological and gap-free. `backtest()` is a conservative first-pass OHLC outcome evaluator (stop takes precedence if SL and TP occur in the same bar). Its output always keeps `publication_enabled=false`; passing its minimum-trade/expectancy/profit-factor gate is only eligibility for further walk-forward and live paper testing, never automatic publication.
 
 No historical backfill is currently implemented: the worker needs 60 closed bars per timeframe after startup before evaluating. Real Exness ticks, historical replay, walk-forward results and paper-trading results must be verified before activation.
+
+
+## Backtest limitations and activation policy
+
+Backtest entries are simulated at the next candle open, with optional spread/slippage parameters in the Python API; stop loss takes precedence when stop and target are both touched in one OHLC candle. The walk-forward split is chronological (60% train / 40% out-of-sample) and training trades are prevented from using candles in the out-of-sample fold. Multi-timeframe filters only use higher-timeframe candles that have actually closed by the lower-timeframe signal close.
+
+The current CI suite uses synthetic fixtures for software correctness only. It is **not** a profitability test. Real validation requires quality historical XAUUSD candles for all three timeframes, realistic spread/slippage/commission assumptions, enough trades, out-of-sample review, and a live paper-trading period. The APK-facing signal publication switch remains OFF; no candidate is inserted into the public `signals` feed.
