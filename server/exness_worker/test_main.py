@@ -143,4 +143,4 @@ def test_historical_candle_request_signs_exact_query_path(monkeypatch):
     assert "instrument=XAUUSD" in captured["path"]
     assert "price_type=both" in captured["path"]
     assert "timeframe=H1" in captured["path"]
-    assert "count=-120" in captured["path"]
+    assert "count=120" in captured["path"]
