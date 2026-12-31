@@ -90,6 +90,12 @@ class _LoginPageState extends State<LoginPage> {
         }
       }
       await auth.signInWithPassword(email: email, password: _password.text);
+    } on FunctionException catch (e) {
+      if (mounted) {
+        final details = e.details;
+        final message = details is Map ? details['error']?.toString() : null;
+        setState(() => _error = message ?? 'Pendaftaran gagal (HTTP ${e.status}). Coba kembali.');
+      }
     } on AuthException catch (e) {
       if (mounted) {
         final message = e.message.toLowerCase();
