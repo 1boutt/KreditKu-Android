@@ -427,7 +427,7 @@ String _dateTime(dynamic value) {
   if (value == null) return '-';
   final parsed = DateTime.tryParse(value.toString())?.toLocal();
   if (parsed == null) return '-';
-  return '${parsed.day.toString().padLeft(2, '0')}/${parsed.month.toString().padLeft(2, '0')} ${parsed.hour.toString().padLeft(2, '0')}:${parsed.minute.toString().padLeft(2, '0')}";
+  return '${parsed.day.toString().padLeft(2, '0')}/${parsed.month.toString().padLeft(2, '0')} ${parsed.hour.toString().padLeft(2, '0')}:${parsed.minute.toString().padLeft(2, '0')}';
 }
 
 String _date(dynamic value) {
