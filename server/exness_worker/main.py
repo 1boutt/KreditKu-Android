@@ -125,6 +125,9 @@ class CandleAggregator:
                     "low": price, "close": price, "ticks": 1,
                 }
                 continue
+            if start < candle["start"]:
+                # Ignore delayed/out-of-order ticks; never roll an active candle backwards.
+                continue
             if candle["start"] != start:
                 closed.append((timeframe, candle))
                 self.current[timeframe] = {
