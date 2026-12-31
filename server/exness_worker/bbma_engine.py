@@ -262,15 +262,17 @@ def generate_candidates(timeframe: str, bars: list[Candle], higher_bars: dict[st
         stamp = prefix[-1].timestamp
         higher_trend = None
         if timeframe == "M15":
-            h1 = [x for x in higher_bars.get("H1", []) if x.timestamp <= stamp]
-            h4 = [x for x in higher_bars.get("H4", []) if x.timestamp <= stamp]
+            closed_at = stamp + TIMEFRAMES["M15"]
+            h1 = [x for x in higher_bars.get("H1", []) if x.timestamp + TIMEFRAMES["H1"] <= closed_at]
+            h4 = [x for x in higher_bars.get("H4", []) if x.timestamp + TIMEFRAMES["H4"] <= closed_at]
             if h1 and h4:
                 t1, t4 = trend_of(h1), trend_of(h4)
                 if t1 not in ("BUY", "SELL") or t1 != t4:
                     continue
                 higher_trend = t1
         elif timeframe == "H1":
-            h4 = [x for x in higher_bars.get("H4", []) if x.timestamp <= stamp]
+            closed_at = stamp + TIMEFRAMES["H1"]
+            h4 = [x for x in higher_bars.get("H4", []) if x.timestamp + TIMEFRAMES["H4"] <= closed_at]
             if h4:
                 higher_trend = trend_of(h4)
                 if higher_trend not in ("BUY", "SELL"):
@@ -342,15 +344,15 @@ def walk_forward(candidates: list[dict], bars: list[Candle], train_ratio: float 
     train_end, test_start = bars[split-1].timestamp, bars[split].timestamp
     train_signals = [s for s in candidates if s["bar_timestamp"] < train_end]
     test_signals = [s for s in candidates if s["bar_timestamp"] >= test_start]
-    def future_map(signals):
+    def future_map(signals, end_index):
         result = {}
         for s in signals:
             idx = next((i for i,b in enumerate(bars) if b.timestamp == s["bar_timestamp"]), None)
             if idx is not None:
-                result[s["bar_timestamp"]] = bars[idx+1:idx+97]
+                result[s["bar_timestamp"]] = bars[idx+1:min(idx+97, end_index)]
         return result
-    train = backtest(train_signals, future_map(train_signals))
-    test = backtest(test_signals, future_map(test_signals))
+    train = backtest(train_signals, future_map(train_signals, split))
+    test = backtest(test_signals, future_map(test_signals, len(bars)))
     return {"train":{k:v for k,v in train.items() if k!="trades"},
             "out_of_sample":{k:v for k,v in test.items() if k!="trades"},
             "split_timestamp":test_start,"publication_enabled":False,
