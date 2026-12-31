@@ -5,6 +5,7 @@ import logging
 import os
 import re
 import time
+import threading
 from collections import defaultdict, deque
 from datetime import datetime, timezone
 from urllib.parse import urlencode, urlsplit
@@ -264,7 +265,7 @@ def parse_historical_candles(payload, timeframe, now=None):
     return sorted(parsed, key=lambda item: item["start"])
 
 
-def backfill_missing_history(exness, db, history):
+def backfill_missing_history(exness, db, history, history_lock=None):
     for timeframe in TIMEFRAMES:
         if len(history[timeframe]) >= 60:
             continue
@@ -275,22 +276,26 @@ def backfill_missing_history(exness, db, history):
                 continue
             payload = exness.candle_history(timeframe, count=min(120, request_limit))
             candles = parse_historical_candles(payload, timeframe)
-            known = {bar.timestamp for bar in history[timeframe]}
-            for candle in candles:
-                if candle["start"] in known:
-                    continue
-                db.save_candle(timeframe, candle)
-                history[timeframe].append(StrategyCandle(
-                    timestamp=candle["start"], open=candle["open"],
-                    high=candle["high"], low=candle["low"],
-                    close=candle["close"], ticks=candle["ticks"],
-                ))
-            history[timeframe] = deque(
-                sorted(history[timeframe], key=lambda bar: bar.timestamp)[-600:],
-                maxlen=600,
-            )
+            lock = history_lock or threading.RLock()
+            with lock:
+                known = {bar.timestamp for bar in history[timeframe]}
+                for candle in candles:
+                    if candle["start"] in known:
+                        continue
+                    db.save_candle(timeframe, candle)
+                    history[timeframe].append(StrategyCandle(
+                        timestamp=candle["start"], open=candle["open"],
+                        high=candle["high"], low=candle["low"],
+                        close=candle["close"], ticks=candle["ticks"],
+                    ))
+                    known.add(candle["start"])
+                history[timeframe] = deque(
+                    sorted(history[timeframe], key=lambda bar: bar.timestamp)[-600:],
+                    maxlen=600,
+                )
+                available = len(history[timeframe])
             log.info("Exness historical backfill %s: %s closed candles available",
-                     timeframe, len(history[timeframe]))
+                     timeframe, available)
         except Exception as exc:
             log.warning("Historical candle backfill failed for %s: %s",
                         timeframe, type(exc).__name__)
@@ -353,12 +358,14 @@ def run():
     except Exception as exc:
         log.error("Candle history recovery failed: %s", type(exc).__name__)
         raise
+    history_lock = threading.RLock()
+    backfill_thread = None
     while True:
         ws = None
         try:
-            # Retry initial Gateway discovery/authentication failures as well as stream drops.
+            # Establish the live stream before slow historical warm-up requests.
+            # A stalled candle endpoint must never hold up incoming XAUUSD ticks.
             exness.connect()
-            backfill_missing_history(exness, db, history)
             path = f"/v1/server-events/accounts/{exness.account_id}/ws/ticks"
             ws_url = exness.access_point.replace("https://", "wss://") + path
             db.status("connecting")
@@ -377,6 +384,15 @@ def run():
             db.status("connected")
             last_status_tick = 0.0
             log.info("Subscribed to Exness live tick stream for %s", SYMBOL)
+            if backfill_thread is None or not backfill_thread.is_alive():
+                backfill_thread = threading.Thread(
+                    target=backfill_missing_history,
+                    args=(exness, db, history, history_lock),
+                    name="gain-family-candle-backfill",
+                    daemon=True,
+                )
+                backfill_thread.start()
+                log.info("Historical candle backfill started in background; live ticks remain unblocked")
             while True:
                 raw = ws.recv()
                 if not raw:
@@ -404,25 +420,28 @@ def run():
                         low=float(candle["low"]), close=float(candle["close"]),
                         ticks=int(candle["ticks"]),
                     )
-                    history[timeframe].append(bar)
+                    with history_lock:
+                        history[timeframe].append(bar)
+                        timeframe_history = list(history[timeframe])
+                        h1_history = list(history["H1"])
+                        h4_history = list(history["H4"])
                     log.info("Saved closed %s candle for %s", timeframe, SYMBOL)
 
                     # Conservative MTF filter: M15 requires H1 + H4 agreement;
                     # H1 requires H4 agreement; H4 is evaluated independently.
-                    higher = []
                     if timeframe == "M15":
-                        higher = [trend_of(list(history["H1"])), trend_of(list(history["H4"]))]
+                        higher = [trend_of(h1_history), trend_of(h4_history)]
                         if None in higher or higher[0] != higher[1]:
                             continue
                         higher_trend = higher[0]
                     elif timeframe == "H1":
-                        higher_trend = trend_of(list(history["H4"]))
+                        higher_trend = trend_of(h4_history)
                         if higher_trend not in ("BUY", "SELL"):
                             continue
                     else:
                         higher_trend = None
 
-                    candidates = evaluate_bbma_all(timeframe, list(history[timeframe]), higher_trend)
+                    candidates = evaluate_bbma_all(timeframe, timeframe_history, higher_trend)
                     for candidate in candidates:
                         log.info(
                             "BBMA FORWARD TEST CANDIDATE %s %s status=%s entry=%s sl=%s tp=%s setup=%s",
