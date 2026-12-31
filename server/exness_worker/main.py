@@ -7,7 +7,7 @@ import re
 import time
 from collections import defaultdict, deque
 from datetime import datetime, timezone
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 import requests
 import websocket
@@ -110,6 +110,19 @@ class ExnessReadOnly:
     def websocket_headers(self, path):
         return [f"{key}: {value}" for key, value in self.headers(path).items()]
 
+    def candle_history(self, timeframe, count=120):
+        if self.access_point is None:
+            raise RuntimeError("Exness access point is not initialized")
+        params = urlencode({
+            "instrument": SYMBOL,
+            "price_type": "both",
+            "timeframe": timeframe,
+            "from": datetime.now(timezone.utc).isoformat(),
+            "count": -abs(int(count)),
+        })
+        path = f"/v1/market-data/accounts/{self.account_id}/candles?{params}"
+        return self.get(self.access_point, path)
+
 
 class CandleAggregator:
     def __init__(self):
@@ -205,6 +218,66 @@ class SupabaseSink:
         self.rpc("gain_family_ingest_candle", {"p_candle": payload})
 
 
+def parse_historical_candles(payload, timeframe, now=None):
+    if timeframe not in TIMEFRAMES:
+        raise ValueError("Unsupported timeframe")
+    now_epoch = int((now or datetime.now(timezone.utc)).timestamp())
+    seconds = TIMEFRAMES[timeframe]
+    rows = payload.get("candles", []) if isinstance(payload, dict) else []
+    parsed = []
+    for row in rows:
+        try:
+            stamp = datetime.fromisoformat(str(row["time"]).replace("Z", "+00:00"))
+            if stamp.tzinfo is None:
+                stamp = stamp.replace(tzinfo=timezone.utc)
+            start = int(stamp.timestamp())
+            # Indicators only consume fully closed historical bars.
+            if start + seconds > now_epoch:
+                continue
+            bid, ask = row["bid"], row["ask"]
+            values = {}
+            for key in ("open", "high", "low", "close"):
+                values[key] = (float(bid[key]) + float(ask[key])) / 2
+            if min(values.values()) <= 0:
+                continue
+            parsed.append({
+                "start": start, "open": values["open"], "high": values["high"],
+                "low": values["low"], "close": values["close"],
+                "ticks": int(float(row.get("volume") or 0)),
+            })
+        except (KeyError, TypeError, ValueError):
+            continue
+    return sorted(parsed, key=lambda item: item["start"])
+
+
+def backfill_missing_history(exness, db, history):
+    for timeframe in TIMEFRAMES:
+        if len(history[timeframe]) >= 60:
+            continue
+        try:
+            payload = exness.candle_history(timeframe, count=120)
+            candles = parse_historical_candles(payload, timeframe)
+            known = {bar.timestamp for bar in history[timeframe]}
+            for candle in candles:
+                if candle["start"] in known:
+                    continue
+                db.save_candle(timeframe, candle)
+                history[timeframe].append(StrategyCandle(
+                    timestamp=candle["start"], open=candle["open"],
+                    high=candle["high"], low=candle["low"],
+                    close=candle["close"], ticks=candle["ticks"],
+                ))
+            history[timeframe] = deque(
+                sorted(history[timeframe], key=lambda bar: bar.timestamp)[-600:],
+                maxlen=600,
+            )
+            log.info("Exness historical backfill %s: %s closed candles available",
+                     timeframe, len(history[timeframe]))
+        except Exception as exc:
+            log.warning("Historical candle backfill failed for %s: %s",
+                        timeframe, type(exc).__name__)
+
+
 def find_tick(message):
     # Exness stream envelopes can include metadata; only accept an explicit XAUUSD quote.
     if not isinstance(message, dict):
@@ -267,6 +340,7 @@ def run():
         try:
             # Retry initial Gateway discovery/authentication failures as well as stream drops.
             exness.connect()
+            backfill_missing_history(exness, db, history)
             path = f"/v1/server-events/accounts/{exness.account_id}/ws/ticks"
             ws_url = exness.access_point.replace("https://", "wss://") + path
             db.status("connecting")
