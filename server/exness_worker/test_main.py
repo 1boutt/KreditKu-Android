@@ -43,8 +43,9 @@ def test_find_tick_accepts_explicit_symbol_and_midpoint():
         }
     })
     assert tick is not None
-    assert tick[0] == pytest.approx(2650.20)
-    assert tick[1].tzinfo == timezone.utc
+    assert tick[0] == pytest.approx(2650.10)
+    assert tick[1] == pytest.approx(2650.30)
+    assert tick[2].tzinfo == timezone.utc
 
 
 @pytest.mark.parametrize("message", [
