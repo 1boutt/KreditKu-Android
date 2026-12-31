@@ -172,6 +172,20 @@ class SupabaseSink:
             payload["last_candle_at"] = candle_at.isoformat()
         self.rpc("gain_family_worker_status", {"p_payload": payload})
 
+    def recent_candles(self, limit=600):
+        response = self.rpc("gain_family_recent_candles", {"p_limit": limit})
+        rows = response.json()
+        if not isinstance(rows, list):
+            raise RuntimeError("Invalid candle recovery response")
+        return rows
+
+    def paper_tick(self, bid, ask, stamp, candidates):
+        payload = {
+            "bid": bid, "ask": ask, "timestamp": stamp.isoformat(),
+            "candidates": candidates,
+        }
+        return self.rpc("gain_family_paper_tick", {"p_payload": payload}).json()
+
     def save_candle(self, timeframe, candle):
         start = datetime.fromtimestamp(candle["start"], timezone.utc)
         end = datetime.fromtimestamp(candle["start"] + TIMEFRAMES[timeframe], timezone.utc)
@@ -225,6 +239,23 @@ def run():
     # Rolling, in-memory closed-bar history. Restarting the worker resets warm-up;
     # no candidate can be published from incomplete history.
     history = defaultdict(lambda: deque(maxlen=600))
+    try:
+        recovered = db.recent_candles(600)
+        for row in recovered:
+            timeframe = row["timeframe"]
+            start = datetime.fromisoformat(row["candle_open"].replace("Z", "+00:00"))
+            history[timeframe].append(StrategyCandle(
+                timestamp=int(start.timestamp()),
+                open=float(row["open_price"]), high=float(row["high_price"]),
+                low=float(row["low_price"]), close=float(row["close_price"]),
+                ticks=int(row.get("tick_count") or 0),
+            ))
+        for timeframe in TIMEFRAMES:
+            history[timeframe] = deque(sorted(history[timeframe], key=lambda x: x.timestamp)[-600:], maxlen=600)
+        log.info("Recovered closed candle history from database: %s", {k: len(v) for k, v in history.items()})
+    except Exception as exc:
+        log.error("Candle history recovery failed: %s", type(exc).__name__)
+        raise
     while True:
         ws = None
         try:
@@ -261,6 +292,7 @@ def run():
                 price, stamp = tick
                 closed = aggregator.add(price, stamp)
                 db.status("connected", tick_at=stamp)
+                new_candidates = []
                 for timeframe, candle in closed:
                     db.save_candle(timeframe, candle)
                     db.status("connected", candle_at=stamp)
@@ -290,15 +322,21 @@ def run():
 
                     candidates = evaluate_bbma_all(timeframe, list(history[timeframe]), higher_trend)
                     for candidate in candidates:
-                        # Research-only: intentionally not inserted into public signals.
-                        # Publication remains disabled until historical + walk-forward
-                        # validation and a live paper-trading review pass.
                         log.info(
-                            "BBMA RESEARCH %s %s status=%s entry=%s sl=%s tp=%s setup=%s",
+                            "BBMA FORWARD TEST CANDIDATE %s %s status=%s entry=%s sl=%s tp=%s setup=%s",
                             timeframe, candidate["direction"], candidate["status"],
                             candidate.get("entry"), candidate.get("stop_loss"),
                             candidate.get("take_profits"), candidate["setup"],
                         )
+                        new_candidates.append(candidate)
+                # The tick that closes the signal candle is the first quote of the
+                # next bar. Simulated entries use ask for BUY and bid for SELL.
+                paper_result = db.paper_tick(
+                    bid=(price - 0.0), ask=(price + 0.0), stamp=stamp,
+                    candidates=new_candidates,
+                )
+                if paper_result.get("opened") or paper_result.get("updated"):
+                    log.info("Paper forward-test ledger: %s", paper_result)
         except KeyboardInterrupt:
             raise
         except Exception as exc:
