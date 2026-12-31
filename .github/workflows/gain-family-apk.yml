@@ -1,0 +1,45 @@
+name: Build Gain Family APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [gain-family]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Android project with independent application ID
+        run: |
+          flutter create --platforms=android --org id.gainfamily .
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          gradle = Path("android/app/build.gradle.kts")
+          text = gradle.read_text()
+          text, count = re.subn(r'applicationId\\s*=\\s*"[^"]+"', 'applicationId = "id.gainfamily.signals"', text, count=1)
+          if count != 1:
+              raise SystemExit("Could not set Gain Family application ID")
+          gradle.write_text(text)
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          text = re.sub(r'android:label="[^"]+"', 'android:label="Gain Family"', text, count=1)
+          manifest.write_text(text)
+          PY
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gain-Family-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
