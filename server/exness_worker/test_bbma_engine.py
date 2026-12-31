@@ -1,40 +1,64 @@
-from bbma_engine import Candle, evaluate, backtest, indicators, trend_of
+from bbma_engine import (Candle, backtest, evaluate, evaluate_all, indicators,
+                          load_csv, trend_of, validate_bars, walk_forward)
+import pytest
 
 
-def make_bars(n=80, start=0, base=2000.0, step=0.15):
-    bars=[]
+def make_bars(n=100, start=0, base=2000.0, step=0.1):
+    out=[]
     for i in range(n):
         p=base+i*step
-        bars.append(Candle(start+i*900,p,p+0.25,p-0.20,p+0.10,10))
-    return bars
+        out.append(Candle(start+i*900,p,p+0.5,p-0.5,p+0.1,20))
+    return out
 
 
-def test_indicators_need_sufficient_history():
-    assert indicators(make_bars(10))["ma50"] is None
+def test_indicator_warmup():
+    assert indicators(make_bars(10))["ma50"][-1] is None
     assert trend_of(make_bars(30)) is None
 
 
-def test_engine_only_accepts_supported_timeframes_and_enough_bars():
+def test_timeframe_and_minimum_bars():
     bars=make_bars()
-    assert evaluate("M5", bars) is None
-    assert evaluate("M15", bars[:30]) is None
+    assert evaluate("M5",bars) is None
+    assert evaluate("M15",bars[:30]) is None
 
 
-def test_candidate_is_not_publishable_even_if_backtest_is_empty():
-    result=backtest([], {})
-    assert result["publication_enabled"] is False
-    assert result["activation_eligible"] is False
-    assert result["closed_trades"] == 0
+def test_ohlc_validation_rejects_bad_and_duplicate_bars():
+    with pytest.raises(ValueError): validate_bars([Candle(1,10,9,8,10)])
+    with pytest.raises(ValueError): validate_bars([Candle(1,10,11,9,10),Candle(1,10,11,9,10)])
 
 
-def test_candidate_schema_when_a_valid_reentry_forms():
-    bars=make_bars(80, step=0.3)
-    last=bars[-1]
-    # A pullback bar trades through the EMA ribbon and closes bullish above it.
-    bars[-1]=Candle(last.timestamp, last.open-2, last.open+0.5, last.open-2.5, last.open+1.0, 20)
-    candidate=evaluate("M15", bars, higher_trend="BUY")
-    # Synthetic fixture is not a performance claim; it may not meet strict signal rules.
-    if candidate:
-        assert candidate["direction"] == "BUY"
-        assert candidate["status"] == "RESEARCH_CANDIDATE"
-        assert len(candidate["take_profits"]) == 3
+def test_all_setup_labels_are_represented_in_engine():
+    import inspect, bbma_engine
+    src=inspect.getsource(bbma_engine.evaluate_all)
+    for name in ("EXTREME","MHV","CSAK","CSA","CSM","DIAMOND","REENTRY","MOMENTUM"):
+        assert name in src
+
+
+def test_publication_always_disabled_for_empty_backtest():
+    r=backtest([], {})
+    assert r["publication_enabled"] is False
+    assert r["activation_eligible"] is False
+    assert r["closed_trades"] == 0
+
+
+def test_backtest_uses_next_bar_open_and_stop_wins_ambiguous_bar():
+    signal={"status":"RESEARCH_CANDIDATE","direction":"BUY","setup":"TEST",
+            "bar_timestamp":100,"entry":100,"stop_loss":98,"take_profits":[102,103,104]}
+    future={100:[Candle(200,100,103,97,101)]}
+    r=backtest([signal],future)
+    assert r["trades"][0]["exit"]=="SL"
+    assert r["trades"][0]["r"]==-1
+
+
+def test_walk_forward_is_chronological_and_disabled():
+    bars=make_bars(120)
+    r=walk_forward([],bars)
+    assert r["split_timestamp"]==bars[72].timestamp
+    assert r["publication_enabled"] is False
+
+
+def test_candidate_never_claims_publication():
+    bars=make_bars(100)
+    for tf in ("M15","H1","H4"):
+        for candidate in evaluate_all(tf,bars):
+            assert candidate["publication_enabled"] is False
