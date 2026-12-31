@@ -147,26 +147,24 @@ class SupabaseSink:
             "apikey": self.key,
             "Authorization": f"Bearer {self.key}",
             "Content-Type": "application/json",
-            "Accept-Profile": "gain_family",
-            "Content-Profile": "gain_family",
-            "Prefer": "resolution=merge-duplicates,return=minimal",
         }
 
-    def request(self, method, path, **kwargs):
-        response = requests.request(method, self.url + "/rest/v1/" + path,
-                                    headers=self.headers, timeout=15, **kwargs)
+    def rpc(self, name, payload):
+        response = requests.post(
+            f"{self.url}/rest/v1/rpc/{name}",
+            headers=self.headers, json=payload, timeout=15
+        )
         if not response.ok:
-            raise RuntimeError(f"Gain Family database request failed HTTP {response.status_code}")
+            raise RuntimeError(f"Gain Family database RPC failed HTTP {response.status_code}")
         return response
 
     def status(self, state, tick_at=None, candle_at=None, error=None):
-        payload = {"connection_state": state, "updated_at": datetime.now(timezone.utc).isoformat(),
-                   "last_error_code": error}
+        payload = {"connection_state": state, "last_error_code": error}
         if tick_at:
             payload["last_tick_at"] = tick_at.isoformat()
         if candle_at:
             payload["last_candle_at"] = candle_at.isoformat()
-        self.request("PATCH", f"worker_status?worker_name=eq.{WORKER_NAME}", json=payload)
+        self.rpc("gain_family_worker_status", {"p_payload": payload})
 
     def save_candle(self, timeframe, candle):
         start = datetime.fromtimestamp(candle["start"], timezone.utc)
@@ -178,7 +176,7 @@ class SupabaseSink:
             "low_price": candle["low"], "close_price": candle["close"],
             "tick_count": candle["ticks"], "source": "exness_trading_api",
         }
-        self.request("POST", "market_candles?on_conflict=symbol,timeframe,candle_open", json=payload)
+        self.rpc("gain_family_ingest_candle", {"p_candle": payload})
 
 
 def find_tick(message):
