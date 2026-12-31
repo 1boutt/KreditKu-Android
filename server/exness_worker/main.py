@@ -269,11 +269,11 @@ def backfill_missing_history(exness, db, history):
         if len(history[timeframe]) >= 60:
             continue
         try:
-            payload = exness.candle_history(timeframe, count=min(120, request_limit))
             request_limit = getattr(exness, "max_candles_per_request", 0)
             if request_limit < 60:
                 log.warning("Skipping %s historical warm-up: Exness candle limit is below 60 or unavailable", timeframe)
                 continue
+            payload = exness.candle_history(timeframe, count=min(120, request_limit))
             candles = parse_historical_candles(payload, timeframe)
             known = {bar.timestamp for bar in history[timeframe]}
             for candle in candles:
