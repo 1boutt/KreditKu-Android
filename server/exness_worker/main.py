@@ -105,7 +105,18 @@ class ExnessReadOnly:
         self.access_point = https_origin(discovery.get("access_point", ""))
         # Read-only account request verifies key, account scope, signature and access point.
         self.get(self.access_point, f"/v1/configuration/accounts/{self.account_id}/account")
-        log.info("Exness Trading API read-only account verification succeeded")
+        limits = self.get(self.access_point, f"/v1/configuration/accounts/{self.account_id}/limits")
+        methods = limits.get("limits", {}).get("rest", {}).get("methods", [])
+        candle_method = next((item for item in methods
+                              if item.get("api_operation_id") == "getCandleHistory"
+                              or item.get("path", "").endswith("/market-data/accounts/{account_id}/candles")), None)
+        shape_limits = (candle_method or {}).get("limits") or {}
+        self.max_candles_per_request = shape_limits.get("max_candles_per_request")
+        if not isinstance(self.max_candles_per_request, int) or self.max_candles_per_request < 1:
+            self.max_candles_per_request = 0
+            log.warning("Exness did not return max_candles_per_request; historical backfill is disabled")
+        log.info("Exness Trading API read-only account verification succeeded; candle request limit=%s",
+                 self.max_candles_per_request or "not supplied")
 
     def websocket_headers(self, path):
         return [f"{key}: {value}" for key, value in self.headers(path).items()]
@@ -113,12 +124,15 @@ class ExnessReadOnly:
     def candle_history(self, timeframe, count=120):
         if self.access_point is None:
             raise RuntimeError("Exness access point is not initialized")
+        seconds = TIMEFRAMES[timeframe]
+        current_open = int(time.time()) - (int(time.time()) % seconds)
+        from_epoch = current_open - abs(int(count)) * seconds
         params = urlencode({
             "instrument": SYMBOL,
             "price_type": "both",
             "timeframe": timeframe,
-            "from": datetime.now(timezone.utc).isoformat(),
-            "count": -abs(int(count)),
+            "from": datetime.fromtimestamp(from_epoch, timezone.utc).isoformat(),
+            "count": abs(int(count)),
         })
         path = f"/v1/market-data/accounts/{self.account_id}/candles?{params}"
         return self.get(self.access_point, path)
@@ -255,7 +269,11 @@ def backfill_missing_history(exness, db, history):
         if len(history[timeframe]) >= 60:
             continue
         try:
-            payload = exness.candle_history(timeframe, count=120)
+            payload = exness.candle_history(timeframe, count=min(120, request_limit))
+            request_limit = getattr(exness, "max_candles_per_request", 0)
+            if request_limit < 60:
+                log.warning("Skipping %s historical warm-up: Exness candle limit is below 60 or unavailable", timeframe)
+                continue
             candles = parse_historical_candles(payload, timeframe)
             known = {bar.timestamp for bar in history[timeframe]}
             for candle in candles:
