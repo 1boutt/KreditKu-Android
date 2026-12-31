@@ -14,7 +14,7 @@ import websocket
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from bbma_engine import Candle as StrategyCandle, evaluate as evaluate_bbma, trend_of
+from bbma_engine import Candle as StrategyCandle, evaluate_all as evaluate_bbma_all, trend_of
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("gain-family-worker")
@@ -288,15 +288,16 @@ def run():
                     else:
                         higher_trend = None
 
-                    candidate = evaluate_bbma(timeframe, list(history[timeframe]), higher_trend)
-                    if candidate:
+                    candidates = evaluate_bbma_all(timeframe, list(history[timeframe]), higher_trend)
+                    for candidate in candidates:
                         # Research-only: intentionally not inserted into public signals.
                         # Publication remains disabled until historical + walk-forward
                         # validation and a live paper-trading review pass.
                         log.info(
-                            "BBMA RESEARCH CANDIDATE %s %s entry=%s sl=%s tp=%s setup=%s",
-                            timeframe, candidate["direction"], candidate["entry"],
-                            candidate["stop_loss"], candidate["take_profits"], candidate["setup"],
+                            "BBMA RESEARCH %s %s status=%s entry=%s sl=%s tp=%s setup=%s",
+                            timeframe, candidate["direction"], candidate["status"],
+                            candidate.get("entry"), candidate.get("stop_loss"),
+                            candidate.get("take_profits"), candidate["setup"],
                         )
         except KeyboardInterrupt:
             raise
