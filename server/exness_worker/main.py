@@ -219,15 +219,18 @@ def run():
     exness = ExnessReadOnly()
     db = SupabaseSink()
     aggregator = CandleAggregator()
-    exness.connect()
-    path = f"/v1/server-events/accounts/{exness.account_id}/ws/ticks"
-    ws_url = exness.access_point.replace("https://", "wss://") + path
     while True:
+        ws = None
         try:
+            # Retry initial Gateway discovery/authentication failures as well as stream drops.
+            exness.connect()
+            path = f"/v1/server-events/accounts/{exness.account_id}/ws/ticks"
+            ws_url = exness.access_point.replace("https://", "wss://") + path
             db.status("connecting")
             headers = exness.websocket_headers(path)
-            ws = websocket.create_connection(ws_url, header=headers, timeout=30,
-                                             enable_multithread=True)
+            ws = websocket.create_connection(
+                ws_url, header=headers, timeout=30, enable_multithread=True
+            )
             ws.send(json.dumps({
                 "id": "gain-family-xauusd-live",
                 "subscribe": {
@@ -266,6 +269,12 @@ def run():
             except Exception:
                 pass
             time.sleep(5)
+        finally:
+            if ws is not None:
+                try:
+                    ws.close()
+                except Exception:
+                    pass
 
 
 if __name__ == "__main__":
