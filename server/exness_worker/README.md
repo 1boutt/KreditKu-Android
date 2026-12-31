@@ -11,8 +11,11 @@ Long-running cloud process for **Exness Trading API Read-only** market data. Thi
 - Aggregate midpoint ticks into closed M15, H1 and H4 OHLC candles.
 - Write candles and worker health through service-role-only Postgres RPC functions.
 - Reconnect after temporary connection failures.
+- Feed closed M15/H1/H4 bars into an isolated BBMA research engine.
+- Apply conservative higher-timeframe alignment (M15 needs H1+H4; H1 needs H4).
+- Calculate candidate Entry, swing-based SL and TP1/TP2/TP3 for supported Reentry/Momentum setups.
 
-No order placement or trade modification code is included. This worker does not create trading signals yet: BBMA rules must be defined and tested before the signal engine is enabled.
+No order placement or trade modification code is included. The BBMA module currently creates **research candidates only** for a first, explicit rule set (Reentry and Momentum). Extreme is watch-only; MHV, CSA/CSAK, CSM and Diamond are not yet automated. Candidates are written only to worker logs and are not saved to the member-facing signals table. Publication is hard-disabled.
 
 ## Deploy as a Railway service
 
@@ -47,4 +50,16 @@ The database migration files are in `supabase/migrations`. They create an idempo
 - A healthy status requires successful authentication and a live WebSocket tick stream.
 - Verify the exact instrument identifier available to the connected Exness account. If Exness does not expose `XAUUSD` under that exact name, update `EXN_INSTRUMENT` only after checking the account's instrument list.
 - Do not mark the product live until real ticks and stored candles have been observed.
-- This is market-data ingestion only; BBMA strategy evaluation, signal lifecycle, backtesting and push notifications are separate next steps.
+- ## BBMA research engine (not live signals)
+
+`bbma_engine.py` calculates Bollinger Bands (20, 2), EMA 5 High/Low, EMA 10 High/Low and SMA 50. The first research rules are conservative:
+
+- Reentry: MA50 and EMA ribbon trend alignment, pullback intersects the EMA5/EMA10 ribbon, then a directional close resumes beyond EMA5.
+- Momentum: directional candle closes outside the Bollinger Band with MA50 and EMA ribbon alignment.
+- M15 candidates require H1 and H4 trend agreement; H1 requires H4 agreement; H4 is evaluated independently.
+- Entry is the signal candle close; SL is beyond the recent five-bar swing; TP1/TP2/TP3 use 1.0R/1.5R/2.0R.
+- Extreme is watch-only. MHV, CSA/CSAK, CSM and Diamond remain unimplemented pending precise rule review and test cases.
+
+Run `python -m py_compile main.py bbma_engine.py` and `pytest -q` from this directory. `backtest()` is a conservative first-pass OHLC outcome evaluator (stop takes precedence if SL and TP occur in the same bar). Its output always keeps `publication_enabled=false`; passing its minimum-trade/expectancy/profit-factor gate is only eligibility for further walk-forward and live paper testing, never automatic publication.
+
+No historical backfill is currently implemented: the worker needs 60 closed bars per timeframe after startup before evaluating. Real Exness ticks, historical replay, walk-forward results and paper-trading results must be verified before activation.
