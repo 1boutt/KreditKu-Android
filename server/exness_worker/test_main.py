@@ -104,7 +104,7 @@ def test_parse_historical_candles_uses_bid_ask_midpoint_and_closed_bars():
                 "volume": 12,
             },
             {
-                "time": "1970-01-01T00:15:00+00:00",
+                "time": "1970-01-01T00:30:00+00:00",
                 "bid": {"open": 2002, "high": 2005, "low": 2001, "close": 2004},
                 "ask": {"open": 2004, "high": 2007, "low": 2003, "close": 2006},
                 "volume": 8,
