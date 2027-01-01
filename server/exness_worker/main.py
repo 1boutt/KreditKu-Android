@@ -626,8 +626,33 @@ def start_partnership_refresh_background(db, partnership):
 
 
 def start_partnership_http_server(partnership=None):
-    internal_token = required("SUPABASE_SERVICE_ROLE_KEY")
+    # Use the service-role key only as the Supabase Auth API key. The caller
+    # presents its own Supabase access token; never compare a rotated service
+    # key copied between Edge Functions and Railway as a shared bearer secret.
+    supabase_url = https_origin(required("SUPABASE_URL"))
+    supabase_service_key = required("SUPABASE_SERVICE_ROLE_KEY")
     partnership = partnership or ExnessPartnershipClient()
+
+    def authenticated_user(authorization):
+        match = re.fullmatch(r"Bearer\\s+(.+)", authorization or "", re.IGNORECASE)
+        if not match:
+            return None
+        response = requests.get(
+            supabase_url + "/auth/v1/user",
+            headers={
+                "apikey": supabase_service_key,
+                "Authorization": "Bearer " + match.group(1).strip(),
+            },
+            timeout=10,
+            allow_redirects=False,
+        )
+        if response.status_code != 200:
+            return None
+        try:
+            user = response.json()
+        except ValueError:
+            return None
+        return user if isinstance(user, dict) and user.get("id") else None
 
     class Handler(BaseHTTPRequestHandler):
         def _send(self, status, payload):
@@ -643,7 +668,7 @@ def start_partnership_http_server(partnership=None):
             if self.path == "/health":
                 self._send(200, {"ok": True, "service": "gain-family-worker"})
             elif self.path == "/partnership/health":
-                if self.headers.get("Authorization", "") != f"Bearer {internal_token}":
+                if authenticated_user(self.headers.get("Authorization", "")) is None:
                     self._send(401, {"error": "unauthorized"})
                     return
                 try:
@@ -659,7 +684,7 @@ def start_partnership_http_server(partnership=None):
             if self.path != "/partnership/verify":
                 self._send(404, {"error": "not_found"})
                 return
-            if self.headers.get("Authorization", "") != f"Bearer {internal_token}":
+            if authenticated_user(self.headers.get("Authorization", "")) is None:
                 self._send(401, {"error": "unauthorized"})
                 return
             try:
