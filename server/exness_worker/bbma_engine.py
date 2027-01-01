@@ -13,7 +13,7 @@ import json
 
 TIMEFRAMES = {"M15": 900, "H1": 3600, "H4": 14400}
 MIN_BARS = 60
-RULE_VERSION = "bbma-research-0.2"
+RULE_VERSION = "bbma-research-0.3"
 
 
 @dataclass(frozen=True)
@@ -196,10 +196,11 @@ def evaluate_all(timeframe: str, bars: list[Candle], higher_trend: str | None = 
     reentry_buy = trend == "BUY" and _intersects(b, zone_lo, zone_hi) and b.close > b.open and b.close > e5h
     reentry_sell = trend == "SELL" and _intersects(b, zone_lo, zone_hi) and b.close < b.open and b.close < e5l
 
-    # Diamond research interpretation: mature extreme -> MHV -> CSAK/CSM
-    # confirmation, with trend filter. It is intentionally a stricter composite.
-    diamond_buy = extreme_buy or (mhv_buy and (csak_buy or csm_buy))
-    diamond_sell = extreme_sell or (mhv_sell and (csak_sell or csm_sell))
+    # Diamond research interpretation: an Extreme is a WATCH condition only.
+    # It must not become a trade by itself; a later MHV plus CSAK/CSM
+    # confirmation is required before a candidate can be considered.
+    diamond_buy = mhv_buy and (csak_buy or csm_buy)
+    diamond_sell = mhv_sell and (csak_sell or csm_sell)
 
     checks = [
         ("DIAMOND", "BUY", diamond_buy and trend == "BUY"),
