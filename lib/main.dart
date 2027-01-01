@@ -324,6 +324,26 @@ class _SignalsPage extends StatelessWidget {
           SizedBox(width: 10),
           Expanded(child: _InfoTile(label: 'METODE', value: 'BBMA Oma Ally')),
         ]),
+        const SizedBox(height: 14),
+        if (payload['performance'] is Map)
+          Builder(builder: (context) {
+            final stats = Map<String, dynamic>.from(payload['performance'] as Map);
+            return Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE4E8F0))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('RINGKASAN HASIL', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: Color(0xFF6D778A), letterSpacing: .8)),
+                const SizedBox(height: 10),
+                Row(children: [
+                  Expanded(child: _InfoTile(label: 'TOTAL', value: '\${stats['total'] ?? 0}')),
+                  const SizedBox(width: 7),
+                  Expanded(child: _InfoTile(label: 'WIN RATE', value: '\${stats['win_rate'] ?? 0}%')),
+                  const SizedBox(width: 7),
+                  Expanded(child: _InfoTile(label: 'NET R', value: '\${stats['net_r'] ?? 0}')),
+                ]),
+              ]),
+            );
+          }),
         const SizedBox(height: 20),
         if (error != null) _Notice(text: error!, icon: Icons.warning_amber_rounded),
         if (!loading && payload.isNotEmpty && !allowed)
