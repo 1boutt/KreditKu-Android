@@ -347,8 +347,9 @@ def backfill_missing_history(exness, db, history, history_lock=None):
                     timeframe, pages, len(candles), inserted, len(known),
                     HISTORY_TARGET_CANDLES,
                 )
-                if inserted == 0 and len(candles) < page_size:
-                    break
+                # A short page containing only already-known candles is not proof
+                # that no older history exists. Continue backwards until the API
+                # returns two empty pages or the bounded page budget is exhausted.
                 time.sleep(3)
             log.info("Exness historical backfill %s complete: %s/%s candles after %s pages",
                      timeframe, len(known), HISTORY_TARGET_CANDLES, pages)
