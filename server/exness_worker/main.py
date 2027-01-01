@@ -844,21 +844,17 @@ def run():
                         h4_history = list(history["H4"])
                     log.info("Saved closed %s candle for %s", timeframe, SYMBOL)
 
-                    # Conservative MTF filter: M15 requires H1 + H4 agreement;
-                    # H1 requires H4 agreement; H4 is evaluated independently.
-                    if timeframe == "M15":
-                        higher = [trend_of(h1_history), trend_of(h4_history)]
-                        if None in higher or higher[0] != higher[1]:
-                            continue
-                        higher_trend = higher[0]
-                    elif timeframe == "H1":
-                        higher_trend = trend_of(h4_history)
-                        if higher_trend not in ("BUY", "SELL"):
-                            continue
-                    else:
-                        higher_trend = None
+                    # The trading entry is M15 only. H1 confirms direction and
+                    # H4 defines the dominant trend; neither higher timeframe
+                    # is allowed to publish its own entry signal.
+                    if timeframe != "M15":
+                        continue
+                    higher = [trend_of(h1_history), trend_of(h4_history)]
+                    if None in higher or higher[0] not in ("BUY", "SELL") or higher[0] != higher[1]:
+                        continue
+                    higher_trend = higher[0]
 
-                    candidates = evaluate_bbma_all(timeframe, timeframe_history, higher_trend)
+                    candidates = evaluate_bbma_all("M15", timeframe_history, higher_trend)
                     for candidate in candidates:
                         log.info(
                             "BBMA FORWARD TEST CANDIDATE %s %s status=%s entry=%s sl=%s tp=%s setup=%s",
