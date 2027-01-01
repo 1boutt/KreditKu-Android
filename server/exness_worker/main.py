@@ -491,9 +491,19 @@ class ExnessPartnershipClient:
         # Confirm both partner identity access and the client-report read scope.
         link = self.request("GET", "/v1/partnership/partner/default-link")
         report = self.request("GET", "/v1/partnership/reports/clients?limit=1&offset=0")
-        if not isinstance(link, dict) or not isinstance(report, dict) or not isinstance(report.get("data"), list):
+        filter_query = urlencode([
+            ("short_client_uid", "00000000"),
+            ("short_client_uid", "00000001"),
+            ("limit", "1"),
+            ("offset", "0"),
+        ])
+        filtered = self.request("GET", "/v1/partnership/reports/clients?" + filter_query)
+        if (not isinstance(link, dict) or not isinstance(report, dict)
+                or not isinstance(report.get("data"), list)
+                or not isinstance(filtered, dict)
+                or not isinstance(filtered.get("data"), list)):
             raise RuntimeError("Partnership API returned an unexpected response")
-        return {"partner_link": True, "client_report": True}
+        return {"partner_link": True, "client_report": True, "client_uid_filter": True}
 
     def verify_email(self, email):
         affiliation = self.request(
