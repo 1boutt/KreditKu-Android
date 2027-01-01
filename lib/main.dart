@@ -309,11 +309,12 @@ class _SignalsPage extends StatelessWidget {
             const Text('Gold / US Dollar • Exness', style: TextStyle(color: Color(0xFFD5DCEB))),
             const SizedBox(height: 14),
             Row(children: [
-              Icon(worker['connection_state'] == 'connected' ? Icons.cloud_done : Icons.cloud_off, color: const Color(0xFFF2BD55), size: 17),
+              Icon(worker['feed_state'] == 'live' ? Icons.cloud_done : Icons.cloud_off, color: const Color(0xFFF2BD55), size: 17),
               const SizedBox(width: 7),
-              Expanded(child: Text(_workerLabel(worker['connection_state']?.toString()), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12))),
+              Expanded(child: Text(_workerLabel(worker['feed_state']?.toString()), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12))),
             ]),
             const SizedBox(height: 5),
+            Text('Harga terakhir: ${_price(worker['last_mid'])}  •  Bid ${_price(worker['last_bid'])} / Ask ${_price(worker['last_ask'])}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
             Text('Tick terakhir: ${_dateTime(worker['last_tick_at'])}', style: const TextStyle(color: Color(0xFFD5DCEB), fontSize: 10)),
           ]),
         ),
@@ -355,17 +356,23 @@ class _SignalsPage extends StatelessWidget {
 
 String _workerLabel(String? state) {
   switch (state) {
-    case 'connected': return 'Data pasar terhubung';
-    case 'connecting': return 'Menghubungkan data pasar';
-    case 'error': return 'Koneksi data pasar bermasalah';
-    case 'disconnected': return 'Data pasar terputus';
-    default: return 'Server sinyal belum dikonfigurasi';
+    case 'live': return 'FEED XAUUSD LIVE • data terbaru';
+    case 'stale': return 'FEED TIDAK LIVE • menunggu tick terbaru';
+    case 'no_data': return 'BELUM ADA DATA HARGA';
+    default: return 'SERVER DATA PASAR BELUM TERHUBUNG';
   }
+}
+
+String _price(dynamic value) {
+  if (value == null) return '-';
+  final number = value is num ? value.toDouble() : double.tryParse(value.toString());
+  return number == null ? '-' : number.toStringAsFixed(2);
 }
 
 class _SignalCard extends StatelessWidget {
   final Map<String, dynamic> data;
   const _SignalCard({required this.data});
+
   @override
   Widget build(BuildContext context) {
     final buy = data['direction'] == 'BUY';
@@ -373,31 +380,123 @@ class _SignalCard extends StatelessWidget {
     final tp = (data['take_profits'] as List? ?? []).join(' • ');
     return Container(
       margin: const EdgeInsets.only(bottom: 11),
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE4E8F0))),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: color.withValues(alpha: .1), borderRadius: BorderRadius.circular(8)), child: Text(data['direction']?.toString() ?? '-', style: TextStyle(color: color, fontWeight: FontWeight.w900))),
-          const SizedBox(width: 8),
-          Text(data['symbol']?.toString() ?? 'XAUUSD', style: const TextStyle(fontWeight: FontWeight.w900)),
-          const Spacer(),
-          Text(data['timeframe']?.toString() ?? '-', style: const TextStyle(color: Color(0xFF6D778A), fontWeight: FontWeight.w700)),
-        ]),
-        const SizedBox(height: 8),
-        Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: const Color(0xFFFFF3D8), borderRadius: BorderRadius.circular(7)), child: const Text('LIVE EKSPERIMENTAL', style: TextStyle(color: Color(0xFF8A5B0A), fontWeight: FontWeight.w900, fontSize: 9))),
-          Text(data['strategy_code']?.toString() ?? 'BBMA', style: const TextStyle(color: Color(0xFF6D778A), fontWeight: FontWeight.w700, fontSize: 11)),
-        ]),
-        const SizedBox(height: 10),
-        _PriceLine(label: 'Entry', value: data['entry_price']),
-        _PriceLine(label: 'Stop Loss', value: data['stop_loss']),
-        _PriceLine(label: 'TP1 • TP2 • TP3', value: tp.isEmpty ? '-' : tp),
-        const SizedBox(height: 8),
-        Text('Dibuat: ${_dateTime(data['generated_at'])}', style: const TextStyle(fontSize: 10, color: Color(0xFF8A93A3))),
-        Text('Status: ${data['status'] ?? '-'}', style: const TextStyle(fontSize: 11, color: Color(0xFF6D778A))),
-      ]),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => _showSignalDetails(context, data),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: color.withValues(alpha: .1), borderRadius: BorderRadius.circular(8)), child: Text(data['direction']?.toString() ?? '-', style: TextStyle(color: color, fontWeight: FontWeight.w900))),
+              const SizedBox(width: 8),
+              Text(data['symbol']?.toString() ?? 'XAUUSD', style: const TextStyle(fontWeight: FontWeight.w900)),
+              const Spacer(),
+              Text(data['timeframe']?.toString() ?? '-', style: const TextStyle(color: Color(0xFF6D778A), fontWeight: FontWeight.w700)),
+            ]),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              _SignalBadge(label: _signalStatus(data['status']), color: _signalStatusColor(data['status'])),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: const Color(0xFFFFF3D8), borderRadius: BorderRadius.circular(7)), child: const Text('FORWARD TEST', style: TextStyle(color: Color(0xFF8A5B0A), fontWeight: FontWeight.w900, fontSize: 9))),
+              Text(data['strategy_code']?.toString() ?? 'BBMA', style: const TextStyle(color: Color(0xFF6D778A), fontWeight: FontWeight.w700, fontSize: 11)),
+            ]),
+            const SizedBox(height: 10),
+            _PriceLine(label: 'Entry', value: data['entry_price']),
+            _PriceLine(label: 'Stop Loss', value: data['stop_loss']),
+            _PriceLine(label: 'TP1 • TP2 • TP3', value: tp.isEmpty ? '-' : tp),
+            const SizedBox(height: 8),
+            Text('Dibuat: ${_dateTime(data['generated_at'])}', style: const TextStyle(fontSize: 10, color: Color(0xFF8A93A3))),
+            const Align(alignment: Alignment.centerRight, child: Text('Ketuk untuk rincian lengkap  ›', style: TextStyle(color: Color(0xFF8A93A3), fontSize: 10))),
+          ]),
+        ),
+      ),
     );
   }
+}
+
+class _SignalBadge extends StatelessWidget {
+  final String label;
+  final Color color;
+  const _SignalBadge({required this.label, required this.color});
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    decoration: BoxDecoration(color: color.withValues(alpha: .1), borderRadius: BorderRadius.circular(7)),
+    child: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 10)),
+  );
+}
+
+String _signalStatus(dynamic value) {
+  switch (value?.toString().toLowerCase()) {
+    case 'active': return 'AKTIF';
+    case 'tp1': return 'TP1 TERCAPAI';
+    case 'tp2': return 'TP2 TERCAPAI';
+    case 'tp3': return 'TP3 SELESAI';
+    case 'sl': return 'STOP LOSS';
+    case 'cancelled': return 'DIBATALKAN';
+    case 'closed': return 'DITUTUP';
+    default: return value?.toString().toUpperCase() ?? 'TIDAK DIKETAHUI';
+  }
+}
+
+Color _signalStatusColor(dynamic value) {
+  switch (value?.toString().toLowerCase()) {
+    case 'tp1':
+    case 'tp2':
+    case 'tp3': return const Color(0xFF16845B);
+    case 'sl': return const Color(0xFFC44848);
+    case 'cancelled': return const Color(0xFF8A93A3);
+    default: return const Color(0xFFB78127);
+  }
+}
+
+void _showSignalDetails(BuildContext context, Map<String, dynamic> data) {
+  final rationale = Map<String, dynamic>.from(data['rationale_internal'] as Map? ?? {});
+  final targets = (data['take_profits'] as List? ?? []);
+  final signalBarAt = rationale['signal_bar_at'];
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (context) => DraggableScrollableSheet(
+      initialChildSize: .78,
+      minChildSize: .55,
+      maxChildSize: .95,
+      expand: false,
+      builder: (context, controller) => Container(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        child: ListView(controller: controller, children: [
+          Center(child: Container(width: 42, height: 4, decoration: BoxDecoration(color: const Color(0xFFD5DCE6), borderRadius: BorderRadius.circular(5)))),
+          const SizedBox(height: 16),
+          Row(children: [
+            Text(data['symbol']?.toString() ?? 'XAUUSD', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+            const Spacer(),
+            _SignalBadge(label: _signalStatus(data['status']), color: _signalStatusColor(data['status'])),
+          ]),
+          const SizedBox(height: 6),
+          Text('${data['direction'] ?? '-'} • ${data['timeframe'] ?? '-'} • ${data['strategy_code'] ?? 'BBMA'}', style: const TextStyle(color: Color(0xFF6D778A), fontWeight: FontWeight.w700)),
+          const SizedBox(height: 18),
+          const Text('LEVEL HARGA', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB78127), letterSpacing: 1)),
+          _PriceLine(label: 'Entry referensi', value: data['entry_price']),
+          _PriceLine(label: 'Stop Loss', value: data['stop_loss']),
+          for (var i = 0; i < targets.length; i++) _PriceLine(label: 'Take Profit ${i+1}', value: targets[i]),
+          const Divider(height: 26),
+          const Text('INFORMASI SINYAL', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB78127), letterSpacing: 1)),
+          _PriceLine(label: 'Status', value: _signalStatus(data['status'])),
+          _PriceLine(label: 'Setup BBMA', value: data['strategy_code']),
+          _PriceLine(label: 'Risiko harga', value: rationale['risk']),
+          _PriceLine(label: 'Konfirmasi timeframe tinggi', value: rationale['higher_timeframe_confirmation']),
+          _PriceLine(label: 'Versi aturan', value: rationale['rule_version']),
+          _PriceLine(label: 'Waktu candle sinyal', value: _dateTime(signalBarAt ?? data['generated_at'])),
+          _PriceLine(label: 'Sinyal dibuat', value: _dateTime(data['generated_at'])),
+          _PriceLine(label: 'Sinyal ditutup', value: _dateTime(data['closed_at'])),
+          const SizedBox(height: 12),
+          const Text('Entry referensi adalah harga penutupan candle pembentuk sinyal. Hasil forward test dapat berbeda karena spread dan harga eksekusi berikutnya. Ini adalah informasi analisis, bukan jaminan keuntungan.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 11, height: 1.5)),
+        ]),
+      ),
+    ),
+  );
 }
 
 class _PriceLine extends StatelessWidget {
@@ -420,45 +519,170 @@ class _HistoryPage extends StatelessWidget {
     final rows = (payload['history'] as List? ?? []);
     return ListView(padding: const EdgeInsets.all(18), children: [
       const Text('Riwayat sinyal', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
-      const SizedBox(height: 12),
+      const Text('Semua sinyal yang sudah mencapai TP, terkena SL, ditutup, atau dibatalkan.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12)),
+      const SizedBox(height: 14),
       if (loading) const Center(child: CircularProgressIndicator())
-      else if (rows.isEmpty) const _EmptyCard(message: 'Riwayat sinyal akan tampil setelah server menghasilkan dan menutup sinyal.'),
+      else if (rows.isEmpty) const _EmptyCard(message: 'Belum ada sinyal yang selesai. Sinyal yang ditutup akan otomatis masuk ke riwayat.'),
       ...rows.map((item) {
         final row = Map<String, dynamic>.from(item as Map);
-        return ListTile(
-          tileColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          title: Text('${row['symbol']} • ${row['direction']}', style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text('${row['timeframe']} • ${row['status']}'),
-          trailing: Text(row['entry_price']?.toString() ?? '-'),
+        return Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13), border: Border.all(color: const Color(0xFFE4E8F0))),
+          child: ListTile(
+            onTap: () => _showSignalDetails(context, row),
+            title: Text('${row['symbol'] ?? 'XAUUSD'} • ${row['direction'] ?? '-'}', style: const TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: Text('${row['timeframe'] ?? '-'} • ${row['strategy_code'] ?? 'BBMA'} • ${_dateTime(row['generated_at'])}'),
+            trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(_signalStatus(row['status']), style: TextStyle(color: _signalStatusColor(row['status']), fontSize: 10, fontWeight: FontWeight.w900)),
+              Text(row['entry_price']?.toString() ?? '-', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+            ]),
+          ),
         );
       }),
     ]);
   }
 }
 
-class _AccountPage extends StatelessWidget {
+class _AccountPage extends StatefulWidget {
   final Map<String, dynamic> payload;
   final VoidCallback onRefresh;
   const _AccountPage({required this.payload, required this.onRefresh});
   @override
+  State<_AccountPage> createState() => _AccountPageState();
+}
+
+class _AccountPageState extends State<_AccountPage> {
+  final _exnessEmail = TextEditingController();
+  bool _consent = false;
+  bool _busy = false;
+  String? _message;
+  Color _messageColor = const Color(0xFF6D778A);
+
+  @override
+  void dispose() {
+    _exnessEmail.dispose();
+    super.dispose();
+  }
+
+  String _balanceBand(dynamic value) {
+    switch (value?.toString()) {
+      case '1': return 'USD 0–10 • minimum belum dapat dipastikan';
+      case '2': return 'USD 10–50';
+      case '3': return 'USD 50–250';
+      case '4': return 'USD 250–1.000';
+      case '5': return 'USD 1.000–5.000';
+      case '6': return 'Di atas USD 5.000';
+      default: return 'Belum ada laporan saldo';
+    }
+  }
+
+  String _ibStatus(dynamic value) {
+    switch (value?.toString()) {
+      case 'verified': return 'IB dan saldo memenuhi syarat';
+      case 'below_threshold': return 'IB terdeteksi • saldo minimum belum pasti';
+      case 'pending_report': return 'IB terdeteksi • menunggu laporan saldo';
+      case 'not_affiliated': return 'Belum terhubung ke IB Gain Family';
+      default: return 'Belum diverifikasi';
+    }
+  }
+
+  Future<void> _verifyExness() async {
+    final email = _exnessEmail.text.trim().toLowerCase();
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
+      setState(() {
+        _message = 'Masukkan email yang terdaftar pada akun Exness.';
+        _messageColor = Colors.red;
+      });
+      return;
+    }
+    if (!_consent) {
+      setState(() {
+        _message = 'Persetujuan pemeriksaan akun wajib dicentang.';
+        _messageColor = Colors.red;
+      });
+      return;
+    }
+    setState(() { _busy = true; _message = null; });
+    try {
+      final response = await Supabase.instance.client.functions.invoke(
+        'gain-family-api',
+        method: HttpMethod.post,
+        body: {'action': 'verify_exness', 'email': email, 'consent': true},
+      );
+      final body = response.data;
+      if (response.status < 200 || response.status >= 300) {
+        final message = body is Map ? body['error']?.toString() : null;
+        throw Exception(message ?? 'Verifikasi akun Exness gagal.');
+      }
+      final result = Map<String, dynamic>.from(body as Map);
+      final verification = Map<String, dynamic>.from(result['verification'] as Map? ?? {});
+      final status = verification['status']?.toString();
+      setState(() {
+        _message = verification['message']?.toString() ??
+          (status == 'verified' ? 'Akun memenuhi persyaratan.' : _ibStatus(status));
+        _messageColor = status == 'verified'
+          ? const Color(0xFF16845B)
+          : const Color(0xFF9A6A1B);
+      });
+      widget.onRefresh();
+    } catch (e) {
+      if (mounted) setState(() {
+        _message = e.toString().replaceFirst('Exception: ', '');
+        _messageColor = Colors.red;
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final member = Map<String, dynamic>.from(payload['member'] as Map? ?? {});
+    final member = Map<String, dynamic>.from(widget.payload['member'] as Map? ?? {});
     final email = Supabase.instance.client.auth.currentUser?.email ?? '-';
+    final status = member['exness_verification_status'];
     return ListView(padding: const EdgeInsets.all(18), children: [
       const Text('Akun Gain Family', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
       const SizedBox(height: 14),
-      _AccountRow(title: 'Email', value: email, icon: Icons.email_outlined),
+      _AccountRow(title: 'Email aplikasi', value: email, icon: Icons.email_outlined),
       _AccountRow(title: 'No. Handphone', value: Supabase.instance.client.auth.currentUser?.phone ?? '-', icon: Icons.phone_android_outlined),
-      _AccountRow(title: 'Status keanggotaan', value: member['access_state']?.toString() ?? 'Belum diperiksa', icon: Icons.verified_user_outlined),
-      _AccountRow(title: 'Afiliasi Exness', value: member['ib_verified'] == true ? 'Terverifikasi' : 'Belum diverifikasi', icon: Icons.link_rounded),
-      _AccountRow(title: 'Saldo trading', value: member['balance_usd'] == null ? 'Belum diperiksa' : 'USD ${member['balance_usd']}', icon: Icons.account_balance_wallet_outlined),
+      _AccountRow(title: 'Status akses', value: member['access_state']?.toString() ?? 'Belum diperiksa', icon: Icons.verified_user_outlined),
+      _AccountRow(title: 'Status verifikasi Exness', value: _ibStatus(status), icon: Icons.link_rounded),
+      _AccountRow(title: 'Rentang saldo akun', value: _balanceBand(member['exness_balance_band']), icon: Icons.account_balance_wallet_outlined),
+      _AccountRow(title: 'Laporan terakhir', value: _dateTime(member['exness_report_checked_at']), icon: Icons.update_rounded),
       _AccountRow(title: 'Masa trial berakhir', value: _date(member['trial_ends_at']), icon: Icons.hourglass_bottom),
       _AccountRow(title: 'Langganan berakhir', value: _date(member['subscription_expires_at']), icon: Icons.workspace_premium_outlined),
+      const SizedBox(height: 14),
+      const Text('Verifikasi akun Exness', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 6),
+      const Text('Gunakan email yang terdaftar pada Exness. Sistem memeriksa apakah akun berada di bawah IB Gain Family dan membaca rentang saldo melalui Partnership API. Tidak perlu memasukkan password Exness.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12, height: 1.5)),
       const SizedBox(height: 12),
-      OutlinedButton.icon(onPressed: onRefresh, icon: const Icon(Icons.sync), label: const Text('Perbarui status akun')),
+      TextField(
+        controller: _exnessEmail,
+        keyboardType: TextInputType.emailAddress,
+        autocorrect: false,
+        decoration: const InputDecoration(labelText: 'Email akun Exness', hintText: 'nama@email.com', prefixIcon: Icon(Icons.alternate_email), border: OutlineInputBorder()),
+      ),
+      CheckboxListTile(
+        contentPadding: EdgeInsets.zero,
+        value: _consent,
+        onChanged: _busy ? null : (value) => setState(() => _consent = value ?? false),
+        controlAffinity: ListTileControlAffinity.leading,
+        title: const Text('Saya menyetujui pemeriksaan afiliasi dan laporan akun Exness oleh Gain Family.', style: TextStyle(fontSize: 12, height: 1.35)),
+      ),
+      if (_message != null) Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(_message!, style: TextStyle(color: _messageColor, fontSize: 12, fontWeight: FontWeight.w700)),
+      ),
+      FilledButton.icon(
+        onPressed: _busy ? null : _verifyExness,
+        icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.verified_user_outlined),
+        label: Text(_busy ? 'Memeriksa akun...' : 'Verifikasi akun Exness'),
+        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF101B35), padding: const EdgeInsets.symmetric(vertical: 14)),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(onPressed: widget.onRefresh, icon: const Icon(Icons.sync), label: const Text('Perbarui status akun')),
       const SizedBox(height: 12),
-      const Text('Pemeriksaan IB, saldo akun trading minimum USD 10, masa uji coba 7 hari, dan langganan dilakukan di server. Jangan masukkan password trading Exness ke aplikasi.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12, height: 1.5)),
+      const Text('Akses sinyal mensyaratkan afiliasi IB Gain Family dan rentang saldo yang memastikan minimal USD 10. Rentang USD 0–10 tidak dianggap memenuhi batas. Data saldo Partnership API merupakan laporan berkala, bukan saldo real-time.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 11, height: 1.5)),
     ]);
   }
 }
