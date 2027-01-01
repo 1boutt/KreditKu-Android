@@ -434,7 +434,7 @@ class _MarketChartCardState extends State<_MarketChartCard> {
   Timer? _timer;
   double _zoom = 1, _pan = 0;
   @override
-  void initState() { super.initState(); _load(); _timer = Timer.periodic(Duration(seconds: (int.tryParse(widget.config['chart_refresh_seconds']?.toString() ?? '') ?? 20).clamp(5, 120)), (_) => _load(silent: true)); }
+  void initState() { super.initState(); _load(); _timer = Timer.periodic(Duration(seconds: (int.tryParse(widget.config['chart_refresh_seconds']?.toString() ?? '') ?? 20).clamp(5, 120).toInt()), (_) => _load(silent: true)); }
   @override
   void dispose() { _timer?.cancel(); super.dispose(); }
   Future<void> _load({bool silent = false}) async {
