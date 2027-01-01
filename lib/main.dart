@@ -420,12 +420,13 @@ String _price(dynamic value) {
 
 
 class _MarketChartCard extends StatefulWidget {
-  const _MarketChartCard();
+  final Map<String, dynamic> config;
+  const _MarketChartCard({required this.config});
   @override
   State<_MarketChartCard> createState() => _MarketChartCardState();
 }
 class _MarketChartCardState extends State<_MarketChartCard> {
-  static const _timeframes = ['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1'];
+  List<String> get _timeframes => (widget.config['chart_timeframes'] as List? ?? ['M1','M5','M15','M30','H1','H4','D1']).map((e) => e.toString()).where((e) => ['M1','M5','M15','M30','H1','H4','D1'].contains(e)).toList();
   String _timeframe = 'M15';
   List<Map<String, dynamic>> _candles = [];
   bool _loading = true;
@@ -861,7 +862,9 @@ class _AccountPageState extends State<_AccountPage> {
 
   @override
   Widget build(BuildContext context) {
-    final member = Map<String, dynamic>.from(widget.payload['member'] as Map? ?? {});\n    final config = Map<String, dynamic>.from(widget.payload['config'] as Map? ?? {});
+    final member = Map<String, dynamic>.from(widget.payload['member'] as Map? ?? {});
+    final config = Map<String, dynamic>.from(widget.payload['config'] as Map? ?? {});
+    final minimumBand = int.tryParse(config['minimum_balance_band']?.toString() ?? '') ?? 3;
     final email = Supabase.instance.client.auth.currentUser?.email ?? '-';
     final status = member['exness_verification_status'];
     final savedExnessEmail = member['exness_email']?.toString();
@@ -888,16 +891,18 @@ class _AccountPageState extends State<_AccountPage> {
       const Text('Belum memiliki akun Exness? Daftar melalui salah satu tautan resmi Gain Family berikut.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12, height: 1.45)),
       const SizedBox(height: 10),
       OutlinedButton.icon(
-        onPressed: () => launchUrl(Uri.parse('https://one.toexness.com/boarding/sign-up/a/m4c9uf4b55?lng=id'), mode: LaunchMode.externalApplication),
+        onPressed: () { final link = Uri.tryParse(config['exness_web_signup_url']?.toString() ?? ''); if (link != null && link.hasScheme) launchUrl(link, mode: LaunchMode.externalApplication); },
         icon: const Icon(Icons.language),
         label: const Text('Daftar Exness (Web)'),
       ),
       const SizedBox(height: 6),
       OutlinedButton.icon(
-        onPressed: () => launchUrl(Uri.parse('https://one.toexness.com/a/m4c9uf4b55?platform=mobile'), mode: LaunchMode.externalApplication),
+        onPressed: () { final link = Uri.tryParse(config['exness_mobile_signup_url']?.toString() ?? ''); if (link != null && link.hasScheme) launchUrl(link, mode: LaunchMode.externalApplication); },
         icon: const Icon(Icons.phone_android),
         label: const Text('Daftar Exness (Mobile)'),
       ),
+      const SizedBox(height: 4),
+      _AccountRow(title: 'Kode IB Gain Family', value: config['exness_referral_code']?.toString() ?? '-', icon: Icons.tag),
       const SizedBox(height: 12),
       Container(
         padding: const EdgeInsets.all(12),
