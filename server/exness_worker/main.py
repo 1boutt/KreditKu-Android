@@ -265,16 +265,20 @@ def parse_historical_candles(payload, timeframe, now=None):
     return sorted(parsed, key=lambda item: item["start"])
 
 
+HISTORY_TARGET_CANDLES = 500
+
+
 def backfill_missing_history(exness, db, history, history_lock=None):
     for timeframe in TIMEFRAMES:
-        if len(history[timeframe]) >= 60:
+        if len(history[timeframe]) >= HISTORY_TARGET_CANDLES:
             continue
         try:
             request_limit = getattr(exness, "max_candles_per_request", 0)
-            if request_limit < 60:
-                log.warning("Skipping %s historical warm-up: Exness candle limit is below 60 or unavailable", timeframe)
+            if request_limit < HISTORY_TARGET_CANDLES:
+                log.warning("Skipping %s historical warm-up: Exness candle limit is below %s or unavailable",
+                            timeframe, HISTORY_TARGET_CANDLES)
                 continue
-            payload = exness.candle_history(timeframe, count=min(120, request_limit))
+            payload = exness.candle_history(timeframe, count=min(HISTORY_TARGET_CANDLES, request_limit))
             candles = parse_historical_candles(payload, timeframe)
             lock = history_lock or threading.RLock()
             with lock:
