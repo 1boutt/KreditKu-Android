@@ -33,6 +33,11 @@ begin
         when p_balance_band between 3 and 6 then 'verified'
         when p_balance_band between 1 and 2 then 'below_threshold'
         else 'pending_report' end,
+      access_state = case
+        when access_state = 'blocked' then 'blocked'
+        when p_balance_band between 3 and 6 then 'active'
+        when trial_ends_at is not null and trial_ends_at > p_checked_at then 'trial'
+        else 'balance_required' end,
       balance_usd = null,
       balance_checked_at = p_checked_at,
       updated_at = p_checked_at
