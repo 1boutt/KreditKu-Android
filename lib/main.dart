@@ -327,7 +327,7 @@ class _SignalsPage extends StatelessWidget {
         const SizedBox(height: 20),
         if (error != null) _Notice(text: error!, icon: Icons.warning_amber_rounded),
         if (!loading && payload.isNotEmpty && !allowed)
-          const _Notice(text: 'Masa akses Anda berakhir. Hubungi pengelola Gain Family untuk verifikasi IB, saldo, atau langganan.', icon: Icons.lock_outline),
+          _Notice(text: _accessMessage(member), icon: Icons.lock_outline),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           const Text('Sinyal aktif', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFF17213A))),
           TextButton(onPressed: onRefresh, child: const Text('Perbarui')),
@@ -351,6 +351,17 @@ class _SignalsPage extends StatelessWidget {
         Text('Status akses: $state', style: const TextStyle(color: Color(0xFF9AA5B8), fontSize: 10)),
       ],
     ));
+  }
+}
+
+String _accessMessage(Map<String, dynamic> member) {
+  switch (member['access_state']?.toString()) {
+    case 'ib_required': return 'Akses sinyal terkunci. Hubungkan email akun Exness yang berada di bawah IB Gain Family melalui menu Akun.';
+    case 'balance_check_pending': return 'Afiliasi IB ditemukan. Akses sinyal menunggu laporan saldo Exness.';
+    case 'balance_required': return 'Akses sinyal mensyaratkan rentang saldo Exness yang memastikan minimal USD 10.';
+    case 'expired': return 'Masa trial atau langganan telah berakhir. Periksa status akun Anda.';
+    case 'blocked': return 'Akses akun sedang dibatasi. Hubungi pengelola Gain Family.';
+    default: return 'Akses sinyal terkunci sampai afiliasi IB dan saldo akun Exness berhasil diverifikasi.';
   }
 }
 
