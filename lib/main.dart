@@ -299,6 +299,7 @@ class _SignalsPage extends StatelessWidget {
     final member = Map<String, dynamic>.from(payload['member'] as Map? ?? {});
     final signals = (payload['signals'] as List? ?? []);
     final worker = Map<String, dynamic>.from(payload['worker'] as Map? ?? {});
+    final config = Map<String, dynamic>.from(payload['config'] as Map? ?? {});
     final allowed = payload['access_allowed'] == true;
     final state = member['access_state']?.toString() ?? 'pending';
     return RefreshIndicator(onRefresh: () async => onRefresh(), child: ListView(
@@ -315,9 +316,9 @@ class _SignalsPage extends StatelessWidget {
             const Text('Gold / US Dollar • Exness', style: TextStyle(color: Color(0xFFD5DCEB))),
             const SizedBox(height: 14),
             Row(children: [
-              Icon(_workerIsLive(worker) ? Icons.cloud_done : Icons.cloud_off, color: const Color(0xFFF2BD55), size: 17),
+              Icon(_workerIsLive(worker, config) ? Icons.cloud_done : Icons.cloud_off, color: const Color(0xFFF2BD55), size: 17),
               const SizedBox(width: 7),
-              Expanded(child: Text(_workerLabel(worker['connection_state']?.toString(), worker['last_tick_at']), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12))),
+              Expanded(child: Text(_workerLabel(worker['connection_state']?.toString(), worker['last_tick_at'], config), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12))),
             ]),
             const SizedBox(height: 5),
             Text('Harga terakhir: ${_price(worker['last_mid'])}  •  Bid ${_price(worker['last_bid'])} / Ask ${_price(worker['last_ask'])}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
@@ -392,20 +393,22 @@ String _accessMessage(Map<String, dynamic> member) {
   }
 }
 
-bool _workerIsLive(Map<String, dynamic> worker) {
+bool _workerIsLive(Map<String, dynamic> worker, Map<String, dynamic> config) {
   final state = worker['connection_state']?.toString().toLowerCase();
   final rawTick = worker['last_tick_at']?.toString();
   final tick = rawTick == null ? null : DateTime.tryParse(rawTick)?.toUtc();
   if (state != 'connected' || tick == null) return false;
   final age = DateTime.now().toUtc().difference(tick).inSeconds;
-  return age >= 0 && age <= 90;
+  final maxAge = int.tryParse(config['feed_live_max_age_seconds']?.toString() ?? '') ?? 90;
+  return age >= 0 && age <= maxAge;
 }
 
-String _workerLabel(String? state, dynamic rawTick) {
+String _workerLabel(String? state, dynamic rawTick, Map<String, dynamic> config) {
   final tick = rawTick == null ? null : DateTime.tryParse(rawTick.toString())?.toUtc();
   if (state == 'connected' && tick != null) {
     final age = DateTime.now().toUtc().difference(tick).inSeconds;
-    if (age >= 0 && age <= 90) return 'FEED XAUUSD LIVE • data terbaru';
+    final maxAge = int.tryParse(config['feed_live_max_age_seconds']?.toString() ?? '') ?? 90;
+    if (age >= 0 && age <= maxAge) return 'FEED XAUUSD LIVE • data terbaru';
     return 'FEED TIDAK LIVE • menunggu tick terbaru';
   }
   if (state == 'connected' || state == 'disconnected') return 'FEED TIDAK LIVE • menunggu tick terbaru';
