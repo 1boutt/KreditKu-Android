@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const workerBaseUrl = 'https://mitra-sidofastku-production.up.railway.app';
 const supabaseUrl = 'https://ghrutmazeuygkfmzjwtf.supabase.co';
 const supabasePublishableKey = 'sb_publishable_UDVIAsB2DsrYDwWuyvXXwg_W7pnm_sb';
 const supabaseAnonJwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdocnV0bWF6ZXV5Z2tmbXpqd3RmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMjI0MzgsImV4cCI6MjExMTU5ODQzOH0.SSmbgyeFav_LA8xGKkwaUvZkggMPHOyL1puAjECo1iM';
@@ -432,9 +431,10 @@ class _MarketChartCardState extends State<_MarketChartCard> {
     if (!silent && mounted) setState(() { _loading = true; _error = null; });
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
     try {
-      final uri = Uri.parse('$workerBaseUrl/market/candles?timeframe=$_timeframe&limit=300');
+      final uri = Uri.parse('$supabaseUrl/functions/v1/gain-family-market-candles?timeframe=$_timeframe&limit=300');
       final request = await client.getUrl(uri).timeout(const Duration(seconds: 12));
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      request.headers.set('apikey', supabasePublishableKey);
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       final response = await request.close().timeout(const Duration(seconds: 20));
       final body = await response.transform(utf8.decoder).join();
