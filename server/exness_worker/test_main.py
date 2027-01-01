@@ -167,9 +167,11 @@ def test_background_backfill_does_not_block_live_tick_loop():
     class SlowExness:
         max_candles_per_request = 1000
 
-        def candle_history(self, timeframe, count=120):
+        def candle_history(self, timeframe, count=120, from_epoch=None, to_epoch=None):
             entered.set()
             release.wait(timeout=2)
+            assert from_epoch is not None and to_epoch is not None
+            assert from_epoch < to_epoch
             return {"candles": []}
 
     class NullDb:
