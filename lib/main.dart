@@ -753,7 +753,7 @@ class _AccountPageState extends State<_AccountPage> {
           hintText: 'nama@email.com',
           prefixIcon: const Icon(Icons.alternate_email),
           suffixIcon: emailLocked ? const Icon(Icons.lock_outline) : null,
-          helperText: emailLocked ? 'Email terkunci karena afiliasi IB sudah terverifikasi.' : null,
+          helperText: emailLocked ? 'Email terkunci karena afiliasi IB sudah terverifikasi.' : member['ib_verified'] == true ? 'Afiliasi lama sudah tercatat. Masukkan email yang sama persis dengan verifikasi sebelumnya untuk menyinkronkan data.' : null,
           border: const OutlineInputBorder(),
         ),
       ),
