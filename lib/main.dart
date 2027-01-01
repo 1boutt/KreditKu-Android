@@ -325,7 +325,7 @@ class _SignalsPage extends StatelessWidget {
           ]),
         ),
         const SizedBox(height: 14),
-        const _MarketChartCard(),
+        _MarketChartCard(config: Map<String, dynamic>.from(payload['config'] as Map? ?? {})),
         const SizedBox(height: 14),
         Row(children: const [
           Expanded(child: _InfoTile(label: 'BROKER', value: 'Exness')),
@@ -433,7 +433,7 @@ class _MarketChartCardState extends State<_MarketChartCard> {
   Timer? _timer;
   double _zoom = 1, _pan = 0;
   @override
-  void initState() { super.initState(); _load(); _timer = Timer.periodic(const Duration(seconds: 20), (_) => _load(silent: true)); }
+  void initState() { super.initState(); _load(); _timer = Timer.periodic(Duration(seconds: (int.tryParse(widget.config['chart_refresh_seconds']?.toString() ?? '') ?? 20).clamp(5, 120)), (_) => _load(silent: true)); }
   @override
   void dispose() { _timer?.cancel(); super.dispose(); }
   Future<void> _load({bool silent = false}) async {
@@ -861,7 +861,7 @@ class _AccountPageState extends State<_AccountPage> {
 
   @override
   Widget build(BuildContext context) {
-    final member = Map<String, dynamic>.from(widget.payload['member'] as Map? ?? {});
+    final member = Map<String, dynamic>.from(widget.payload['member'] as Map? ?? {});\n    final config = Map<String, dynamic>.from(widget.payload['config'] as Map? ?? {});
     final email = Supabase.instance.client.auth.currentUser?.email ?? '-';
     final status = member['exness_verification_status'];
     final savedExnessEmail = member['exness_email']?.toString();
@@ -943,7 +943,7 @@ class _AccountPageState extends State<_AccountPage> {
       const SizedBox(height: 8),
       OutlinedButton.icon(onPressed: widget.onRefresh, icon: const Icon(Icons.sync), label: const Text('Perbarui status akun')),
       const SizedBox(height: 12),
-      const Text('Akses tanpa batas mensyaratkan afiliasi IB Gain Family dan rentang saldo minimal USD 50 (band 3 ke atas). Jika saldo turun di bawah batas, akses tanpa batas dihentikan pada pemeriksaan otomatis berikutnya. Data Partnership API berupa rentang saldo berkala, bukan nominal pasti atau saldo real-time.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 11, height: 1.5)),
+      const Text('Akses tanpa batas mensyaratkan afiliasi IB Gain Family dan rentang saldo minimal sesuai pengaturan server (band $minimumBand ke atas). Jika saldo turun di bawah batas, akses tanpa batas dihentikan pada pemeriksaan otomatis berikutnya. Data Partnership API berupa rentang saldo berkala, bukan nominal pasti atau saldo real-time.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 11, height: 1.5)),
     ]);
   }
 }
