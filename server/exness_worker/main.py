@@ -152,7 +152,7 @@ class ExnessReadOnly:
             "price_type": "both",
             "timeframe": timeframe,
             "from": datetime.fromtimestamp(int(from_epoch), timezone.utc).isoformat(),
-            "count": abs(int(count)),
+            "count": int(count),
         })
         path = f"/v1/market-data/accounts/{self.account_id}/candles?{params}"
         return self.get(self.access_point, path)
@@ -304,13 +304,13 @@ def backfill_missing_history(exness, db, history, history_lock=None):
                 log.warning("Skipping %s historical warm-up: Exness candle limit unavailable", timeframe)
                 continue
             page_size = min(HISTORY_PAGE_SIZE, request_limit)
+            # Exness uses a negative candle count to page backward from an anchor.
             cursor = int(time.time()) - (int(time.time()) % seconds)
-            cursor -= page_size * seconds
             pages = 0
             consecutive_empty = 0
             while len(known) < HISTORY_TARGET_CANDLES and pages < 12:
                 payload = exness.candle_history(
-                    timeframe, count=page_size, from_epoch=cursor
+                    timeframe, count=-page_size, from_epoch=cursor
                 )
                 candles = parse_historical_candles(payload, timeframe)
                 pages += 1
@@ -341,7 +341,7 @@ def backfill_missing_history(exness, db, history, history_lock=None):
                         maxlen=600,
                     )
                 earliest = candles[0]["start"]
-                cursor = earliest - page_size * seconds
+                cursor = earliest
                 log.info(
                     "Exness history %s page=%s received=%s inserted=%s total=%s/%s",
                     timeframe, pages, len(candles), inserted, len(known),
@@ -635,7 +635,11 @@ def run():
                 backfill_thread = start_backfill_background(exness, db, history, history_lock)
                 log.info("Historical candle backfill started in background; live ticks remain unblocked")
             while True:
-                raw = ws.recv()
+                try:
+                    raw = ws.recv()
+                except websocket.WebSocketTimeoutException:
+                    # A quiet market is not a broken socket; keep the stream open.
+                    continue
                 if not raw:
                     continue
                 try:
