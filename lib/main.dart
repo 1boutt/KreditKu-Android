@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 const supabaseUrl = 'https://ghrutmazeuygkfmzjwtf.supabase.co';
 const supabasePublishableKey = 'sb_publishable_UDVIAsB2DsrYDwWuyvXXwg_W7pnm_sb';
@@ -380,7 +381,7 @@ String _accessMessage(Map<String, dynamic> member) {
   switch (member['access_state']?.toString()) {
     case 'ib_required': return 'Akses sinyal terkunci. Hubungkan email akun Exness yang berada di bawah IB Gain Family melalui menu Akun.';
     case 'balance_check_pending': return 'Afiliasi IB ditemukan. Akses sinyal menunggu laporan saldo Exness.';
-    case 'balance_required': return 'Akses sinyal mensyaratkan rentang saldo Exness yang memastikan minimal USD 10.';
+    case 'balance_required': return 'Afiliasi IB terdeteksi, tetapi rentang saldo akun belum mencapai minimal USD 50 untuk akses tanpa batas.';
     case 'expired': return 'Masa trial atau langganan telah berakhir. Periksa status akun Anda.';
     case 'blocked': return 'Akses akun sedang dibatasi. Hubungi pengelola Gain Family.';
     default: return 'Akses sinyal terkunci sampai afiliasi IB dan saldo akun Exness berhasil diverifikasi.';
@@ -611,6 +612,7 @@ class _AccountPage extends StatefulWidget {
 class _AccountPageState extends State<_AccountPage> {
   final _exnessEmail = TextEditingController();
   bool _consent = false;
+  bool _emailInitialized = false;
   bool _busy = false;
   String? _message;
   Color _messageColor = const Color(0xFF6D778A);
@@ -635,9 +637,9 @@ class _AccountPageState extends State<_AccountPage> {
 
   String _ibStatus(dynamic value) {
     switch (value?.toString()) {
-      case 'verified': return 'IB dan saldo memenuhi syarat';
-      case 'below_threshold': return 'IB terdeteksi • saldo minimum belum pasti';
-      case 'pending_report': return 'IB terdeteksi • menunggu laporan saldo';
+      case 'verified': return 'IB terverifikasi • saldo memenuhi syarat USD 50+';
+      case 'below_threshold': return 'IB terverifikasi • saldo di bawah USD 50';
+      case 'pending_report': return 'IB terverifikasi • menunggu laporan saldo';
       case 'not_affiliated': return 'Belum terhubung ke IB Gain Family';
       default: return 'Belum diverifikasi';
     }
@@ -697,6 +699,12 @@ class _AccountPageState extends State<_AccountPage> {
     final member = Map<String, dynamic>.from(widget.payload['member'] as Map? ?? {});
     final email = Supabase.instance.client.auth.currentUser?.email ?? '-';
     final status = member['exness_verification_status'];
+    final savedExnessEmail = member['exness_email']?.toString();
+    final emailLocked = member['ib_verified'] == true && savedExnessEmail != null && savedExnessEmail.isNotEmpty;
+    if (!_emailInitialized && savedExnessEmail != null && savedExnessEmail.isNotEmpty) {
+      _exnessEmail.text = savedExnessEmail;
+      _emailInitialized = true;
+    }
     return ListView(padding: const EdgeInsets.all(18), children: [
       const Text('Akun Gain Family', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
       const SizedBox(height: 14),
@@ -709,15 +717,45 @@ class _AccountPageState extends State<_AccountPage> {
       _AccountRow(title: 'Masa trial berakhir', value: _date(member['trial_ends_at']), icon: Icons.hourglass_bottom),
       _AccountRow(title: 'Langganan berakhir', value: _date(member['subscription_expires_at']), icon: Icons.workspace_premium_outlined),
       const SizedBox(height: 14),
+      const Text('Hubungkan akun Exness', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 8),
+      const Text('Belum memiliki akun Exness? Daftar melalui salah satu tautan resmi Gain Family berikut.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12, height: 1.45)),
+      const SizedBox(height: 10),
+      OutlinedButton.icon(
+        onPressed: () => launchUrl(Uri.parse('https://one.toexness.com/boarding/sign-up/a/m4c9uf4b55?lng=id'), mode: LaunchMode.externalApplication),
+        icon: const Icon(Icons.language),
+        label: const Text('Daftar Exness (Web)'),
+      ),
+      const SizedBox(height: 6),
+      OutlinedButton.icon(
+        onPressed: () => launchUrl(Uri.parse('https://one.toexness.com/a/m4c9uf4b55?platform=mobile'), mode: LaunchMode.externalApplication),
+        icon: const Icon(Icons.phone_android),
+        label: const Text('Daftar Exness (Mobile)'),
+      ),
+      const SizedBox(height: 12),
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: const Color(0xFFEFF3F9), borderRadius: BorderRadius.circular(12)),
+        child: const Text('Sudah memiliki akun Exness tetapi belum berada di bawah IB Gain Family? Hubungi Exness Support dan ajukan perpindahan IB/partner ke Gain Family. Tautan pendaftaran biasa tidak otomatis memindahkan akun lama. Setelah perpindahan dikonfirmasi Exness, kembali ke aplikasi dan lakukan verifikasi.', style: TextStyle(fontSize: 12, height: 1.5, color: Color(0xFF34415A))),
+      ),
+      const SizedBox(height: 18),
       const Text('Verifikasi akun Exness', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
       const SizedBox(height: 6),
       const Text('Gunakan email yang terdaftar pada Exness. Sistem memeriksa apakah akun berada di bawah IB Gain Family dan membaca rentang saldo melalui Partnership API. Tidak perlu memasukkan password Exness.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12, height: 1.5)),
       const SizedBox(height: 12),
       TextField(
         controller: _exnessEmail,
+        enabled: !emailLocked && !_busy,
         keyboardType: TextInputType.emailAddress,
         autocorrect: false,
-        decoration: const InputDecoration(labelText: 'Email akun Exness', hintText: 'nama@email.com', prefixIcon: Icon(Icons.alternate_email), border: OutlineInputBorder()),
+        decoration: InputDecoration(
+          labelText: 'Email akun Exness',
+          hintText: 'nama@email.com',
+          prefixIcon: const Icon(Icons.alternate_email),
+          suffixIcon: emailLocked ? const Icon(Icons.lock_outline) : null,
+          helperText: emailLocked ? 'Email terkunci karena afiliasi IB sudah terverifikasi.' : null,
+          border: const OutlineInputBorder(),
+        ),
       ),
       CheckboxListTile(
         contentPadding: EdgeInsets.zero,
@@ -731,15 +769,15 @@ class _AccountPageState extends State<_AccountPage> {
         child: Text(_message!, style: TextStyle(color: _messageColor, fontSize: 12, fontWeight: FontWeight.w700)),
       ),
       FilledButton.icon(
-        onPressed: _busy ? null : _verifyExness,
+        onPressed: (_busy || emailLocked) ? null : _verifyExness,
         icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.verified_user_outlined),
-        label: Text(_busy ? 'Memeriksa akun...' : 'Verifikasi akun Exness'),
+        label: Text(_busy ? 'Memeriksa akun...' : emailLocked ? 'Afiliasi IB sudah terverifikasi' : 'Verifikasi akun Exness'),
         style: FilledButton.styleFrom(backgroundColor: const Color(0xFF101B35), padding: const EdgeInsets.symmetric(vertical: 14)),
       ),
       const SizedBox(height: 8),
       OutlinedButton.icon(onPressed: widget.onRefresh, icon: const Icon(Icons.sync), label: const Text('Perbarui status akun')),
       const SizedBox(height: 12),
-      const Text('Akses sinyal mensyaratkan afiliasi IB Gain Family dan rentang saldo yang memastikan minimal USD 10. Rentang USD 0–10 tidak dianggap memenuhi batas. Data saldo Partnership API merupakan laporan berkala, bukan saldo real-time.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 11, height: 1.5)),
+      const Text('Akses tanpa batas mensyaratkan afiliasi IB Gain Family dan rentang saldo minimal USD 50 (band 3 ke atas). Jika saldo turun di bawah batas, akses tanpa batas dihentikan pada pemeriksaan otomatis berikutnya. Data Partnership API berupa rentang saldo berkala, bukan nominal pasti atau saldo real-time.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 11, height: 1.5)),
     ]);
   }
 }
