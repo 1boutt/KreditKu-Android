@@ -189,7 +189,8 @@ class SupabaseSink:
             headers=self.headers, json=payload, timeout=15
         )
         if not response.ok:
-            raise RuntimeError(f"Gain Family database RPC failed HTTP {response.status_code}")
+            detail = (response.text or "")[:500].replace("\\n", " ")
+            raise RuntimeError(f"Gain Family database RPC failed HTTP {response.status_code}: {detail}")
         return response
 
     def status(self, state, tick_at=None, candle_at=None, error=None):
@@ -280,6 +281,8 @@ def backfill_missing_history(exness, db, history, history_lock=None):
                 continue
             payload = exness.candle_history(timeframe, count=min(HISTORY_TARGET_CANDLES, request_limit))
             candles = parse_historical_candles(payload, timeframe)
+            log.info("Exness historical backfill %s returned %s closed candles (requested %s)",
+                     timeframe, len(candles), min(HISTORY_TARGET_CANDLES, request_limit))
             lock = history_lock or threading.RLock()
             with lock:
                 known = {bar.timestamp for bar in history[timeframe]}
@@ -301,8 +304,8 @@ def backfill_missing_history(exness, db, history, history_lock=None):
             log.info("Exness historical backfill %s: %s closed candles available",
                      timeframe, available)
         except Exception as exc:
-            log.warning("Historical candle backfill failed for %s: %s",
-                        timeframe, type(exc).__name__)
+            log.exception("Historical candle backfill failed for %s: %s",
+                          timeframe, str(exc)[:500])
 
 
 
