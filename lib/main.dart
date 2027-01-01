@@ -315,9 +315,9 @@ class _SignalsPage extends StatelessWidget {
             const Text('Gold / US Dollar • Exness', style: TextStyle(color: Color(0xFFD5DCEB))),
             const SizedBox(height: 14),
             Row(children: [
-              Icon(worker['feed_state'] == 'live' ? Icons.cloud_done : Icons.cloud_off, color: const Color(0xFFF2BD55), size: 17),
+              Icon(_workerIsLive(worker) ? Icons.cloud_done : Icons.cloud_off, color: const Color(0xFFF2BD55), size: 17),
               const SizedBox(width: 7),
-              Expanded(child: Text(_workerLabel(worker['feed_state']?.toString()), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12))),
+              Expanded(child: Text(_workerLabel(worker['connection_state']?.toString(), worker['last_tick_at']), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12))),
             ]),
             const SizedBox(height: 5),
             Text('Harga terakhir: ${_price(worker['last_mid'])}  •  Bid ${_price(worker['last_bid'])} / Ask ${_price(worker['last_ask'])}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
@@ -392,13 +392,24 @@ String _accessMessage(Map<String, dynamic> member) {
   }
 }
 
-String _workerLabel(String? state) {
-  switch (state) {
-    case 'live': return 'FEED XAUUSD LIVE • data terbaru';
-    case 'stale': return 'FEED TIDAK LIVE • menunggu tick terbaru';
-    case 'no_data': return 'BELUM ADA DATA HARGA';
-    default: return 'SERVER DATA PASAR BELUM TERHUBUNG';
+bool _workerIsLive(Map<String, dynamic> worker) {
+  final state = worker['connection_state']?.toString().toLowerCase();
+  final rawTick = worker['last_tick_at']?.toString();
+  final tick = rawTick == null ? null : DateTime.tryParse(rawTick)?.toUtc();
+  if (state != 'connected' || tick == null) return false;
+  final age = DateTime.now().toUtc().difference(tick).inSeconds;
+  return age >= 0 && age <= 90;
+}
+
+String _workerLabel(String? state, dynamic rawTick) {
+  final tick = rawTick == null ? null : DateTime.tryParse(rawTick.toString())?.toUtc();
+  if (state == 'connected' && tick != null) {
+    final age = DateTime.now().toUtc().difference(tick).inSeconds;
+    if (age >= 0 && age <= 90) return 'FEED XAUUSD LIVE • data terbaru';
+    return 'FEED TIDAK LIVE • menunggu tick terbaru';
   }
+  if (state == 'connected' || state == 'disconnected') return 'FEED TIDAK LIVE • menunggu tick terbaru';
+  return 'SERVER DATA PASAR BELUM TERHUBUNG';
 }
 
 String _price(dynamic value) {
