@@ -6,6 +6,7 @@ import os
 import re
 import time
 import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from collections import defaultdict, deque
 from datetime import datetime, timezone
 from urllib.parse import urlencode, urlsplit
@@ -403,9 +404,180 @@ def find_tick(message):
     return None
 
 
+
+class ExnessPartnershipClient:
+    """Read-only Partnership API client. Credentials never leave this worker."""
+    def __init__(self):
+        self.api_key = required("EXN_PARTNERSHIP_API_KEY")
+        self.key = load_signing_key(required("EXN_PARTNERSHIP_PRIVATE_KEY"))
+        raw_host = required("EXN_PARTNERSHIP_API_HOST").strip()
+        if "://" not in raw_host:
+            raw_host = "https://" + raw_host
+        self.host = https_origin(raw_host)
+
+    def _headers(self, method, path, body=b""):
+        timestamp = int(time.time() * 1000)
+        payload = json.dumps({
+            "api_key": self.api_key,
+            "idempotency_key": "",
+            "timestamp": timestamp,
+            "sign_version": 1,
+            "method": method.upper(),
+            "path": path,
+            "body_hash": b64url(hashlib.sha256(body).digest()),
+        }, separators=(",", ":"), ensure_ascii=False).encode()
+        return {
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "User-Agent": "GainFamilySignals/1.0",
+            "EXN-API-KEY": self.api_key,
+            "EXN-IDEMPOTENCY-KEY": "",
+            "EXN-TIMESTAMP": str(timestamp),
+            "EXN-SIGN-VERSION": "1",
+            "EXN-DATA": b64url(payload),
+            "EXN-SIGN": b64url(self.key.sign(payload)),
+        }
+
+    def request(self, method, path, body=None):
+        raw = b"" if body is None else json.dumps(
+            body, separators=(",", ":"), ensure_ascii=False
+        ).encode()
+        for attempt in range(3):
+            response = requests.request(
+                method.upper(), self.host + path, data=raw,
+                headers=self._headers(method, path, raw), timeout=20,
+                allow_redirects=False,
+            )
+            if response.ok:
+                return response.json()
+            if response.status_code not in (429, 500, 502, 503, 504) or attempt == 2:
+                # Do not include request payloads, credentials, or customer email in logs/errors.
+                raise RuntimeError(f"Exness Partnership API returned HTTP {response.status_code}")
+            try:
+                delay = float(response.headers.get("Retry-After", ""))
+            except (TypeError, ValueError):
+                delay = min(2 ** attempt * 2, 10)
+            time.sleep(max(1.0, min(delay, 15.0)))
+        raise RuntimeError("Exness Partnership API retries exhausted")
+
+    def self_test(self):
+        return self.request("GET", "/v1/partnership/partner/default-link")
+
+    def verify_email(self, email):
+        affiliation = self.request(
+            "POST", "/v1/partnership/affiliation", {"email": email}
+        )
+        if not isinstance(affiliation, dict) or affiliation.get("affiliation") is not True:
+            return {"affiliated": False, "balance_band": None, "equity_band": None,
+                    "account_id": None, "client_uid": None, "report_checked_at": None}
+        short_uid = affiliation.get("client_uid")
+        if not isinstance(short_uid, str) or not short_uid.strip():
+            return {"affiliated": True, "report_pending": True,
+                    "balance_band": None, "equity_band": None,
+                    "account_id": (affiliation.get("accounts") or [None])[0],
+                    "client_uid": None, "report_checked_at": None}
+        query = urlencode([
+            ("short_client_uid", short_uid.strip()),
+            ("limit", "1000"),
+            ("offset", "0"),
+        ])
+        report = self.request("GET", "/v1/partnership/reports/clients?" + query)
+        rows = report.get("data", []) if isinstance(report, dict) else []
+        row = next((item for item in rows if isinstance(item, dict)), None)
+        if row is None:
+            return {"affiliated": True, "report_pending": True,
+                    "balance_band": None, "equity_band": None,
+                    "account_id": (affiliation.get("accounts") or [None])[0],
+                    "client_uid": short_uid, "report_checked_at": datetime.now(timezone.utc).isoformat()}
+        accounts = affiliation.get("accounts") or []
+        return {
+            "affiliated": True,
+            "report_pending": False,
+            "balance_band": row.get("client_balance"),
+            "equity_band": row.get("client_equity"),
+            "account_id": str(accounts[0]) if accounts else None,
+            "client_uid": short_uid,
+            "client_status": row.get("client_status"),
+            "kyc_passed": row.get("kyc_passed"),
+            "ftd_received": row.get("ftd_received"),
+            "ftt_made": row.get("ftt_made"),
+            "report_checked_at": datetime.now(timezone.utc).isoformat(),
+        }
+
+
+def start_partnership_http_server():
+    internal_token = required("SUPABASE_SERVICE_ROLE_KEY")
+    partnership = ExnessPartnershipClient()
+
+    class Handler(BaseHTTPRequestHandler):
+        def _send(self, status, payload):
+            raw = json.dumps(payload, separators=(",", ":")).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def do_GET(self):
+            if self.path == "/health":
+                self._send(200, {"ok": True, "service": "gain-family-worker"})
+            elif self.path == "/partnership/health":
+                if self.headers.get("Authorization", "") != f"Bearer {internal_token}":
+                    self._send(401, {"error": "unauthorized"})
+                    return
+                try:
+                    partnership.self_test()
+                    self._send(200, {"ok": True, "partnership_api": "connected"})
+                except Exception as exc:
+                    log.error("Partnership API self-test failed: %s", type(exc).__name__)
+                    self._send(503, {"ok": False, "partnership_api": "unavailable"})
+            else:
+                self._send(404, {"error": "not_found"})
+
+        def do_POST(self):
+            if self.path != "/partnership/verify":
+                self._send(404, {"error": "not_found"})
+                return
+            if self.headers.get("Authorization", "") != f"Bearer {internal_token}":
+                self._send(401, {"error": "unauthorized"})
+                return
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if size < 2 or size > 4096:
+                    self._send(400, {"error": "invalid_request"})
+                    return
+                body = json.loads(self.rfile.read(size))
+                email = str(body.get("email", "")).strip().lower()
+                if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+                    self._send(400, {"error": "invalid_email"})
+                    return
+                result = partnership.verify_email(email)
+                self._send(200, result)
+            except RuntimeError as exc:
+                log.error("Partnership verification request failed: %s", str(exc)[:100])
+                self._send(502, {"error": "partnership_unavailable"})
+            except Exception as exc:
+                log.error("Partnership verification failed: %s", type(exc).__name__)
+                self._send(500, {"error": "verification_failed"})
+
+        def log_message(self, fmt, *args):
+            # Suppress request lines to avoid accidentally logging submitted email addresses.
+            return
+
+    port = int(os.getenv("PORT", "8080"))
+    server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    thread = threading.Thread(target=server.serve_forever, name="gain-family-http", daemon=True)
+    thread.start()
+    log.info("Gain Family internal verification HTTP service listening on port %s", port)
+    return server
+
+
+
 def run():
     exness = ExnessReadOnly()
     db = SupabaseSink()
+    partnership_http = start_partnership_http_server()
     aggregator = CandleAggregator()
     # Rolling, in-memory closed-bar history. Restarting the worker resets warm-up;
     # no candidate can be published from incomplete history.
