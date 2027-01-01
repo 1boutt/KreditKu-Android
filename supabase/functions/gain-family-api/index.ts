@@ -45,9 +45,11 @@ Deno.serve(async (req: Request) => {
       if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Masukkan email akun Exness yang valid." }, 400);
       const submittedDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email));
       const submittedHash = Array.from(new Uint8Array(submittedDigest)).map((b) => b.toString(16).padStart(2, "0")).join("");
-      if (member.ib_verified === true && member.exness_email !== email) {
-        const legacyHashMatches = !member.exness_email && member.exness_verified_email_hash === submittedHash;
-        if (!legacyHashMatches) return json({ error: "Email Exness sudah terkunci setelah verifikasi IB berhasil." }, 409);
+      if (member.exness_verified_email_hash && member.exness_verified_email_hash !== submittedHash) {
+        return json({ error: "Email Exness sudah terkunci setelah verifikasi IB berhasil." }, 409);
+      }
+      if (member.exness_email && member.exness_email !== email) {
+        return json({ error: "Email Exness sudah terkunci setelah verifikasi IB berhasil." }, 409);
       }
 
       const workerResponse = await fetch(WORKER_URL + "/partnership/verify", {
@@ -62,7 +64,16 @@ Deno.serve(async (req: Request) => {
       const verification = await workerResponse.json();
       if (verification?.affiliated !== true) {
         const { error } = await db.from("member_access").update({
-          exness_verification_status: "not_affiliated", updated_at: new Date().toISOString(),
+          ib_verified: false,
+          exness_client_uid: null,
+          exness_account_id: null,
+          exness_balance_band: null,
+          exness_equity_band: null,
+          exness_report_checked_at: null,
+          exness_verification_status: "not_affiliated",
+          balance_usd: null,
+          balance_checked_at: null,
+          updated_at: new Date().toISOString(),
         }).eq("user_id", user.id);
         if (error) throw error;
         return json({ verification: {
