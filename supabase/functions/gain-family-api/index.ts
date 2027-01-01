@@ -149,6 +149,7 @@ Deno.serve(async (req: Request) => {
       user: { id: user.id, email: user.email },
       member: {
         access_state: member.access_state, ib_verified: member.ib_verified, exness_email: member.exness_email,
+        exness_email_locked: Boolean(member.exness_email && member.exness_verified_email_hash),
         exness_verification_status: member.exness_verification_status, exness_balance_band: member.exness_balance_band,
         exness_equity_band: member.exness_equity_band, exness_report_checked_at: member.exness_report_checked_at,
         balance_usd: null, trial_ends_at: member.trial_ends_at, subscription_expires_at: member.subscription_expires_at,
