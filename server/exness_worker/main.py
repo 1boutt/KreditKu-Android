@@ -634,7 +634,7 @@ def start_partnership_http_server(partnership=None):
     partnership = partnership or ExnessPartnershipClient()
 
     def authenticated_user(authorization):
-        match = re.fullmatch(r"Bearer\\s+(.+)", authorization or "", re.IGNORECASE)
+        match = re.fullmatch(r"Bearer\s+(.+)", authorization or "", re.IGNORECASE)
         if not match:
             return None
         response = requests.get(
