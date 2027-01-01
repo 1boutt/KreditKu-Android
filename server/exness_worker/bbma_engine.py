@@ -1,7 +1,7 @@
-"""BBMA Oma Ally research engine for XAUUSD.
+"""BBMA Oma Ally forward-test engine for XAUUSD.
 
-IMPORTANT: Rules are explicit research interpretations, not a claim of canonical
-Oma Ally rules. Emits candidates only. Publication is deliberately disabled.
+Rules are explicit research interpretations, not a claim of canonical Oma Ally
+rules. Published signals remain experimental and are tracked against live quotes.
 """
 from __future__ import annotations
 from dataclasses import dataclass
@@ -136,7 +136,23 @@ def _candidate(bars: list[Candle], timeframe: str, i: int, direction: str,
         "take_profits": [round(x, 3) for x in targets], "risk": round(risk, 5),
         "bar_timestamp": b.timestamp, "status": "RESEARCH_CANDIDATE",
         "rule_version": RULE_VERSION, "higher_timeframe_confirmation": higher_trend or "NOT_REQUIRED",
-        "publication_enabled": False,
+        "signal_bar": {
+            "timestamp": b.timestamp, "open": round(b.open, 3),
+            "high": round(b.high, 3), "low": round(b.low, 3),
+            "close": round(b.close, 3), "ticks": b.ticks,
+        },
+        "indicator_snapshot": {
+            "bollinger_upper": round(ind["upper"][i], 3),
+            "bollinger_middle": round(ind["middle"][i], 3),
+            "bollinger_lower": round(ind["lower"][i], 3),
+            "ma50": round(ind["ma50"][i], 3),
+            "ema5_high": round(ind["ema5h"][i], 3),
+            "ema5_low": round(ind["ema5l"][i], 3),
+            "ema10_high": round(ind["ema10h"][i], 3),
+            "ema10_low": round(ind["ema10l"][i], 3),
+            "atr14": round(atr, 3),
+        },
+        "publication_enabled": True,
     }
 
 
