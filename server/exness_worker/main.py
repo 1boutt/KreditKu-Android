@@ -23,6 +23,7 @@ log = logging.getLogger("gain-family-worker")
 
 SYMBOL = os.getenv("EXN_INSTRUMENT", "XAUUSD")
 TIMEFRAMES = {"M15": 900, "H1": 3600, "H4": 14400}
+CHART_TIMEFRAMES = {"M1": 60, "M5": 300, "M15": 900, "M30": 1800, "H1": 3600, "H4": 14400, "D1": 86400}
 WORKER_NAME = "exness-xauusd"
 
 
@@ -143,7 +144,7 @@ class ExnessReadOnly:
     def candle_history(self, timeframe, count=120, from_epoch=None, to_epoch=None):
         if self.access_point is None:
             raise RuntimeError("Exness access point is not initialized")
-        seconds = TIMEFRAMES[timeframe]
+        seconds = CHART_TIMEFRAMES[timeframe]
         current_open = int(time.time()) - (int(time.time()) % seconds)
         if from_epoch is None:
             from_epoch = current_open - abs(int(count)) * seconds
@@ -273,11 +274,11 @@ class SupabaseSink:
         })
 
 
-def parse_historical_candles(payload, timeframe, now=None):
-    if timeframe not in TIMEFRAMES:
+def parse_historical_candles(payload, timeframe, now=None, include_open=False):
+    if timeframe not in CHART_TIMEFRAMES:
         raise ValueError("Unsupported timeframe")
     now_epoch = int((now or datetime.now(timezone.utc)).timestamp())
-    seconds = TIMEFRAMES[timeframe]
+    seconds = CHART_TIMEFRAMES[timeframe]
     rows = payload.get("candles", []) if isinstance(payload, dict) else []
     parsed = []
     for row in rows:
@@ -287,7 +288,7 @@ def parse_historical_candles(payload, timeframe, now=None):
                 stamp = stamp.replace(tzinfo=timezone.utc)
             start = int(stamp.timestamp())
             # Indicators only consume fully closed historical bars.
-            if start + seconds > now_epoch:
+            if not include_open and start + seconds > now_epoch:
                 continue
             bid, ask = row["bid"], row["ask"]
             values = {}
@@ -632,6 +633,8 @@ def start_partnership_http_server(partnership=None):
     supabase_url = https_origin(required("SUPABASE_URL"))
     supabase_service_key = required("SUPABASE_SERVICE_ROLE_KEY")
     partnership = partnership or ExnessPartnershipClient()
+    market_data = ExnessReadOnly()
+    market_data.connect()
 
     def authenticated_user(authorization):
         match = re.fullmatch(r"Bearer\s+(.+)", authorization or "", re.IGNORECASE)
@@ -677,6 +680,34 @@ def start_partnership_http_server(partnership=None):
                 except Exception as exc:
                     log.error("Partnership API self-test failed: %s", type(exc).__name__)
                     self._send(503, {"ok": False, "partnership_api": "unavailable"})
+            elif urlsplit(self.path).path == "/market/candles":
+                if authenticated_user(self.headers.get("Authorization", "")) is None:
+                    self._send(401, {"error": "unauthorized"})
+                    return
+                try:
+                    query = dict(item.split("=", 1) for item in urlsplit(self.path).query.split("&") if "=" in item)
+                    timeframe = query.get("timeframe", "M15").upper()
+                    if timeframe not in CHART_TIMEFRAMES:
+                        self._send(400, {"error": "unsupported_timeframe"})
+                        return
+                    try:
+                        limit = max(50, min(int(query.get("limit", "300")), 500))
+                    except ValueError:
+                        self._send(400, {"error": "invalid_limit"})
+                        return
+                    payload = partnership  # keep Partnership API credentials isolated from market data
+                    candles_payload = market_data.candle_history(timeframe, count=limit)
+                    candles = parse_historical_candles(candles_payload, timeframe, include_open=True)
+                    self._send(200, {
+                        "symbol": SYMBOL,
+                        "timeframe": timeframe,
+                        "source": "Exness Trading API",
+                        "updated_at": datetime.now(timezone.utc).isoformat(),
+                        "candles": candles[-limit:],
+                    })
+                except Exception as exc:
+                    log.error("Chart candle request failed: %s", type(exc).__name__)
+                    self._send(502, {"error": "market_data_unavailable"})
             else:
                 self._send(404, {"error": "not_found"})
 
