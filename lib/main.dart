@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+const workerBaseUrl = 'https://mitra-sidofastku-production.up.railway.app';
 const supabaseUrl = 'https://ghrutmazeuygkfmzjwtf.supabase.co';
 const supabasePublishableKey = 'sb_publishable_UDVIAsB2DsrYDwWuyvXXwg_W7pnm_sb';
 const supabaseAnonJwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdocnV0bWF6ZXV5Z2tmbXpqd3RmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMjI0MzgsImV4cCI6MjExMTU5ODQzOH0.SSmbgyeFav_LA8xGKkwaUvZkggMPHOyL1puAjECo1iM';
@@ -323,6 +326,8 @@ class _SignalsPage extends StatelessWidget {
           ]),
         ),
         const SizedBox(height: 14),
+        const _MarketChartCard(),
+        const SizedBox(height: 14),
         Row(children: const [
           Expanded(child: _InfoTile(label: 'BROKER', value: 'Exness')),
           SizedBox(width: 10),
@@ -401,6 +406,155 @@ String _price(dynamic value) {
   if (value == null) return '-';
   final number = value is num ? value.toDouble() : double.tryParse(value.toString());
   return number == null ? '-' : number.toStringAsFixed(2);
+}
+
+
+class _MarketChartCard extends StatefulWidget {
+  const _MarketChartCard();
+  @override
+  State<_MarketChartCard> createState() => _MarketChartCardState();
+}
+class _MarketChartCardState extends State<_MarketChartCard> {
+  static const _timeframes = ['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1'];
+  String _timeframe = 'M15';
+  List<Map<String, dynamic>> _candles = [];
+  bool _loading = true;
+  String? _error, _updatedAt;
+  Timer? _timer;
+  double _zoom = 1, _pan = 0;
+  @override
+  void initState() { super.initState(); _load(); _timer = Timer.periodic(const Duration(seconds: 20), (_) => _load(silent: true)); }
+  @override
+  void dispose() { _timer?.cancel(); super.dispose(); }
+  Future<void> _load({bool silent = false}) async {
+    final token = Supabase.instance.client.auth.currentSession?.accessToken;
+    if (token == null) return;
+    if (!silent && mounted) setState(() { _loading = true; _error = null; });
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
+    try {
+      final uri = Uri.parse('$workerBaseUrl/market/candles?timeframe=$_timeframe&limit=300');
+      final request = await client.getUrl(uri).timeout(const Duration(seconds: 12));
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      final response = await request.close().timeout(const Duration(seconds: 20));
+      final body = await response.transform(utf8.decoder).join();
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw Exception(response.statusCode == 401 ? 'Sesi login berakhir. Silakan masuk kembali.' :
+          'Data candle Exness belum tersedia (HTTP ' + response.statusCode.toString() + ').');
+      }
+      final data = jsonDecode(body) as Map<String, dynamic>;
+      final rows = (data['candles'] as List? ?? []).map((item) => Map<String, dynamic>.from(item as Map)).toList();
+      if (!mounted) return;
+      setState(() { _candles = rows; _updatedAt = data['updated_at']?.toString();
+        _error = rows.isEmpty ? 'Belum ada candle dari Exness untuk timeframe ini.' : null;
+        _loading = false; _pan = 0; });
+    } catch (e) {
+      if (mounted) setState(() { _error = e.toString().replaceFirst('Exception: ', ''); _loading = false; });
+    } finally { client.close(force: true); }
+  }
+  void _changeTimeframe(String value) {
+    if (_timeframe == value) return;
+    setState(() { _timeframe = value; _candles = []; _loading = true; _error = null; _zoom = 1; _pan = 0; });
+    _load();
+  }
+  @override
+  Widget build(BuildContext context) {
+    final last = _candles.isEmpty ? null : _candles.last;
+    return Container(
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(17), border: Border.all(color: const Color(0xFFE4E8F0))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Expanded(child: Text('CHART XAUUSD', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: .7))),
+          const Icon(Icons.circle, color: Color(0xFF16845B), size: 8), const SizedBox(width: 5),
+          const Text('EXNESS', style: TextStyle(fontSize: 10, color: Color(0xFF16845B), fontWeight: FontWeight.w900)),
+          IconButton(onPressed: _loading ? null : () => _load(), icon: const Icon(Icons.refresh, size: 19), tooltip: 'Perbarui chart'),
+        ]),
+        if (last != null) Text('Harga terakhir ' + _price(last['close']) + ' • ' + _timeframe,
+          style: const TextStyle(fontSize: 12, color: Color(0xFF526078), fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: _timeframes.map((tf) =>
+          Padding(padding: const EdgeInsets.only(right: 6), child: ChoiceChip(
+            label: Text(tf), selected: _timeframe == tf, onSelected: (_) => _changeTimeframe(tf),
+            visualDensity: VisualDensity.compact,
+            labelStyle: TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: _timeframe == tf ? Colors.white : const Color(0xFF34415A)),
+            selectedColor: const Color(0xFF172746), backgroundColor: const Color(0xFFF0F3F8), side: BorderSide.none,
+          ))).toList())),
+        const SizedBox(height: 8),
+        SizedBox(height: 270, width: double.infinity,
+          child: _loading && _candles.isEmpty ? const Center(child: CircularProgressIndicator()) :
+          _candles.isEmpty ? Center(child: Text(_error ?? 'Data chart belum tersedia.', textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xFF7A8495), fontSize: 12))) :
+          GestureDetector(onScaleUpdate: (details) {
+            setState(() { _zoom = (_zoom / details.scale.clamp(.85, 1.15)).clamp(.65, 3.5);
+              _pan = (_pan - details.focalPointDelta.dx).clamp(-900, 900); });
+          }, child: CustomPaint(painter: _CandleChartPainter(candles: _candles, zoom: _zoom, pan: _pan), child: const SizedBox.expand()))),
+        if (_error != null && _candles.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 5),
+          child: Text(_error!, style: const TextStyle(color: Color(0xFFB06B20), fontSize: 10))),
+        const SizedBox(height: 5),
+        Row(children: [
+          const Expanded(child: Text('Geser chart untuk melihat histori • Cubit untuk zoom', style: TextStyle(fontSize: 10, color: Color(0xFF7A8495)))),
+          Text(_dateTime(_updatedAt), style: const TextStyle(fontSize: 10, color: Color(0xFF7A8495))),
+        ]),
+        const Text('Sumber: Exness Trading API • harga bid/ask dirata-ratakan untuk candle chart.', style: TextStyle(fontSize: 10, color: Color(0xFF7A8495))),
+      ]),
+    );
+  }
+}
+class _CandleChartPainter extends CustomPainter {
+  final List<Map<String, dynamic>> candles;
+  final double zoom, pan;
+  _CandleChartPainter({required this.candles, required this.zoom, required this.pan});
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (candles.isEmpty || size.width <= 0 || size.height <= 0) return;
+    const left = 5.0, right = 58.0, top = 12.0, bottom = 24.0;
+    final chartWidth = size.width - left - right, chartHeight = size.height - top - bottom;
+    if (chartWidth <= 0 || chartHeight <= 0) return;
+    final values = <double>[];
+    for (final c in candles) { for (final key in ['high', 'low']) {
+      final value = double.tryParse(c[key].toString()); if (value != null && value.isFinite) values.add(value);
+    }}
+    if (values.isEmpty) return;
+    var minValue = values.reduce((a, b) => a < b ? a : b), maxValue = values.reduce((a, b) => a > b ? a : b);
+    final spread = (maxValue - minValue).abs(), pad = spread == 0 ? maxValue.abs() * .001 : spread * .08;
+    minValue -= pad; maxValue += pad;
+    final range = (maxValue - minValue).abs();
+    final visible = (candles.length / zoom).round().clamp(20, candles.length);
+    final maxStart = candles.length - visible, start = (maxStart - (pan / chartWidth * visible).round()).clamp(0, maxStart);
+    final shown = candles.sublist(start, start + visible), slot = chartWidth / visible;
+    double y(double value) => top + (maxValue - value) / range * chartHeight;
+    final grid = Paint()..color = const Color(0xFFE9EDF3)..strokeWidth = 1;
+    const labelStyle = TextStyle(color: Color(0xFF7A8495), fontSize: 9);
+    for (var i = 0; i <= 4; i++) {
+      final yy = top + chartHeight * i / 4;
+      canvas.drawLine(Offset(left, yy), Offset(left + chartWidth, yy), grid);
+      final tp = TextPainter(text: TextSpan(text: (maxValue - range * i / 4).toStringAsFixed(2), style: labelStyle), textDirection: TextDirection.ltr)..layout(maxWidth: right - 4);
+      tp.paint(canvas, Offset(left + chartWidth + 4, yy - 6));
+    }
+    for (var i = 0; i < shown.length; i++) {
+      final c = shown[i], o = double.tryParse(c['open'].toString()), h = double.tryParse(c['high'].toString());
+      final l = double.tryParse(c['low'].toString()), cl = double.tryParse(c['close'].toString());
+      if (o == null || h == null || l == null || cl == null) continue;
+      final x = left + (i + .5) * slot, up = cl >= o, color = up ? const Color(0xFF16845B) : const Color(0xFFC44848);
+      canvas.drawLine(Offset(x, y(h)), Offset(x, y(l)), Paint()..color = color..strokeWidth = 1.2);
+      final bodyTop = y(o < cl ? cl : o), bodyBottom = y(o > cl ? o : cl);
+      final bodyHeight = (bodyBottom - bodyTop).abs().clamp(1.2, chartHeight);
+      canvas.drawRect(Rect.fromCenter(center: Offset(x, (bodyTop + bodyBottom) / 2),
+        width: (slot * .68).clamp(1.0, 12.0), height: bodyHeight), Paint()..color = color);
+    }
+    final close = double.tryParse(shown.last['close'].toString());
+    if (close != null) {
+      final yy = y(close);
+      canvas.drawLine(Offset(left, yy), Offset(left + chartWidth, yy), Paint()..color = const Color(0xFFB78127)..strokeWidth = 1);
+      final tp = TextPainter(text: TextSpan(text: close.toStringAsFixed(2), style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800)), textDirection: TextDirection.ltr)..layout(maxWidth: right - 6);
+      canvas.drawRect(Rect.fromLTWH(left + chartWidth + 2, yy - 8, right - 4, 16), Paint()..color = const Color(0xFFB78127));
+      tp.paint(canvas, Offset(left + chartWidth + 4, yy - 6));
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _CandleChartPainter oldDelegate) =>
+      oldDelegate.candles != candles || oldDelegate.zoom != zoom || oldDelegate.pan != pan;
 }
 
 class _SignalCard extends StatelessWidget {
