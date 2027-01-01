@@ -57,8 +57,11 @@ def test_walk_forward_is_chronological_and_disabled():
     assert r["publication_enabled"] is False
 
 
-def test_candidate_never_claims_publication():
+def test_candidate_is_marked_for_experimental_forward_test_publication():
     bars=make_bars(100)
     for tf in ("M15","H1","H4"):
         for candidate in evaluate_all(tf,bars):
-            assert candidate["publication_enabled"] is False
+            assert candidate["publication_enabled"] is True
+            assert "signal_bar" in candidate
+            assert "indicator_snapshot" in candidate
+            assert candidate["status"] == "RESEARCH_CANDIDATE"
