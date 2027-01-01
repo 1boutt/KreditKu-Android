@@ -259,6 +259,56 @@ class SupabaseSink:
         }
         self.rpc("gain_family_ingest_candle", {"p_candle": payload})
 
+    def verified_members(self):
+        headers = {
+            **self.headers,
+            "Accept-Profile": "gain_family",
+            "Content-Profile": "gain_family",
+        }
+        response = requests.get(
+            f"{self.url}/rest/v1/member_access",
+            params={
+                "select": "user_id,exness_client_uid",
+                "ib_verified": "eq.true",
+                "exness_client_uid": "not.is.null",
+                "limit": "5000",
+            },
+            headers=headers,
+            timeout=20,
+        )
+        if not response.ok:
+            raise RuntimeError(f"Member verification lookup failed HTTP {response.status_code}")
+        rows = response.json()
+        return rows if isinstance(rows, list) else []
+
+    def update_member_balance_band(self, user_id, balance_band, equity_band, checked_at):
+        status = "verified" if balance_band is not None and balance_band >= 2 else (
+            "below_threshold" if balance_band == 1 else "pending_report"
+        )
+        payload = {
+            "exness_balance_band": balance_band,
+            "exness_equity_band": equity_band,
+            "exness_report_checked_at": checked_at,
+            "exness_verification_status": status,
+            "balance_usd": None,
+            "balance_checked_at": checked_at,
+            "updated_at": checked_at,
+        }
+        headers = {
+            **self.headers,
+            "Content-Profile": "gain_family",
+            "Prefer": "return=minimal",
+        }
+        response = requests.patch(
+            f"{self.url}/rest/v1/member_access",
+            params={"user_id": f"eq.{user_id}"},
+            headers=headers,
+            json=payload,
+            timeout=20,
+        )
+        if not response.ok:
+            raise RuntimeError(f"Member balance refresh failed HTTP {response.status_code}")
+
 
 def parse_historical_candles(payload, timeframe, now=None):
     if timeframe not in TIMEFRAMES:
@@ -533,10 +583,78 @@ class ExnessPartnershipClient:
             "report_checked_at": datetime.now(timezone.utc).isoformat(),
         }
 
+    def clients_report_for_short_uids(self, short_uids):
+        params = [("short_client_uid", uid) for uid in short_uids]
+        params.extend([("limit", "1000"), ("offset", "0")])
+        report = self.request("GET", "/v1/partnership/reports/clients?" + urlencode(params))
+        return report.get("data", []) if isinstance(report, dict) else []
 
-def start_partnership_http_server():
+
+def refresh_member_verifications(db, partnership):
+    members = db.verified_members()
+    short_uids = sorted({
+        str(row.get("exness_client_uid", "")).strip()
+        for row in members if row.get("exness_client_uid")
+    })
+    if not short_uids:
+        return 0
+    updated = 0
+    checked_at = datetime.now(timezone.utc).isoformat()
+    # Exness accepts array filters; keep each request bounded and far below
+    # the partner-wide 600 requests/minute limit.
+    for offset in range(0, len(short_uids), 50):
+        batch = short_uids[offset:offset + 50]
+        rows = partnership.clients_report_for_short_uids(batch)
+        by_uid = {
+            str(row.get("client_uid", ""))[:8]: row
+            for row in rows if isinstance(row, dict) and row.get("client_uid")
+        }
+        for member in members:
+            uid = str(member.get("exness_client_uid", "")).strip()
+            if uid not in batch or uid not in by_uid:
+                continue
+            row = by_uid[uid]
+            try:
+                band = int(row.get("client_balance"))
+            except (TypeError, ValueError):
+                band = None
+            try:
+                equity = int(row.get("client_equity"))
+            except (TypeError, ValueError):
+                equity = None
+            if band not in (1, 2, 3, 4, 5, 6):
+                band = None
+            if equity not in (1, 2, 3, 4, 5, 6):
+                equity = None
+            db.update_member_balance_band(member["user_id"], band, equity, checked_at)
+            updated += 1
+        time.sleep(0.25)
+    return updated
+
+
+def start_partnership_refresh_background(db, partnership):
+    def refresh_loop():
+        while True:
+            # Allow the worker and HTTP listener to finish startup first.
+            time.sleep(60)
+            try:
+                updated = refresh_member_verifications(db, partnership)
+                if updated:
+                    log.info("Automatic Exness member balance refresh updated %s members", updated)
+            except Exception as exc:
+                log.warning("Automatic Exness member balance refresh failed: %s", type(exc).__name__)
+            time.sleep(6 * 60 * 60)
+
+    thread = threading.Thread(
+        target=refresh_loop, name="gain-family-partnership-refresh", daemon=True
+    )
+    thread.start()
+    return thread
+
+
+def start_partnership_http_server(partnership=None):
     internal_token = required("SUPABASE_SERVICE_ROLE_KEY")
-    partnership = ExnessPartnershipClient()
+    partnership = partnership or ExnessPartnershipClient()
 
     class Handler(BaseHTTPRequestHandler):
         def _send(self, status, payload):
@@ -606,7 +724,9 @@ def start_partnership_http_server():
 def run():
     exness = ExnessReadOnly()
     db = SupabaseSink()
-    partnership_http = start_partnership_http_server()
+    partnership = ExnessPartnershipClient()
+    partnership_http = start_partnership_http_server(partnership)
+    partnership_refresh_thread = start_partnership_refresh_background(db, partnership)
     aggregator = CandleAggregator()
     # Rolling, in-memory closed-bar history. Restarting the worker resets warm-up;
     # no candidate can be published from incomplete history.
