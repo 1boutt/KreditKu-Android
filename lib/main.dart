@@ -951,7 +951,7 @@ class _AccountPageState extends State<_AccountPage> {
       const SizedBox(height: 8),
       OutlinedButton.icon(onPressed: widget.onRefresh, icon: const Icon(Icons.sync), label: const Text('Perbarui status akun')),
       const SizedBox(height: 12),
-      const Text('Akses tanpa batas mensyaratkan afiliasi IB Gain Family dan rentang saldo minimal sesuai pengaturan server (band $minimumBand ke atas). Jika saldo turun di bawah batas, akses tanpa batas dihentikan pada pemeriksaan otomatis berikutnya. Data Partnership API berupa rentang saldo berkala, bukan nominal pasti atau saldo real-time.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 11, height: 1.5)),
+      Text('Akses tanpa batas mensyaratkan afiliasi IB Gain Family dan rentang saldo minimal sesuai pengaturan server (band $minimumBand ke atas). Jika saldo turun di bawah batas, akses tanpa batas dihentikan pada pemeriksaan otomatis berikutnya. Data Partnership API berupa rentang saldo berkala, bukan nominal pasti atau saldo real-time.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 11, height: 1.5)),
     ]);
   }
 }
