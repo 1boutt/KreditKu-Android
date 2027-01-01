@@ -509,11 +509,21 @@ class ExnessPartnershipClient:
                     "account_id": (affiliation.get("accounts") or [None])[0],
                     "client_uid": short_uid, "report_checked_at": datetime.now(timezone.utc).isoformat()}
         accounts = affiliation.get("accounts") or []
+        raw_balance_band = row.get("client_balance")
+        raw_equity_band = row.get("client_equity")
+        try:
+            balance_band = int(raw_balance_band) if str(raw_balance_band).isdigit() else None
+        except (TypeError, ValueError):
+            balance_band = None
+        try:
+            equity_band = int(raw_equity_band) if str(raw_equity_band).isdigit() else None
+        except (TypeError, ValueError):
+            equity_band = None
         return {
             "affiliated": True,
-            "report_pending": False,
-            "balance_band": row.get("client_balance"),
-            "equity_band": row.get("client_equity"),
+            "report_pending": balance_band is None,
+            "balance_band": balance_band,
+            "equity_band": equity_band,
             "account_id": str(accounts[0]) if accounts else None,
             "client_uid": short_uid,
             "client_status": row.get("client_status"),
