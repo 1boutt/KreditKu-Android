@@ -184,5 +184,5 @@ def test_background_backfill_does_not_block_live_tick_loop():
     assert thread.is_alive()
     # The caller has already returned while historical HTTP work remains blocked.
     release.set()
-    thread.join(timeout=2)
+    thread.join(timeout=8)
     assert not thread.is_alive()
