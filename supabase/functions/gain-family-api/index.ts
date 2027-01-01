@@ -43,7 +43,12 @@ Deno.serve(async (req: Request) => {
       if (body?.action !== "verify_exness" || body?.consent !== true) return json({ error: "Permintaan verifikasi tidak valid atau persetujuan belum diberikan." }, 400);
       const email = String(body?.email ?? "").trim().toLowerCase();
       if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Masukkan email akun Exness yang valid." }, 400);
-      if (member.ib_verified === true && member.exness_email !== email) return json({ error: "Email Exness sudah terkunci setelah verifikasi IB berhasil." }, 409);
+      const submittedDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email));
+      const submittedHash = Array.from(new Uint8Array(submittedDigest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      if (member.ib_verified === true && member.exness_email !== email) {
+        const legacyHashMatches = !member.exness_email && member.exness_verified_email_hash === submittedHash;
+        if (!legacyHashMatches) return json({ error: "Email Exness sudah terkunci setelah verifikasi IB berhasil." }, 409);
+      }
 
       const workerResponse = await fetch(WORKER_URL + "/partnership/verify", {
         method: "POST", headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
