@@ -260,54 +260,17 @@ class SupabaseSink:
         self.rpc("gain_family_ingest_candle", {"p_candle": payload})
 
     def verified_members(self):
-        headers = {
-            **self.headers,
-            "Accept-Profile": "gain_family",
-            "Content-Profile": "gain_family",
-        }
-        response = requests.get(
-            f"{self.url}/rest/v1/member_access",
-            params={
-                "select": "user_id,exness_client_uid",
-                "ib_verified": "eq.true",
-                "exness_client_uid": "not.is.null",
-                "limit": "5000",
-            },
-            headers=headers,
-            timeout=20,
-        )
-        if not response.ok:
-            raise RuntimeError(f"Member verification lookup failed HTTP {response.status_code}")
+        response = self.rpc("gain_family_verified_members", {})
         rows = response.json()
         return rows if isinstance(rows, list) else []
 
     def update_member_balance_band(self, user_id, balance_band, equity_band, checked_at):
-        status = "verified" if balance_band is not None and balance_band >= 2 else (
-            "below_threshold" if balance_band == 1 else "pending_report"
-        )
-        payload = {
-            "exness_balance_band": balance_band,
-            "exness_equity_band": equity_band,
-            "exness_report_checked_at": checked_at,
-            "exness_verification_status": status,
-            "balance_usd": None,
-            "balance_checked_at": checked_at,
-            "updated_at": checked_at,
-        }
-        headers = {
-            **self.headers,
-            "Content-Profile": "gain_family",
-            "Prefer": "return=minimal",
-        }
-        response = requests.patch(
-            f"{self.url}/rest/v1/member_access",
-            params={"user_id": f"eq.{user_id}"},
-            headers=headers,
-            json=payload,
-            timeout=20,
-        )
-        if not response.ok:
-            raise RuntimeError(f"Member balance refresh failed HTTP {response.status_code}")
+        self.rpc("gain_family_update_member_balance", {
+            "p_user_id": user_id,
+            "p_balance_band": balance_band,
+            "p_equity_band": equity_band,
+            "p_checked_at": checked_at,
+        })
 
 
 def parse_historical_candles(payload, timeframe, now=None):
