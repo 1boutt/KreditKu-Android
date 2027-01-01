@@ -330,7 +330,7 @@ def backfill_missing_history(exness, db, history, history_lock=None):
                         log.warning("%s history pagination stopped after two empty pages", timeframe)
                         break
                     cursor = page_start
-                    time.sleep(3)
+                    time.sleep(0.5)
                     continue
                 consecutive_empty = 0
                 inserted = 0
@@ -370,7 +370,7 @@ def backfill_missing_history(exness, db, history, history_lock=None):
             log.exception("Historical candle backfill failed for %s: %s",
                           timeframe, str(exc)[:500])
         # Avoid hammering the Exness REST endpoint between timeframes.
-        time.sleep(5)
+        time.sleep(1)
 
 
 def start_backfill_background(exness, db, history, history_lock=None):
