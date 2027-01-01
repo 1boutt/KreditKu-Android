@@ -462,7 +462,12 @@ class ExnessPartnershipClient:
         raise RuntimeError("Exness Partnership API retries exhausted")
 
     def self_test(self):
-        return self.request("GET", "/v1/partnership/partner/default-link")
+        # Confirm both partner identity access and the client-report read scope.
+        link = self.request("GET", "/v1/partnership/partner/default-link")
+        report = self.request("GET", "/v1/partnership/reports/clients?limit=1&offset=0")
+        if not isinstance(link, dict) or not isinstance(report, dict) or not isinstance(report.get("data"), list):
+            raise RuntimeError("Partnership API returned an unexpected response")
+        return {"partner_link": True, "client_report": True}
 
     def verify_email(self, email):
         affiliation = self.request(
