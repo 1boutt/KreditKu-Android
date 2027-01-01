@@ -226,7 +226,10 @@ class _GainHomePageState extends State<GainHomePage> {
   Future<void> _refresh() async {
     setState(() { _loading = true; _error = null; });
     try {
-      final response = await Supabase.instance.client.functions.invoke('gain-family-api');
+      final response = await Supabase.instance.client.functions.invoke(
+        'gain-family-api',
+        method: HttpMethod.get,
+      );
       if (response.status < 200 || response.status >= 300) throw Exception('Server mengembalikan status ${response.status}');
       final data = Map<String, dynamic>.from(response.data as Map);
       if (mounted) setState(() { _payload = data; _loading = false; });
