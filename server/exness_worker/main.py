@@ -140,21 +140,24 @@ class ExnessReadOnly:
     def websocket_headers(self, path):
         return [f"{key}: {value}" for key, value in self.headers(path).items()]
 
-    def candle_history(self, timeframe, count=120, from_epoch=None):
+    def candle_history(self, timeframe, count=120, from_epoch=None, to_epoch=None):
         if self.access_point is None:
             raise RuntimeError("Exness access point is not initialized")
         seconds = TIMEFRAMES[timeframe]
         current_open = int(time.time()) - (int(time.time()) % seconds)
         if from_epoch is None:
             from_epoch = current_open - abs(int(count)) * seconds
-        params = urlencode({
+        params = {
             "instrument": SYMBOL,
             "price_type": "both",
             "timeframe": timeframe,
             "from": datetime.fromtimestamp(int(from_epoch), timezone.utc).isoformat(),
-            "count": int(count),
-        })
-        path = f"/v1/market-data/accounts/{self.account_id}/candles?{params}"
+        }
+        if to_epoch is not None:
+            params["to"] = datetime.fromtimestamp(int(to_epoch), timezone.utc).isoformat()
+        else:
+            params["count"] = str(int(count))
+        path = f"/v1/market-data/accounts/{self.account_id}/candles?{urlencode(params)}"
         return self.get(self.access_point, path)
 
 
@@ -212,12 +215,16 @@ class SupabaseSink:
             raise RuntimeError(f"Gain Family database RPC failed HTTP {response.status_code}: {detail}")
         return response
 
-    def status(self, state, tick_at=None, candle_at=None, error=None):
+    def status(self, state, tick_at=None, candle_at=None, error=None, bid=None, ask=None):
         payload = {"connection_state": state, "last_error_code": error}
         if tick_at:
             payload["last_tick_at"] = tick_at.isoformat()
         if candle_at:
             payload["last_candle_at"] = candle_at.isoformat()
+        if bid is not None and ask is not None:
+            payload["last_bid"] = bid
+            payload["last_ask"] = ask
+            payload["last_mid"] = (float(bid) + float(ask)) / 2
         self.rpc("gain_family_worker_status", {"p_payload": payload})
 
     def recent_candles(self, limit=600):
@@ -304,13 +311,16 @@ def backfill_missing_history(exness, db, history, history_lock=None):
                 log.warning("Skipping %s historical warm-up: Exness candle limit unavailable", timeframe)
                 continue
             page_size = min(HISTORY_PAGE_SIZE, request_limit)
-            # Exness uses a negative candle count to page backward from an anchor.
+            # Use explicit [from,to) windows for deterministic backward paging.
+            # Exness defines from as inclusive and to as exclusive; each next page
+            # ends exactly at the previous page's oldest candle.
             cursor = int(time.time()) - (int(time.time()) % seconds)
             pages = 0
             consecutive_empty = 0
             while len(known) < HISTORY_TARGET_CANDLES and pages < 12:
+                page_start = cursor - page_size * seconds
                 payload = exness.candle_history(
-                    timeframe, count=-page_size, from_epoch=cursor
+                    timeframe, count=page_size, from_epoch=page_start, to_epoch=cursor
                 )
                 candles = parse_historical_candles(payload, timeframe)
                 pages += 1
@@ -319,7 +329,7 @@ def backfill_missing_history(exness, db, history, history_lock=None):
                     if consecutive_empty >= 2:
                         log.warning("%s history pagination stopped after two empty pages", timeframe)
                         break
-                    cursor -= page_size * seconds
+                    cursor = page_start
                     time.sleep(3)
                     continue
                 consecutive_empty = 0
@@ -341,6 +351,9 @@ def backfill_missing_history(exness, db, history, history_lock=None):
                         maxlen=600,
                     )
                 earliest = candles[0]["start"]
+                if earliest >= cursor:
+                    log.warning("%s history page did not move backward; stopping pagination", timeframe)
+                    break
                 cursor = earliest
                 log.info(
                     "Exness history %s page=%s received=%s inserted=%s total=%s/%s",
@@ -653,7 +666,7 @@ def run():
                 price = (bid + ask) / 2
                 closed = aggregator.add(price, stamp)
                 if stamp.timestamp() - last_status_tick >= 10:
-                    db.status("connected", tick_at=stamp)
+                    db.status("connected", tick_at=stamp, bid=bid, ask=ask)
                     last_status_tick = stamp.timestamp()
                 new_candidates = []
                 for timeframe, candle in closed:
