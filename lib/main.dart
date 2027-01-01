@@ -329,12 +329,12 @@ class _SignalsPage extends StatelessWidget {
         if (!loading && payload.isNotEmpty && !allowed)
           _Notice(text: _accessMessage(member), icon: Icons.lock_outline),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          const Text('Sinyal aktif', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFF17213A))),
+          const Text('Sinyal XAUUSD', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFF17213A))),
           TextButton(onPressed: onRefresh, child: const Text('Perbarui')),
         ]),
         if (loading) const Center(child: Padding(padding: EdgeInsets.all(28), child: CircularProgressIndicator()))
         else if (!allowed) const _EmptyCard(message: 'Sinyal terkunci sampai akses anggota aktif.')
-        else if (signals.isEmpty) const _EmptyCard(message: 'Belum ada sinyal aktif dari server. Aplikasi tidak menampilkan sinyal contoh atau harga simulasi.')
+        else if (signals.isEmpty) const _EmptyCard(message: 'Data sinyal belum tersedia. Perbarui kembali setelah data harga dimuat.')
         else ...signals.map((item) => _SignalCard(data: Map<String, dynamic>.from(item as Map))),
         const SizedBox(height: 18),
         const Text('Timeframe analisis', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
@@ -408,7 +408,7 @@ class _SignalCard extends StatelessWidget {
             const SizedBox(height: 8),
             Wrap(spacing: 6, runSpacing: 6, children: [
               _SignalBadge(label: _signalStatus(data['status']), color: _signalStatusColor(data['status'])),
-              Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: const Color(0xFFFFF3D8), borderRadius: BorderRadius.circular(7)), child: const Text('FORWARD TEST', style: TextStyle(color: Color(0xFF8A5B0A), fontWeight: FontWeight.w900, fontSize: 9))),
+              
               Text(data['strategy_code']?.toString() ?? 'BBMA', style: const TextStyle(color: Color(0xFF6D778A), fontWeight: FontWeight.w700, fontSize: 11)),
             ]),
             const SizedBox(height: 10),
@@ -554,7 +554,7 @@ class _HistoryPage extends StatelessWidget {
     final rows = (payload['history'] as List? ?? []);
     return ListView(padding: const EdgeInsets.all(18), children: [
       const Text('Riwayat sinyal', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
-      const Text('Semua sinyal yang sudah mencapai TP, terkena SL, ditutup, atau dibatalkan.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12)),
+      const Text('Pergerakan harga setelah level entry pada setiap setup.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12)),
       const SizedBox(height: 14),
       if (loading) const Center(child: CircularProgressIndicator())
       else if (rows.isEmpty) const _EmptyCard(message: 'Belum ada sinyal yang selesai. Sinyal yang ditutup akan otomatis masuk ke riwayat.'),
