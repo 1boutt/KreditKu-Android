@@ -353,7 +353,6 @@ class _SignalsPage extends StatelessWidget {
           TextButton(onPressed: onRefresh, child: const Text('Perbarui')),
         ]),
         if (loading) const Center(child: Padding(padding: EdgeInsets.all(28), child: CircularProgressIndicator()))
-        else if (!allowed) const _EmptyCard(message: 'Sinyal terkunci sampai akses anggota aktif.')
         else if (signals.isEmpty) const _EmptyCard(message: 'Data sinyal belum tersedia. Perbarui kembali setelah data harga dimuat.')
         else ...signals.map((item) => _SignalCard(data: Map<String, dynamic>.from(item as Map))),
         const SizedBox(height: 18),
@@ -547,7 +546,7 @@ void _showSignalDetails(BuildContext context, Map<String, dynamic> data) {
           _PriceLine(label: 'Sinyal diperbarui', value: _dateTime(data['updated_at'])),
           _PriceLine(label: 'Sinyal ditutup', value: _dateTime(data['closed_at'])),
           const SizedBox(height: 12),
-          const Text('Entry referensi adalah harga penutupan candle pembentuk sinyal. Hasil forward test dapat berbeda karena spread dan harga eksekusi berikutnya. Ini adalah informasi analisis, bukan jaminan keuntungan.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 11, height: 1.5)),
+          const Text('Level dan hasil dihitung dari data candle harga yang tersimpan. Nilai ini bukan harga eksekusi real-time. Informasi analisis ini bukan jaminan keuntungan.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 11, height: 1.5)),
         ]),
       ),
     ),
