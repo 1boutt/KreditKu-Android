@@ -5,7 +5,8 @@ returns trigger language plpgsql
 set search_path = pg_catalog, gain_family
 as $$
 begin
-  if old.ib_verified is true and new.exness_email is distinct from old.exness_email then
+  if (old.ib_verified is true or old.exness_verified_email_hash is not null)
+     and new.exness_email is distinct from old.exness_email then
     raise exception 'Verified Exness email is locked and cannot be changed';
   end if;
   return new;
