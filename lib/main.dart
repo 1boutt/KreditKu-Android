@@ -335,11 +335,11 @@ class _SignalsPage extends StatelessWidget {
                 const Text('RINGKASAN HASIL', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: Color(0xFF6D778A), letterSpacing: .8)),
                 const SizedBox(height: 10),
                 Row(children: [
-                  Expanded(child: _InfoTile(label: 'TOTAL', value: '\${stats['total'] ?? 0}')),
+                  Expanded(child: _InfoTile(label: 'TOTAL', value: '${stats['total'] ?? 0}')),
                   const SizedBox(width: 7),
-                  Expanded(child: _InfoTile(label: 'WIN RATE', value: '\${stats['win_rate'] ?? 0}%')),
+                  Expanded(child: _InfoTile(label: 'WIN RATE', value: '${stats['win_rate'] ?? 0}%')),
                   const SizedBox(width: 7),
-                  Expanded(child: _InfoTile(label: 'NET R', value: '\${stats['net_r'] ?? 0}')),
+                  Expanded(child: _InfoTile(label: 'NET R', value: '${stats['net_r'] ?? 0}')),
                 ]),
               ]),
             );
