@@ -469,22 +469,22 @@ class ExnessPartnershipClient:
         raw = b"" if body is None else json.dumps(
             body, separators=(",", ":"), ensure_ascii=False
         ).encode()
-        for attempt in range(3):
+        for attempt in range(2):
             response = requests.request(
                 method.upper(), self.host + path, data=raw,
-                headers=self._headers(method, path, raw), timeout=20,
+                headers=self._headers(method, path, raw), timeout=10,
                 allow_redirects=False,
             )
             if response.ok:
                 return response.json()
-            if response.status_code not in (429, 500, 502, 503, 504) or attempt == 2:
+            if response.status_code not in (429, 500, 502, 503, 504) or attempt == 1:
                 # Do not include request payloads, credentials, or customer email in logs/errors.
                 raise RuntimeError(f"Exness Partnership API returned HTTP {response.status_code}")
             try:
                 delay = float(response.headers.get("Retry-After", ""))
             except (TypeError, ValueError):
-                delay = min(2 ** attempt * 2, 10)
-            time.sleep(max(1.0, min(delay, 15.0)))
+                delay = min(2 ** attempt, 3)
+            time.sleep(max(1.0, min(delay, 4.0)))
         raise RuntimeError("Exness Partnership API retries exhausted")
 
     def self_test(self):
