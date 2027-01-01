@@ -700,7 +700,8 @@ class _AccountPageState extends State<_AccountPage> {
     final email = Supabase.instance.client.auth.currentUser?.email ?? '-';
     final status = member['exness_verification_status'];
     final savedExnessEmail = member['exness_email']?.toString();
-    final emailLocked = member['ib_verified'] == true && savedExnessEmail != null && savedExnessEmail.isNotEmpty;
+    final emailLocked = member['exness_email_locked'] == true ||
+        (member['ib_verified'] == true && savedExnessEmail != null && savedExnessEmail.isNotEmpty);
     if (!_emailInitialized && savedExnessEmail != null && savedExnessEmail.isNotEmpty) {
       _exnessEmail.text = savedExnessEmail;
       _emailInitialized = true;
