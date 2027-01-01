@@ -96,10 +96,27 @@ class ExnessReadOnly:
         }
 
     def get(self, host, path):
-        response = requests.get(host + path, headers=self.headers(path), timeout=15, allow_redirects=False)
-        if not response.ok:
-            raise RuntimeError(f"Exness request failed HTTP {response.status_code}")
-        return response.json()
+        # Exness may rate-limit historical requests. Retry 429/5xx with bounded
+        # backoff and honor Retry-After without spinning/restarting the worker.
+        for attempt in range(5):
+            response = requests.get(
+                host + path, headers=self.headers(path), timeout=20,
+                allow_redirects=False,
+            )
+            if response.ok:
+                return response.json()
+            if response.status_code not in (429, 500, 502, 503, 504) or attempt == 4:
+                raise RuntimeError(
+                    f"Exness request failed HTTP {response.status_code}: "
+                    f"{(response.text or '')[:300]}"
+                )
+            retry_after = response.headers.get("Retry-After", "")
+            try:
+                delay = float(retry_after)
+            except (TypeError, ValueError):
+                delay = min(2 ** attempt * 3, 30)
+            time.sleep(max(1.0, min(delay, 60.0)))
+        raise RuntimeError("Exness request retries exhausted")
 
     def connect(self):
         discovery = self.get(self.gateway, f"/v1/trading/access-point?account_id={self.account_id}")
@@ -122,17 +139,18 @@ class ExnessReadOnly:
     def websocket_headers(self, path):
         return [f"{key}: {value}" for key, value in self.headers(path).items()]
 
-    def candle_history(self, timeframe, count=120):
+    def candle_history(self, timeframe, count=120, from_epoch=None):
         if self.access_point is None:
             raise RuntimeError("Exness access point is not initialized")
         seconds = TIMEFRAMES[timeframe]
         current_open = int(time.time()) - (int(time.time()) % seconds)
-        from_epoch = current_open - abs(int(count)) * seconds
+        if from_epoch is None:
+            from_epoch = current_open - abs(int(count)) * seconds
         params = urlencode({
             "instrument": SYMBOL,
             "price_type": "both",
             "timeframe": timeframe,
-            "from": datetime.fromtimestamp(from_epoch, timezone.utc).isoformat(),
+            "from": datetime.fromtimestamp(int(from_epoch), timezone.utc).isoformat(),
             "count": abs(int(count)),
         })
         path = f"/v1/market-data/accounts/{self.account_id}/candles?{params}"
@@ -267,46 +285,77 @@ def parse_historical_candles(payload, timeframe, now=None):
 
 
 HISTORY_TARGET_CANDLES = 500
+HISTORY_PAGE_SIZE = 150
 
 
 def backfill_missing_history(exness, db, history, history_lock=None):
-    for timeframe in TIMEFRAMES:
-        if len(history[timeframe]) >= HISTORY_TARGET_CANDLES:
-            continue
+    # Fetch oldest-to-newest pages. The Exness endpoint may return fewer bars
+    # than requested, so continue paging backwards until the target is reached.
+    lock = history_lock or threading.RLock()
+    for timeframe, seconds in TIMEFRAMES.items():
         try:
-            request_limit = getattr(exness, "max_candles_per_request", 0)
-            if request_limit < HISTORY_TARGET_CANDLES:
-                log.warning("Skipping %s historical warm-up: Exness candle limit is below %s or unavailable",
-                            timeframe, HISTORY_TARGET_CANDLES)
-                continue
-            payload = exness.candle_history(timeframe, count=min(HISTORY_TARGET_CANDLES, request_limit))
-            candles = parse_historical_candles(payload, timeframe)
-            log.info("Exness historical backfill %s returned %s closed candles (requested %s)",
-                     timeframe, len(candles), min(HISTORY_TARGET_CANDLES, request_limit))
-            lock = history_lock or threading.RLock()
             with lock:
                 known = {bar.timestamp for bar in history[timeframe]}
-                for candle in candles:
-                    if candle["start"] in known:
-                        continue
-                    db.save_candle(timeframe, candle)
-                    history[timeframe].append(StrategyCandle(
-                        timestamp=candle["start"], open=candle["open"],
-                        high=candle["high"], low=candle["low"],
-                        close=candle["close"], ticks=candle["ticks"],
-                    ))
-                    known.add(candle["start"])
-                history[timeframe] = deque(
-                    sorted(history[timeframe], key=lambda bar: bar.timestamp)[-600:],
-                    maxlen=600,
+            if len(known) >= HISTORY_TARGET_CANDLES:
+                continue
+            request_limit = getattr(exness, "max_candles_per_request", 0)
+            if request_limit < 1:
+                log.warning("Skipping %s historical warm-up: Exness candle limit unavailable", timeframe)
+                continue
+            page_size = min(HISTORY_PAGE_SIZE, request_limit)
+            cursor = int(time.time()) - (int(time.time()) % seconds)
+            cursor -= page_size * seconds
+            pages = 0
+            consecutive_empty = 0
+            while len(known) < HISTORY_TARGET_CANDLES and pages < 12:
+                payload = exness.candle_history(
+                    timeframe, count=page_size, from_epoch=cursor
                 )
-                available = len(history[timeframe])
-            log.info("Exness historical backfill %s: %s closed candles available",
-                     timeframe, available)
+                candles = parse_historical_candles(payload, timeframe)
+                pages += 1
+                if not candles:
+                    consecutive_empty += 1
+                    if consecutive_empty >= 2:
+                        log.warning("%s history pagination stopped after two empty pages", timeframe)
+                        break
+                    cursor -= page_size * seconds
+                    time.sleep(3)
+                    continue
+                consecutive_empty = 0
+                inserted = 0
+                with lock:
+                    for candle in candles:
+                        if candle["start"] in known:
+                            continue
+                        db.save_candle(timeframe, candle)
+                        history[timeframe].append(StrategyCandle(
+                            timestamp=candle["start"], open=candle["open"],
+                            high=candle["high"], low=candle["low"],
+                            close=candle["close"], ticks=candle["ticks"],
+                        ))
+                        known.add(candle["start"])
+                        inserted += 1
+                    history[timeframe] = deque(
+                        sorted(history[timeframe], key=lambda bar: bar.timestamp)[-600:],
+                        maxlen=600,
+                    )
+                earliest = candles[0]["start"]
+                cursor = earliest - page_size * seconds
+                log.info(
+                    "Exness history %s page=%s received=%s inserted=%s total=%s/%s",
+                    timeframe, pages, len(candles), inserted, len(known),
+                    HISTORY_TARGET_CANDLES,
+                )
+                if inserted == 0 and len(candles) < page_size:
+                    break
+                time.sleep(3)
+            log.info("Exness historical backfill %s complete: %s/%s candles after %s pages",
+                     timeframe, len(known), HISTORY_TARGET_CANDLES, pages)
         except Exception as exc:
             log.exception("Historical candle backfill failed for %s: %s",
                           timeframe, str(exc)[:500])
-
+        # Avoid hammering the Exness REST endpoint between timeframes.
+        time.sleep(5)
 
 
 def start_backfill_background(exness, db, history, history_lock=None):
