@@ -275,10 +275,10 @@ class _GainHomePageState extends State<GainHomePage> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (value) => setState(() => _index = value),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.show_chart_rounded), label: _tx('Sinyal')),
-          NavigationDestination(icon: Icon(Icons.history_rounded), label: _tx('Riwayat')),
-          NavigationDestination(icon: Icon(Icons.person_outline_rounded), label: _tx('Akun')),
+        destinations: [
+          NavigationDestination(icon: const Icon(Icons.show_chart_rounded), label: _tx('Sinyal')),
+          NavigationDestination(icon: const Icon(Icons.history_rounded), label: _tx('Riwayat')),
+          NavigationDestination(icon: const Icon(Icons.person_outline_rounded), label: _tx('Akun')),
         ],
       ),
     );
@@ -878,7 +878,7 @@ class _PerformancePanel extends StatelessWidget {
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE4E8F0))),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('STATISTIK SINYAL LIVE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 9, color: Color(0xFF6D778A), letterSpacing: .6)),
+      Text(_tx('STATISTIK SINYAL LIVE'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 9, color: Color(0xFF6D778A), letterSpacing: .6)),
       const SizedBox(height: 6),
       Row(children: [
         Expanded(child: _InfoTile(label: _tx('TOTAL SINYAL'), value: '${stats['total'] ?? 0}', valueColor: const Color(0xFF24385F), compact: true)),
@@ -1285,7 +1285,7 @@ class _InfoTile extends StatelessWidget {
     padding: EdgeInsets.all(compact ? 8 : 15),
     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE4E8F0))),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: compact ? 7 : 10, color: Color(0xFF7A8495), fontWeight: FontWeight.w800, letterSpacing: .3)),
+      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 7 : 10, color: const Color(0xFF7A8495), fontWeight: FontWeight.w800, letterSpacing: .3)),
       SizedBox(height: compact ? 2 : 5),
       Text(value, maxLines: 2, softWrap: true, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 12 : valueFontSize, color: valueColor ?? const Color(0xFF17213A), fontWeight: FontWeight.w900, height: 1.12)),
     ]),
@@ -1349,8 +1349,9 @@ class _AccountRow extends StatelessWidget {
     child: Row(children: [
       Icon(icon, color: const Color(0xFFB78127)),
       const SizedBox(width: 12),
-      Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700))),
-      Flexible(child: Text(value, textAlign: TextAlign.end, style: const TextStyle(color: Color(0xFF6D778A), fontSize: 12))),
+      Expanded(child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
+      const SizedBox(width: 8),
+      ConstrainedBox(constraints: const BoxConstraints(maxWidth: 150), child: Align(alignment: Alignment.centerRight, child: Text(value, textAlign: TextAlign.end, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF6D778A), fontSize: 12)))),
     ]),
   );
 }
