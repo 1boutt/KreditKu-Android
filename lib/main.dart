@@ -1213,23 +1213,22 @@ class _AccountPageState extends State<_AccountPage> {
         child: const Text('Sudah memiliki akun Exness tetapi belum berada di bawah IB Gain Family? Hubungi Exness Support dan ajukan perpindahan IB/partner ke Gain Family. Tautan pendaftaran biasa tidak otomatis memindahkan akun lama. Setelah perpindahan dikonfirmasi Exness, kembali ke aplikasi dan lakukan verifikasi.', style: TextStyle(fontSize: 12, height: 1.5, color: Color(0xFF34415A))),
       ),
       const SizedBox(height: 18),
-      InkWell(
-        onTap: () => setState(() => _message = null),
-        child: const Text('Verifikasi sinyal gratis', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+      PopupMenuButton<String>(
+        enabled: !_busy,
+        onSelected: (value) => setState(() { _selectedBroker = value; _message = null; }),
+        itemBuilder: (context) => const [
+          PopupMenuItem(value: 'exness', child: Text('Exness')),
+          PopupMenuItem(value: 'roboforex', child: Text('RoboForex')),
+        ],
+        child: const Row(
+          children: [
+            Expanded(child: Text('Verifikasi sinyal gratis', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900))),
+            Icon(Icons.arrow_drop_down_rounded),
+          ],
+        ),
       ),
       const SizedBox(height: 8),
-      DropdownButtonFormField<String>(
-        value: _selectedBroker,
-        decoration: const InputDecoration(labelText: 'Pilih broker', prefixIcon: Icon(Icons.account_balance_outlined), border: OutlineInputBorder()),
-        items: const [
-          DropdownMenuItem(value: 'exness', child: Text('Exness')),
-          DropdownMenuItem(value: 'roboforex', child: Text('RoboForex')),
-        ],
-        onChanged: _busy ? null : (value) {
-          if (value == null) return;
-          setState(() { _selectedBroker = value; _message = null; });
-        },
-      ),
+      Text('Broker dipilih: ${_selectedBroker == 'exness' ? 'Exness' : 'RoboForex'}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF6D778A))),
       const SizedBox(height: 8),
       Text(
         _selectedBroker == 'exness'
