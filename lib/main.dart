@@ -341,14 +341,28 @@ class _SignalsPage extends StatelessWidget {
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE4E8F0))),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('RINGKASAN HASIL', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: Color(0xFF6D778A), letterSpacing: .8)),
+                const Text('STATISTIK SINYAL LIVE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: Color(0xFF6D778A), letterSpacing: .8)),
                 const SizedBox(height: 10),
                 Row(children: [
-                  Expanded(child: _InfoTile(label: 'TOTAL', value: '${stats['total'] ?? 0}')),
+                  Expanded(child: _InfoTile(label: 'TOTAL SINYAL', value: '${stats['total'] ?? 0}')),
                   const SizedBox(width: 7),
-                  Expanded(child: _InfoTile(label: 'KENA TP', value: '${stats['total_tp'] ?? 0}')),
+                  Expanded(child: _InfoTile(label: 'BUY', value: '${stats['buy_total'] ?? 0}')),
                   const SizedBox(width: 7),
-                  Expanded(child: _InfoTile(label: 'KENA SL', value: '${stats['total_sl'] ?? 0}')),
+                  Expanded(child: _InfoTile(label: 'SELL', value: '${stats['sell_total'] ?? 0}')),
+                ]),
+                const SizedBox(height: 7),
+                Row(children: [
+                  Expanded(child: _InfoTile(label: 'PROFIT (PIP)', value: '${stats['profit_pips'] ?? 0}')),
+                  const SizedBox(width: 7),
+                  Expanded(child: _InfoTile(label: 'LOSS (PIP)', value: '${stats['loss_pips'] ?? 0}')),
+                  const SizedBox(width: 7),
+                  Expanded(child: _InfoTile(label: 'NETT PROFIT (PIP)', value: '${stats['net_profit_pips'] ?? 0}')),
+                ]),
+                const SizedBox(height: 7),
+                Row(children: [
+                  Expanded(child: _InfoTile(label: 'PROFIT HARGA (%)', value: '${stats['profit_percent'] ?? 0}%')),
+                  const SizedBox(width: 7),
+                  Expanded(child: _InfoTile(label: 'PROFIT FACTOR', value: '${stats['profit_factor'] ?? 0}')),
                 ]),
               ]),
             );
@@ -753,92 +767,114 @@ class _PriceLine extends StatelessWidget {
 }
 
 class _HistoryPage extends StatefulWidget {
- final Map<String,dynamic> payload; final bool loading;
- const _HistoryPage({required this.payload,required this.loading});
- @override State<_HistoryPage> createState()=>_HistoryPageState();
+  final Map<String, dynamic> payload;
+  final bool loading;
+  const _HistoryPage({required this.payload, required this.loading});
+  @override
+  State<_HistoryPage> createState() => _HistoryPageState();
 }
+
 class _HistoryPageState extends State<_HistoryPage> {
- Map<String,dynamic> _backtest={};
- List<dynamic> _trades=[];
- bool _backtestLoading=true;
- String? _backtestError;
- Timer? _backtestTimer;
- @override void initState(){super.initState();_loadBacktest();_backtestTimer=Timer.periodic(const Duration(minutes:5),(_){if(mounted&&!_backtestLoading)_loadBacktest();});}
- @override void dispose(){_backtestTimer?.cancel();super.dispose();}
- Future<void> _loadBacktest() async {
-  try {
-   final response=await Supabase.instance.client.functions.invoke('gain-family-backtest',method:HttpMethod.get);
-   if(response.status<200||response.status>=300) {
-    final body=response.data;
-    throw Exception(body is Map?(body['error']?.toString()??'Data histori belum tersedia.'):'Data histori belum tersedia.');
-   }
-   final data=Map<String,dynamic>.from(response.data as Map);
-   if(!mounted)return;
-   setState(() { _backtest=Map<String,dynamic>.from(data['backtest'] as Map? ?? {}); _trades=data['trades'] as List? ?? []; _backtestError=null; _backtestLoading=false; });
-  } catch(e) {if(mounted)setState(() { _backtestError=e.toString().replaceFirst('Exception: ',''); _backtestLoading=false; });}
- }
- @override Widget build(BuildContext context){
-  final rows=(widget.payload['history'] as List? ?? []);
-  final stats=Map<String,dynamic>.from(widget.payload['performance'] as Map? ?? {});
-  final bt=_backtest;
-  Widget metric(String label,String value,Color color)=>Expanded(child:Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:const Color(0xFFF4F6FA),borderRadius:BorderRadius.circular(11)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:const TextStyle(fontSize:9,color:Color(0xFF6D778A),fontWeight:FontWeight.w800)),const SizedBox(height:5),Text(value,style:TextStyle(fontSize:14,color:color,fontWeight:FontWeight.w900))])));
-  Widget section(String s)=>Padding(padding:const EdgeInsets.only(top:12,bottom:8),child:Text(s,style:const TextStyle(fontSize:10,color:Color(0xFF6D778A),fontWeight:FontWeight.w900,letterSpacing:.7)));
-  return ListView(padding:const EdgeInsets.all(18),children:[
-   const Text('Riwayat sinyal GFC',style:TextStyle(fontSize:21,fontWeight:FontWeight.w900)),
-   const Text('GFC • Gain Family Candle • XAUUSD H1',style:TextStyle(color:Color(0xFF6D778A),fontSize:12)),
-   const SizedBox(height:14),
-   Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFE4E8F0))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    Row(children:[const Expanded(child:Text('STATISTIK SINYAL LIVE + HISTORI',style:TextStyle(fontWeight:FontWeight.w900,fontSize:11,color:Color(0xFF6D778A),letterSpacing:.6))),IconButton(onPressed:_backtestLoading?null:_loadBacktest,icon:const Icon(Icons.refresh_rounded,size:18),tooltip:'Perbarui statistik')]),
-    section('HASIL SINYAL LIVE'),
-    Row(children:[metric('TOTAL LIVE','${stats['total']??0}',const Color(0xFF17213A)),const SizedBox(width:6),metric('KENA TP','${stats['total_tp']??0}',const Color(0xFF16845B)),const SizedBox(width:6),metric('KENA SL','${stats['total_sl']??0}',const Color(0xFFC44848))]),
-    const SizedBox(height:7),
-    Row(children:[metric('PROFIT (PIP)','${stats['profit_pips']??0}',const Color(0xFF16845B)),const SizedBox(width:6),metric('PROFIT HARGA (%)','${stats['profit_percent']??0}%',const Color(0xFF16845B))]),
-    section('AKUMULASI BACKTEST DARI HISTORI CANDLE H1'),
-    if(_backtestLoading)const Center(child:Padding(padding:EdgeInsets.all(12),child:CircularProgressIndicator()))
-    else if(_backtestError!=null)Text(_backtestError!,style:const TextStyle(color:Color(0xFFC44848),fontSize:11))
-    else if(bt.isEmpty)const Text('Data candle H1 belum cukup untuk menghitung histori.',style:TextStyle(color:Color(0xFF6D778A),fontSize:11))
-    else ...[
-     Text('Periode: ${_dateTime(bt['period_start'])} — ${_dateTime(bt['period_end'])} • ${bt['available_candles']??0} candle',style:const TextStyle(fontSize:10,color:Color(0xFF7A8495))),
-     const SizedBox(height:8),
-     Row(children:[metric('TOTAL SETUP','${bt['total_signals']??0}',const Color(0xFF17213A)),const SizedBox(width:6),metric('BUY / SELL','${bt['buy_signals']??0} / ${bt['sell_signals']??0}',const Color(0xFF17213A)),const SizedBox(width:6),metric('WIN RATE','${bt['win_rate_percent']??0}%',const Color(0xFF16845B))]),
-     const SizedBox(height:7),
-     Row(children:[metric('TP1 / TP2','${bt['tp1_hits']??0} / ${bt['tp2_hits']??0}',const Color(0xFF16845B)),const SizedBox(width:6),metric('TP3 / SL','${bt['tp3_hits']??0} / ${bt['sl_hits']??0}',const Color(0xFF16845B)),const SizedBox(width:6),metric('BELUM SELESAI','${bt['open_trades']??0}',const Color(0xFFB78127))]),
-     const SizedBox(height:7),
-     Row(children:[metric('NET HASIL HARGA','${bt['net_profit_price_units']??0}',const Color(0xFF16845B)),const SizedBox(width:6),metric('MAX DRAWDOWN','${bt['max_drawdown_price_units']??0}',const Color(0xFFC44848)),const SizedBox(width:6),metric('PROFIT FACTOR','${bt['profit_factor']??'-'}',const Color(0xFF17213A))]),
-     const SizedBox(height:7),
-     const Text('Aturan TP: BUY entry 3.000.000 → TP1 3.020.000, TP2 3.040.000, TP3 3.060.000. SELL menggunakan jarak yang sama ke bawah. SL tetap berdasarkan Close H1 pertama dengan buffer 1 pip.',style:TextStyle(fontSize:10,color:Color(0xFF526078),height:1.45)),
-     ExpansionTile(tilePadding:EdgeInsets.zero,childrenPadding:const EdgeInsets.only(bottom:8),title:Text('LIHAT SELURUH DATA BACKTEST (${_trades.length})',style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900,color:Color(0xFF17213A))),children:[
-      ..._trades.map((item){final t=Map<String,dynamic>.from(item as Map);return Container(margin:const EdgeInsets.only(bottom:6),decoration:BoxDecoration(color:const Color(0xFFF7F8FB),borderRadius:BorderRadius.circular(10)),child:ExpansionTile(dense:true,tilePadding:const EdgeInsets.symmetric(horizontal:8),childrenPadding:const EdgeInsets.fromLTRB(12,0,12,10),title:Text('${t['day']} • ${t['direction']} • ${t['status']}',style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800)),subtitle:Text('Entry ${_price(t['entry'])} • Hasil ${t['realized_price_units']??0}',style:const TextStyle(fontSize:10)),children:[_PriceLine(label:'Waktu entry',value:_dateTime(t['entry_at'])),_PriceLine(label:'Stop Loss',value:_price(t['stop_loss'])),_PriceLine(label:'TP1',value:_price(t['tp1'])),_PriceLine(label:'TP2',value:_price(t['tp2'])),_PriceLine(label:'TP3',value:_price(t['tp3'])),_PriceLine(label:'TP1 / TP2 / TP3 tercapai',value:'${t['tp1_hit']} / ${t['tp2_hit']} / ${t['tp3_hit']}'),_PriceLine(label:'Harga keluar',value:_price(t['exit_price'])),_PriceLine(label:'Waktu keluar',value:_dateTime(t['exit_at'])),_PriceLine(label:'Hasil harga',value:t['realized_price_units']),_PriceLine(label:'Candle pertama Open / Close',value:'${t['first_h1_open']} / ${t['first_h1_close']}'),_PriceLine(label:'Candle kedua Close',value:t['second_h1_close'])]));})
-     ]),
-    ]
-   ])),
-   const SizedBox(height:14),
-   const Text('RIWAYAT SINYAL LIVE',style:TextStyle(fontSize:12,fontWeight:FontWeight.w900,color:Color(0xFF17213A))),
-   const Text('Ketuk setiap sinyal untuk membuka rincian di bawahnya.',style:TextStyle(fontSize:10,color:Color(0xFF7A8495))),
-   const SizedBox(height:8),
-   if(widget.loading)const Center(child:CircularProgressIndicator()) else if(rows.isEmpty)const _EmptyCard(message:'Belum ada riwayat GFC live.'),
-   ...rows.map((item){final row=Map<String,dynamic>.from(item as Map);final rationale=Map<String,dynamic>.from(row['rationale_internal'] as Map? ?? {});final first=Map<String,dynamic>.from(rationale['first_h1'] as Map? ?? {});final second=Map<String,dynamic>.from(rationale['second_h1'] as Map? ?? {});final targets=row['take_profits'] as List? ?? [];return Container(margin:const EdgeInsets.only(bottom:7),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(12),border:Border.all(color:const Color(0xFFE4E8F0))),child:ExpansionTile(dense:true,tilePadding:const EdgeInsets.symmetric(horizontal:12,vertical:3),childrenPadding:const EdgeInsets.fromLTRB(14,0,14,12),title:Text('${row['symbol']??'XAUUSD'} • ${row['direction']??'-'}',style:const TextStyle(fontWeight:FontWeight.w800,fontSize:12)),subtitle:Text('H1 • GFC • ${_dateTime(row['generated_at'])}',style:const TextStyle(fontSize:10)),trailing:Text(_signalStatus(row['status']),style:TextStyle(color:_signalStatusColor(row['status']),fontSize:9,fontWeight:FontWeight.w900)),children:[
-    _PriceLine(label:'Timeframe',value:row['timeframe']),
-    _PriceLine(label:'Metode',value:'GFC (Gain Family Candle)'),
-    _PriceLine(label:'Status',value:_signalStatus(row['status'])),
-    _PriceLine(label:'Entry',value:_price(row['entry_price'])),
-    _PriceLine(label:'Stop Loss',value:_price(row['stop_loss'])),
-    for(var i=0;i<targets.length;i++) _PriceLine(label:'TP${i+1}',value:targets[i] is Map?_price(targets[i]['price']):_price(targets[i])),
-    _PriceLine(label:'Waktu dibuat',value:_dateTime(row['generated_at'])),
-    _PriceLine(label:'Waktu diperbarui',value:_dateTime(row['updated_at'])),
-    _PriceLine(label:'Waktu ditutup',value:_dateTime(row['closed_at'])),
-    _PriceLine(label:'Harga keluar',value:_price(row['exit_price'])),
-    _PriceLine(label:'Alasan keluar',value:row['exit_reason']??row['outcome']),
-    _PriceLine(label:'TP1 / TP2 / TP3 tercapai',value:'${row['tp1_hit']} / ${row['tp2_hit']} / ${row['tp3_hit']}'),
-    _PriceLine(label:'Candle pertama Open / Close',value:'${first['open']??'-'} / ${first['close']??'-'}'),
-    _PriceLine(label:'Waktu candle pertama',value:_dateTime(first['at'])),
-    _PriceLine(label:'Candle kedua Open / Close',value:'${second['open']??'-'} / ${second['close']??'-'}'),
-    _PriceLine(label:'Waktu candle kedua',value:_dateTime(second['at'])),
-    _PriceLine(label:'Penutupan hari sebelumnya',value:_price(rationale['previous_day_close'])),
-    _PriceLine(label:'Waktu candle sinyal',value:_dateTime(rationale['signal_bar_at'])),
-   ]));}),
-  ]);
- }
+  String _period = 'Semua';
+  DateTime? _selectedDate;
+
+  List<dynamic> _filteredRows(List<dynamic> rows) {
+    final now = DateTime.now();
+    return rows.where((item) {
+      final row = Map<String, dynamic>.from(item as Map);
+      final raw = row['generated_at']?.toString();
+      final date = raw == null ? null : DateTime.tryParse(raw)?.toLocal();
+      if (date == null) return false;
+      if (_period == 'Tanggal') {
+        final selected = _selectedDate;
+        return selected != null && date.year == selected.year && date.month == selected.month && date.day == selected.day;
+      }
+      if (_period == 'Minggu ini') {
+        final start = DateTime(now.year, now.month, now.day).subtract(Duration(days: now.weekday - DateTime.monday));
+        return !date.isBefore(start) && !date.isAfter(now);
+      }
+      if (_period == 'Bulan ini') {
+        final start = DateTime(now.year, now.month, 1);
+        return !date.isBefore(start) && !date.isAfter(now);
+      }
+      return true;
+    }).toList();
+  }
+
+  Future<void> _chooseDate() async {
+    final now = DateTime.now();
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate ?? now,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(now.year + 1, 12, 31),
+    );
+    if (selected != null && mounted) setState(() { _selectedDate = selected; _period = 'Tanggal'; });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = _filteredRows(widget.payload['history'] as List? ?? []);
+    return ListView(
+      padding: const EdgeInsets.all(18),
+      children: [
+        const Text('Riwayat sinyal GFC', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+        const Text('GFC • Gain Family Candle • XAUUSD H1', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12)),
+        const SizedBox(height: 14),
+        Wrap(spacing: 7, runSpacing: 7, children: [
+          ChoiceChip(label: const Text('Semua'), selected: _period == 'Semua', onSelected: (_) => setState(() => _period = 'Semua')),
+          ChoiceChip(label: Text(_selectedDate == null ? 'Pilih tanggal' : _date(_selectedDate!.toIso8601String())), selected: _period == 'Tanggal', onSelected: (_) => _chooseDate()),
+          ChoiceChip(label: const Text('Minggu ini'), selected: _period == 'Minggu ini', onSelected: (_) => setState(() => _period = 'Minggu ini')),
+          ChoiceChip(label: const Text('Bulan ini'), selected: _period == 'Bulan ini', onSelected: (_) => setState(() => _period = 'Bulan ini')),
+        ]),
+        const SizedBox(height: 12),
+        Text('Lihat seluruh riwayat sinyal (${rows.length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFF17213A))),
+        const Text('Ketuk setiap sinyal untuk membuka rincian.', style: TextStyle(fontSize: 10, color: Color(0xFF7A8495))),
+        const SizedBox(height: 8),
+        if (widget.loading) const Center(child: CircularProgressIndicator())
+        else if (rows.isEmpty) const _EmptyCard(message: 'Belum ada riwayat sinyal pada periode ini.')
+        else ...rows.map((item) {
+          final row = Map<String, dynamic>.from(item as Map);
+          final rationale = Map<String, dynamic>.from(row['rationale_internal'] as Map? ?? {});
+          final first = Map<String, dynamic>.from(rationale['first_h1'] as Map? ?? {});
+          final second = Map<String, dynamic>.from(rationale['second_h1'] as Map? ?? {});
+          final targets = row['take_profits'] as List? ?? [];
+          return Container(
+            margin: const EdgeInsets.only(bottom: 7),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE4E8F0))),
+            child: ExpansionTile(
+              dense: true,
+              tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+              childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+              title: Text('${row['symbol'] ?? 'XAUUSD'} • ${row['direction'] ?? '-'}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+              subtitle: Text('H1 • GFC • ${_dateTime(row['generated_at'])}', style: const TextStyle(fontSize: 10)),
+              trailing: Text(_signalStatus(row['status']), style: TextStyle(color: _signalStatusColor(row['status']), fontSize: 9, fontWeight: FontWeight.w900)),
+              children: [
+                _PriceLine(label: 'Timeframe', value: row['timeframe']),
+                _PriceLine(label: 'Metode', value: 'GFC (Gain Family Candle)'),
+                _PriceLine(label: 'Status', value: _signalStatus(row['status'])),
+                _PriceLine(label: 'Entry', value: _price(row['entry_price'])),
+                _PriceLine(label: 'Stop Loss', value: _price(row['stop_loss'])),
+                for (var i = 0; i < targets.length; i++) _PriceLine(label: 'TP${i + 1}', value: targets[i] is Map ? _price(targets[i]['price']) : _price(targets[i])),
+                _PriceLine(label: 'Waktu dibuat', value: _dateTime(row['generated_at'])),
+                _PriceLine(label: 'Waktu diperbarui', value: _dateTime(row['updated_at'])),
+                _PriceLine(label: 'Waktu ditutup', value: _dateTime(row['closed_at'])),
+                _PriceLine(label: 'Harga keluar', value: _price(row['exit_price'])),
+                _PriceLine(label: 'Alasan keluar', value: row['exit_reason'] ?? row['outcome']),
+                _PriceLine(label: 'TP1 / TP2 / TP3 tercapai', value: '${row['tp1_hit']} / ${row['tp2_hit']} / ${row['tp3_hit']}'),
+                _PriceLine(label: 'Candle pertama Open / Close', value: '${first['open'] ?? '-'} / ${first['close'] ?? '-'}'),
+                _PriceLine(label: 'Waktu candle pertama', value: _dateTime(first['at'])),
+                _PriceLine(label: 'Candle kedua Open / Close', value: '${second['open'] ?? '-'} / ${second['close'] ?? '-'}'),
+                _PriceLine(label: 'Waktu candle kedua', value: _dateTime(second['at'])),
+                _PriceLine(label: 'Penutupan hari sebelumnya', value: _price(rationale['previous_day_close'])),
+                _PriceLine(label: 'Waktu candle sinyal', value: _dateTime(rationale['signal_bar_at'])),
+              ],
+            ),
+          );
+        }),
+      ],
+    );
+  }
 }
 
 class _AccountPage extends StatefulWidget {
