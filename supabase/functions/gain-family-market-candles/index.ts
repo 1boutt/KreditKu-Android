@@ -119,6 +119,7 @@ Deno.serve(async(req:Request)=>{
     return json({symbol,timeframe,source:"Exness Trading API",cached:false,stale:false,updated_at:new Date().toISOString(),stored:storedRows.length,candles});
   }catch(error){
     console.error("gain-family-market-candles:",error instanceof Error?error.message:"unknown");
+    try{
     if(cachedFallback.length)return json({symbol:cachedFallback.at(-1)?.symbol??fallbackSymbol,timeframe:fallbackTimeframe,source:"Supabase cached Exness candles",cached:true,stale:true,updated_at:cachedFallback.at(-1)?.candle_close,warning:"Data Exness sedang tidak dapat diperbarui; menampilkan candle tersimpan.",stored:cachedFallback.length,candles:cachedFallback.map((c:any)=>({start:Math.floor(Date.parse(c.candle_open)/1000),open:Number(c.open_price),high:Number(c.high_price),low:Number(c.low_price),close:Number(c.close_price),ticks:Number(c.tick_count??0)}))});
     console.error("Market candle fetch failed:",error instanceof Error?error.message:"unknown");
     const aggregateSource:Record<string,{tf:string,ratio:number}>={M5:{tf:"M1",ratio:5},M15:{tf:"M5",ratio:3},M30:{tf:"M15",ratio:2},H1:{tf:"M15",ratio:4},H4:{tf:"H1",ratio:4},D1:{tf:"H4",ratio:6}};
@@ -136,5 +137,6 @@ Deno.serve(async(req:Request)=>{
       }
     }
     return json({symbol:fallbackSymbol,timeframe:fallbackTimeframe,source:"No fresh Exness candles",cached:false,stale:true,warning:"Data timeframe ini sedang belum tersedia dari Exness dan cache candle masih kosong.",stored:0,candles:[]},200);
+    }catch(fallbackError){console.error("Market candle fallback failed:",fallbackError instanceof Error?fallbackError.message:"unknown");return json({symbol:fallbackSymbol,timeframe:fallbackTimeframe,source:"Fallback unavailable",cached:false,stale:true,warning:"Data candle belum dapat diambil; coba perbarui kembali.",stored:0,candles:[]},200);}
   }
 });
