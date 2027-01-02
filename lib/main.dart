@@ -1292,10 +1292,9 @@ String _date(dynamic value) {
 
 class _InfoTile extends StatelessWidget {
   final String label, value;
-  final double valueFontSize;
   final Color? valueColor;
   final bool compact;
-  const _InfoTile({required this.label, required this.value, this.valueFontSize = 17, this.valueColor, this.compact = false});
+  const _InfoTile({required this.label, required this.value, this.valueColor, this.compact = false});
   @override
   Widget build(BuildContext context) => Container(
     constraints: BoxConstraints(minHeight: compact ? 53 : 82),
@@ -1304,7 +1303,7 @@ class _InfoTile extends StatelessWidget {
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
       Text(_tx(label), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 7 : 10, color: const Color(0xFF7A8495), fontWeight: FontWeight.w800, letterSpacing: .3)),
       SizedBox(height: compact ? 2 : 5),
-      Text(value, maxLines: 2, softWrap: true, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 12 : valueFontSize, color: valueColor ?? const Color(0xFF17213A), fontWeight: FontWeight.w900, height: 1.12)),
+      Text(value, maxLines: 2, softWrap: true, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 12 : 17, color: valueColor ?? const Color(0xFF17213A), fontWeight: FontWeight.w900, height: 1.12)),
     ]),
   );
 }
