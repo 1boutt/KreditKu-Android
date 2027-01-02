@@ -331,7 +331,7 @@ class _SignalsPage extends StatelessWidget {
         Row(children: const [
           Expanded(child: _InfoTile(label: 'BROKER', value: 'Exness')),
           SizedBox(width: 10),
-          Expanded(child: _InfoTile(label: 'METODE', value: 'BBMA Oma Ally')),
+          Expanded(child: _InfoTile(label: 'METODE', value: 'Supply & Demand')),
         ]),
         const SizedBox(height: 14),
         if (payload['performance'] is Map)
@@ -511,7 +511,7 @@ class _MarketChartCardState extends State<_MarketChartCard> {
           const Expanded(child: Text('Geser chart untuk melihat histori • Cubit untuk zoom', style: TextStyle(fontSize: 10, color: Color(0xFF7A8495)))),
           Text(_dateTime(_updatedAt), style: const TextStyle(fontSize: 10, color: Color(0xFF7A8495))),
         ]),
-        const Text('Sumber: Exness Trading API • harga bid/ask dirata-ratakan untuk candle chart.', style: TextStyle(fontSize: 10, color: Color(0xFF7A8495))),
+        const Text('Sumber: Exness Trading API • TF tinggi dapat diagregasi dari TF lebih rendah.', style: TextStyle(fontSize: 10, color: Color(0xFF7A8495))),
       ]),
     );
   }
@@ -580,7 +580,7 @@ class _SignalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final buy = data['direction'] == 'BUY';
     final color = buy ? const Color(0xFF16845B) : const Color(0xFFC44848);
-    final tp = (data['take_profits'] as List? ?? []).join(' • ');
+    final tp = _takeProfitSummary(data['take_profits']);
     return Container(
       margin: const EdgeInsets.only(bottom: 11),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE4E8F0))),
@@ -601,7 +601,7 @@ class _SignalCard extends StatelessWidget {
             Wrap(spacing: 6, runSpacing: 6, children: [
               _SignalBadge(label: _signalStatus(data['status']), color: _signalStatusColor(data['status'])),
               
-              Text(data['strategy_code']?.toString() ?? 'BBMA', style: const TextStyle(color: Color(0xFF6D778A), fontWeight: FontWeight.w700, fontSize: 11)),
+              Text(_strategyLabel(data['strategy_code']), style: const TextStyle(color: Color(0xFF6D778A), fontWeight: FontWeight.w700, fontSize: 11)),
             ]),
             const SizedBox(height: 10),
             _PriceLine(label: 'Entry', value: data['entry_price']),
@@ -627,6 +627,32 @@ class _SignalBadge extends StatelessWidget {
     decoration: BoxDecoration(color: color.withValues(alpha: .1), borderRadius: BorderRadius.circular(7)),
     child: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 10)),
   );
+}
+
+String _strategyLabel(dynamic value) {
+  if (value?.toString() == 'SUPPLY_DEMAND_V1') return 'Supply & Demand';
+  return value?.toString() ?? 'Supply & Demand';
+}
+
+String _takeProfitSummary(dynamic value) {
+  final rows = value as List? ?? [];
+  return rows.asMap().entries.map((entry) {
+    final item = entry.value;
+    if (item is Map) {
+      final r = item['r_multiple'];
+      return 'TP${entry.key + 1}: ${_price(item['price'])}${r == null ? '' : ' (${r}R)'}';
+    }
+    return 'TP${entry.key + 1}: ${item}';
+  }).join(' • ');
+}
+
+String _zoneSummary(dynamic value) {
+  final rows = value as List? ?? [];
+  if (rows.isEmpty) return '-';
+  return rows.take(4).map((item) {
+    if (item is! Map) return item.toString();
+    return '${item['timeframe'] ?? '-'} ${item['type'] ?? '-'} @ ${_price(item['proximal'])}';
+  }).join(' • ');
 }
 
 String _signalStatus(dynamic value) {
@@ -657,6 +683,7 @@ void _showSignalDetails(BuildContext context, Map<String, dynamic> data) {
   final rationale = Map<String, dynamic>.from(data['rationale_internal'] as Map? ?? {});
   final targets = (data['take_profits'] as List? ?? []);
   final signalBarAt = rationale['signal_bar_at'];
+  final isHistorical = rationale['is_historical'] == true;
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -678,25 +705,26 @@ void _showSignalDetails(BuildContext context, Map<String, dynamic> data) {
             _SignalBadge(label: _signalStatus(data['status']), color: _signalStatusColor(data['status'])),
           ]),
           const SizedBox(height: 6),
-          Text('${data['direction'] ?? '-'} • ${data['timeframe'] ?? '-'} • ${data['strategy_code'] ?? 'BBMA'}', style: const TextStyle(color: Color(0xFF6D778A), fontWeight: FontWeight.w700)),
+          Text('${data['direction'] ?? '-'} • ${data['timeframe'] ?? '-'} • ${_strategyLabel(data['strategy_code'])} • ${isHistorical ? 'BACKTEST' : 'LIVE'}', style: const TextStyle(color: Color(0xFF6D778A), fontWeight: FontWeight.w700)),
           const SizedBox(height: 18),
           const Text('LEVEL HARGA', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB78127), letterSpacing: 1)),
           _PriceLine(label: 'Entry referensi', value: data['entry_price']),
           _PriceLine(label: 'Stop Loss', value: data['stop_loss']),
-          for (var i = 0; i < targets.length; i++) _PriceLine(label: 'Take Profit ${i+1}', value: targets[i]),
+          for (var i = 0; i < targets.length; i++) _PriceLine(label: 'Take Profit ${i+1}${targets[i] is Map && targets[i]['r_multiple'] != null ? ' (${targets[i]['r_multiple']}R)' : ''}', value: targets[i] is Map ? targets[i]['price'] : targets[i]),
           const Divider(height: 26),
           const Text('INFORMASI SINYAL', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB78127), letterSpacing: 1)),
           _PriceLine(label: 'Status', value: _signalStatus(data['status'])),
-          _PriceLine(label: 'Setup BBMA', value: data['strategy_code']),
-          _PriceLine(label: 'Risiko harga', value: rationale['risk']),
-          _PriceLine(label: 'Konfirmasi timeframe tinggi', value: rationale['higher_timeframe_confirmation']),
-          _PriceLine(label: 'Versi aturan', value: rationale['rule_version']),
+          _PriceLine(label: 'Metode', value: _strategyLabel(data['strategy_code'])),
+          _PriceLine(label: 'Setup zona', value: rationale['setup']),
+          _PriceLine(label: 'Risiko harga', value: rationale['risk_distance']),
+          _PriceLine(label: 'Konfluensi H1/H4', value: rationale['higher_timeframe_confluence']),
+          _PriceLine(label: 'Versi mesin', value: rationale['engine_version'] ?? rationale['backtest_version']),
           _PriceLine(label: 'Waktu candle sinyal', value: _dateTime(signalBarAt ?? data['generated_at'])),
           _PriceLine(label: 'Entry eksekusi forward test', value: data['execution_entry_price']),
           _PriceLine(label: 'Waktu entry eksekusi', value: _dateTime(data['execution_entry_at'])),
           _PriceLine(label: 'Harga keluar', value: data['exit_price']),
           _PriceLine(label: 'Alasan keluar', value: data['exit_reason']),
-          _PriceLine(label: 'Hasil forward test (R)', value: data['realized_r']),
+          _PriceLine(label: 'Hasil evaluasi (R)', value: data['realized_r']),
           _PriceLine(label: 'TP1 tercapai', value: data['tp1_hit'] == true ? 'Ya' : 'Belum'),
           _PriceLine(label: 'TP2 tercapai', value: data['tp2_hit'] == true ? 'Ya' : 'Belum'),
           _PriceLine(label: 'TP3 tercapai', value: data['tp3_hit'] == true ? 'Ya' : 'Belum'),
@@ -707,14 +735,16 @@ void _showSignalDetails(BuildContext context, Map<String, dynamic> data) {
           _PriceLine(label: 'Low', value: (rationale['signal_bar'] as Map?)?['low']),
           _PriceLine(label: 'Close', value: (rationale['signal_bar'] as Map?)?['close']),
           const Divider(height: 26),
-          const Text('INDIKATOR SAAT SINYAL', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB78127), letterSpacing: 1)),
-          _PriceLine(label: 'Bollinger Upper', value: (rationale['indicator_snapshot'] as Map?)?['bollinger_upper']),
-          _PriceLine(label: 'Bollinger Middle', value: (rationale['indicator_snapshot'] as Map?)?['bollinger_middle']),
-          _PriceLine(label: 'Bollinger Lower', value: (rationale['indicator_snapshot'] as Map?)?['bollinger_lower']),
-          _PriceLine(label: 'MA50', value: (rationale['indicator_snapshot'] as Map?)?['ma50']),
-          _PriceLine(label: 'EMA5 High / Low', value: '${(rationale['indicator_snapshot'] as Map?)?['ema5_high'] ?? '-'} / ${(rationale['indicator_snapshot'] as Map?)?['ema5_low'] ?? '-'}'),
-          _PriceLine(label: 'EMA10 High / Low', value: '${(rationale['indicator_snapshot'] as Map?)?['ema10_high'] ?? '-'} / ${(rationale['indicator_snapshot'] as Map?)?['ema10_low'] ?? '-'}'),
-          _PriceLine(label: 'ATR14', value: (rationale['indicator_snapshot'] as Map?)?['atr14']),
+          const Text('ZONA SUPPLY & DEMAND', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB78127), letterSpacing: 1)),
+          _PriceLine(label: 'Tipe zona', value: rationale['zone_type'] ?? (rationale['zone'] as Map?)?['type']),
+          _PriceLine(label: 'Harga proximal', value: (rationale['zone'] as Map?)?['proximal']),
+          _PriceLine(label: 'Harga distal', value: (rationale['zone'] as Map?)?['distal']),
+          _PriceLine(label: 'Zona terbentuk', value: _dateTime((rationale['zone'] as Map?)?['formed_at'])),
+          _PriceLine(label: 'Base mulai', value: _dateTime((rationale['zone'] as Map?)?['base_start'])),
+          _PriceLine(label: 'Base selesai', value: _dateTime((rationale['zone'] as Map?)?['base_end'])),
+          _PriceLine(label: 'Departure', value: _dateTime((rationale['zone'] as Map?)?['departure_at'])),
+          _PriceLine(label: 'Zona HTF', value: _zoneSummary(rationale['higher_timeframe_zones'])),
+          _PriceLine(label: 'Zona lawan', value: _zoneSummary(rationale['opposing_zones'])),
           _PriceLine(label: 'Sinyal dibuat', value: _dateTime(data['generated_at'])),
           _PriceLine(label: 'Sinyal diperbarui', value: _dateTime(data['updated_at'])),
           _PriceLine(label: 'Sinyal ditutup', value: _dateTime(data['closed_at'])),
@@ -758,7 +788,7 @@ class _HistoryPage extends StatelessWidget {
           child: ListTile(
             onTap: () => _showSignalDetails(context, row),
             title: Text('${row['symbol'] ?? 'XAUUSD'} • ${row['direction'] ?? '-'}', style: const TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: Text('${row['timeframe'] ?? '-'} • ${row['strategy_code'] ?? 'BBMA'} • ${_dateTime(row['generated_at'])}'),
+            subtitle: Text('${row['timeframe'] ?? '-'} • ${_strategyLabel(row['strategy_code'])} • ${row['is_historical'] == true ? 'Backtest' : 'Live'} • ${_dateTime(row['generated_at'])}'),
             trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text(_signalStatus(row['status']), style: TextStyle(color: _signalStatusColor(row['status']), fontSize: 10, fontWeight: FontWeight.w900)),
               Text(row['entry_price']?.toString() ?? '-', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
