@@ -10,6 +10,13 @@ const supabaseUrl = 'https://ghrutmazeuygkfmzjwtf.supabase.co';
 const supabasePublishableKey = 'sb_publishable_UDVIAsB2DsrYDwWuyvXXwg_W7pnm_sb';
 const supabaseAnonJwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdocnV0bWF6ZXV5Z2tmbXpqd3RmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMjI0MzgsImV4cCI6MjExMTU5ODQzOH0.SSmbgyeFav_LA8xGKkwaUvZkggMPHOyL1puAjECo1iM';
 
+final ValueNotifier<String> _appLanguage = ValueNotifier<String>('IND');
+String _tx(String id) {
+ if (_appLanguage.value == 'IND') return id;
+ const en = <String,String>{'Sinyal':'Signals','Riwayat':'History','Akun':'Account','Perbarui':'Refresh','Keluar':'Sign out','PUSAT SINYAL':'SIGNAL CENTER','STATISTIK SINYAL LIVE':'LIVE SIGNAL STATISTICS','TOTAL SINYAL':'TOTAL SIGNALS','PROFIT (PIP)':'PROFIT (PIPS)','LOSS (PIP)':'LOSS (PIPS)','NETT PROFIT (PIP)':'NET PROFIT (PIPS)','PROFIT HARGA (%)':'PRICE PROFIT (%)','Riwayat sinyal GFC':'GFC signal history','Akun Gain Family':'Gain Family Account','Email aplikasi':'App email','No. Handphone':'Phone number','Status akses':'Access status','Status verifikasi Exness':'Exness verification status','Rentang saldo akun':'Account balance range','Laporan terakhir':'Last report','Masa trial berakhir':'Trial ends','Langganan berakhir':'Subscription ends','Hubungkan akun Exness':'Connect Exness account','Belum memiliki akun Exness? Daftar melalui salah satu tautan resmi Gain Family berikut.':'Don’t have an Exness account? Register using one of the official Gain Family links below for free signal access.','Daftar Exness (Web)':'Register Exness (Web)','Daftar Exness (Mobile)':'Register Exness (Mobile)','Kode Daftar Exness Free sinyal':'Free Signal Exness Registration Code','Verifikasi akun Exness':'Verify Exness account','Email akun Exness':'Exness account email','Perbarui status akun':'Refresh account status','Ketuk setiap sinyal untuk membuka rincian.':'Tap any signal to view details.','Lihat seluruh riwayat sinyal':'View all signal history','Belum ada riwayat sinyal pada periode ini.':'No signal history for this period.','Minggu ini':'This week','Bulan ini':'This month','Pilih periode':'Choose period'};
+ return en[id] ?? id;
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: supabaseUrl, anonKey: supabasePublishableKey);
@@ -19,7 +26,7 @@ Future<void> main() async {
 class GainFamilyApp extends StatelessWidget {
   const GainFamilyApp({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => ValueListenableBuilder<String>(valueListenable: _appLanguage, builder: (context, language, _) => MaterialApp(
     title: 'Gain Family',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
@@ -29,7 +36,7 @@ class GainFamilyApp extends StatelessWidget {
       appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF101B35), foregroundColor: Colors.white),
     ),
     home: const AuthGate(),
-  );
+  ));
 }
 
 class AuthGate extends StatelessWidget {
@@ -259,8 +266,9 @@ class _GainHomePageState extends State<GainHomePage> {
           ]),
         ]),
         actions: [
-          IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded), tooltip: 'Perbarui'),
-          IconButton(onPressed: () async => Supabase.instance.client.auth.signOut(), icon: const Icon(Icons.logout_rounded), tooltip: 'Keluar'),
+          IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded), tooltip: _tx('Perbarui')),
+          PopupMenuButton<String>(tooltip: 'Language / Bahasa', icon: const Icon(Icons.translate_rounded), onSelected: (value) => _appLanguage.value = value, itemBuilder: (context) => const [PopupMenuItem(value: 'IND', child: Text('🇮🇩 IND')), PopupMenuItem(value: 'ENG', child: Text('🇬🇧 ENG'))]),
+          IconButton(onPressed: () async => Supabase.instance.client.auth.signOut(), icon: const Icon(Icons.logout_rounded), tooltip: _tx('Keluar')),
         ],
       ),
       body: IndexedStack(index: _index, children: pages),
@@ -268,9 +276,9 @@ class _GainHomePageState extends State<GainHomePage> {
         selectedIndex: _index,
         onDestinationSelected: (value) => setState(() => _index = value),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.show_chart_rounded), label: 'Sinyal'),
-          NavigationDestination(icon: Icon(Icons.history_rounded), label: 'Riwayat'),
-          NavigationDestination(icon: Icon(Icons.person_outline_rounded), label: 'Akun'),
+          NavigationDestination(icon: Icon(Icons.show_chart_rounded), label: _tx('Sinyal')),
+          NavigationDestination(icon: Icon(Icons.history_rounded), label: _tx('Riwayat')),
+          NavigationDestination(icon: Icon(Icons.person_outline_rounded), label: _tx('Akun')),
         ],
       ),
     );
@@ -321,12 +329,12 @@ class _SignalsPage extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
       children: [
         Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), gradient: const LinearGradient(colors: [Color(0xFF101B35), Color(0xFF24385F)])),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), gradient: const LinearGradient(colors: [Color(0xFF101B35), Color(0xFF24385F)])),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('PUSAT SINYAL', style: TextStyle(color: Color(0xFFF2BD55), fontWeight: FontWeight.w800, letterSpacing: 1.5, fontSize: 11)),
+            Text(_tx('PUSAT SINYAL'), style: const TextStyle(color: Color(0xFFF2BD55), fontWeight: FontWeight.w800, letterSpacing: 1.1, fontSize: 9)),
             const SizedBox(height: 10),
-            const Text('XAUUSD', style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w900)),
+            const Text('XAUUSD', style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
             const Text('Gold / US Dollar • Exness', style: TextStyle(color: Color(0xFFD5DCEB))),
             const SizedBox(height: 14),
             Row(children: [
@@ -870,28 +878,28 @@ class _PerformancePanel extends StatelessWidget {
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE4E8F0))),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('STATISTIK SINYAL LIVE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: Color(0xFF6D778A), letterSpacing: .8)),
-      const SizedBox(height: 10),
+      const Text('STATISTIK SINYAL LIVE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 9, color: Color(0xFF6D778A), letterSpacing: .6)),
+      const SizedBox(height: 6),
       Row(children: [
-        Expanded(child: _InfoTile(label: 'TOTAL SINYAL', value: '${stats['total'] ?? 0}')),
+        Expanded(child: _InfoTile(label: _tx('TOTAL SINYAL'), value: '${stats['total'] ?? 0}', valueColor: const Color(0xFF24385F), compact: true)),
         const SizedBox(width: 7),
-        Expanded(child: _InfoTile(label: 'BUY', value: '${stats['buy_total'] ?? 0}')),
+        Expanded(child: _InfoTile(label: _tx('BUY'), value: '${stats['buy_total'] ?? 0}', valueColor: const Color(0xFF16845B), compact: true)),
         const SizedBox(width: 7),
-        Expanded(child: _InfoTile(label: 'SELL', value: '${stats['sell_total'] ?? 0}')),
+        Expanded(child: _InfoTile(label: _tx('SELL'), value: '${stats['sell_total'] ?? 0}', valueColor: const Color(0xFFC44848), compact: true)),
       ]),
       const SizedBox(height: 7),
       Row(children: [
-        Expanded(child: _InfoTile(label: 'PROFIT (PIP)', value: '${stats['profit_pips'] ?? 0}')),
+        Expanded(child: _InfoTile(label: _tx('PROFIT (PIP)'), value: '${stats['profit_pips'] ?? 0}', valueColor: const Color(0xFF16845B), compact: true)),
         const SizedBox(width: 7),
-        Expanded(child: _InfoTile(label: 'LOSS (PIP)', value: '${stats['loss_pips'] ?? 0}')),
+        Expanded(child: _InfoTile(label: _tx('LOSS (PIP)'), value: '${stats['loss_pips'] ?? 0}', valueColor: const Color(0xFFC44848), compact: true)),
         const SizedBox(width: 7),
-        Expanded(child: _InfoTile(label: 'NETT PROFIT (PIP)', value: '${stats['net_profit_pips'] ?? 0}')),
+        Expanded(child: _InfoTile(label: _tx('NETT PROFIT (PIP)'), value: '${stats['net_profit_pips'] ?? 0}', valueColor: const Color(0xFF16845B), compact: true)),
       ]),
       const SizedBox(height: 7),
       Row(children: [
-        Expanded(child: _InfoTile(label: 'PROFIT HARGA (%)', value: '${stats['profit_percent'] ?? 0}%')),
+        Expanded(child: _InfoTile(label: _tx('PROFIT HARGA (%)'), value: '${stats['profit_percent'] ?? 0}%', valueColor: const Color(0xFF16845B), compact: true)),
         const SizedBox(width: 7),
-        Expanded(child: _InfoTile(label: 'PROFIT FACTOR', value: '${stats['profit_factor'] ?? 0}')),
+        Expanded(child: _InfoTile(label: _tx('PROFIT FACTOR'), value: '${stats['profit_factor'] ?? 0}', valueColor: const Color(0xFFB78127), compact: true)),
       ]),
     ]),
   );
@@ -990,7 +998,7 @@ class _HistoryPageState extends State<_HistoryPage> {
       Padding(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Riwayat sinyal GFC', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+          Text(_tx('Riwayat sinyal GFC'), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
           const Text('GFC • Gain Family Candle • XAUUSD H1', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12)),
           const SizedBox(height: 14),
           _PerformancePanel(stats: stats),
@@ -1006,10 +1014,10 @@ class _HistoryPageState extends State<_HistoryPage> {
           ChoiceChip(label: const Text('Bulan ini'), selected: _period == 'Bulan ini', onSelected: (_) => _togglePeriod('Bulan ini')),
         ]),
         const SizedBox(height: 12),
-        Text('Lihat seluruh riwayat sinyal (${rows.length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFF17213A))),
-        const Text('Ketuk setiap sinyal untuk membuka rincian.', style: TextStyle(fontSize: 10, color: Color(0xFF7A8495))),
+        Text('${_tx('Lihat seluruh riwayat sinyal')} (${rows.length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFF17213A))),
+        Text(_tx('Ketuk setiap sinyal untuk membuka rincian.'), style: const TextStyle(fontSize: 10, color: Color(0xFF7A8495))),
         const SizedBox(height: 8),
-        if (rows.isEmpty && !widget.loading) const _EmptyCard(message: 'Belum ada riwayat sinyal pada periode ini.')
+        if (rows.isEmpty && !widget.loading) _EmptyCard(message: _tx('Belum ada riwayat sinyal pada periode ini.'))
         else ...rows.map((item) {
           final row = Map<String, dynamic>.from(item as Map);
           final rationale = Map<String, dynamic>.from(row['rationale_internal'] as Map? ?? {});
@@ -1173,34 +1181,34 @@ class _AccountPageState extends State<_AccountPage> {
       _emailInitialized = true;
     }
     return ListView(padding: const EdgeInsets.all(18), children: [
-      const Text('Akun Gain Family', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+      Text(_tx('Akun Gain Family'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
       const SizedBox(height: 14),
-      _AccountRow(title: 'Email aplikasi', value: email, icon: Icons.email_outlined),
-      _AccountRow(title: 'No. Handphone', value: Supabase.instance.client.auth.currentUser?.phone ?? '-', icon: Icons.phone_android_outlined),
-      _AccountRow(title: 'Status akses', value: member['access_state']?.toString() ?? 'Belum diperiksa', icon: Icons.verified_user_outlined),
-      _AccountRow(title: 'Status verifikasi Exness', value: _ibStatus(status), icon: Icons.link_rounded),
-      _AccountRow(title: 'Rentang saldo akun', value: _balanceBand(member['exness_balance_band']), icon: Icons.account_balance_wallet_outlined),
-      _AccountRow(title: 'Laporan terakhir', value: _dateTime(member['exness_report_checked_at']), icon: Icons.update_rounded),
-      _AccountRow(title: 'Masa trial berakhir', value: _date(member['trial_ends_at']), icon: Icons.hourglass_bottom),
-      _AccountRow(title: 'Langganan berakhir', value: _date(member['subscription_expires_at']), icon: Icons.workspace_premium_outlined),
+      _AccountRow(title: _tx('Email aplikasi'), value: email, icon: Icons.email_outlined),
+      _AccountRow(title: _tx('No. Handphone'), value: Supabase.instance.client.auth.currentUser?.phone ?? '-', icon: Icons.phone_android_outlined),
+      _AccountRow(title: _tx('Status akses'), value: member['access_state']?.toString() ?? 'Belum diperiksa', icon: Icons.verified_user_outlined),
+      _AccountRow(title: _tx('Status verifikasi Exness'), value: _ibStatus(status), icon: Icons.link_rounded),
+      _AccountRow(title: _tx('Rentang saldo akun'), value: _balanceBand(member['exness_balance_band']), icon: Icons.account_balance_wallet_outlined),
+      _AccountRow(title: _tx('Laporan terakhir'), value: _dateTime(member['exness_report_checked_at']), icon: Icons.update_rounded),
+      _AccountRow(title: _tx('Masa trial berakhir'), value: _date(member['trial_ends_at']), icon: Icons.hourglass_bottom),
+      _AccountRow(title: _tx('Langganan berakhir'), value: _date(member['subscription_expires_at']), icon: Icons.workspace_premium_outlined),
       const SizedBox(height: 14),
-      const Text('Hubungkan akun Exness', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+      Text(_tx('Hubungkan akun Exness'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
       const SizedBox(height: 8),
-      const Text('Belum memiliki akun Exness? Daftar melalui salah satu tautan resmi Gain Family berikut.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12, height: 1.45)),
+      Text(_tx('Belum memiliki akun Exness? Daftar melalui salah satu tautan resmi Gain Family berikut.'), style: const TextStyle(color: Color(0xFF6D778A), fontSize: 12, height: 1.45)),
       const SizedBox(height: 10),
       OutlinedButton.icon(
         onPressed: () { final link = Uri.tryParse(config['exness_web_signup_url']?.toString() ?? ''); if (link != null && link.hasScheme) launchUrl(link, mode: LaunchMode.externalApplication); },
         icon: const Icon(Icons.language),
-        label: const Text('Daftar Exness (Web)'),
+        label: Text(_tx('Daftar Exness (Web)')),
       ),
       const SizedBox(height: 6),
       OutlinedButton.icon(
         onPressed: () { final link = Uri.tryParse(config['exness_mobile_signup_url']?.toString() ?? ''); if (link != null && link.hasScheme) launchUrl(link, mode: LaunchMode.externalApplication); },
         icon: const Icon(Icons.phone_android),
-        label: const Text('Daftar Exness (Mobile)'),
+        label: Text(_tx('Daftar Exness (Mobile)')),
       ),
       const SizedBox(height: 4),
-      _AccountRow(title: 'Kode IB Gain Family', value: config['exness_referral_code']?.toString() ?? '-', icon: Icons.tag),
+      _AccountRow(title: _tx('Kode Daftar Exness Free sinyal'), value: config['exness_referral_code']?.toString() ?? '-', icon: Icons.tag),
       const SizedBox(height: 12),
       Container(
         padding: const EdgeInsets.all(12),
@@ -1208,7 +1216,7 @@ class _AccountPageState extends State<_AccountPage> {
         child: const Text('Sudah memiliki akun Exness tetapi belum berada di bawah IB Gain Family? Hubungi Exness Support dan ajukan perpindahan IB/partner ke Gain Family. Tautan pendaftaran biasa tidak otomatis memindahkan akun lama. Setelah perpindahan dikonfirmasi Exness, kembali ke aplikasi dan lakukan verifikasi.', style: TextStyle(fontSize: 12, height: 1.5, color: Color(0xFF34415A))),
       ),
       const SizedBox(height: 18),
-      const Text('Verifikasi akun Exness', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+      Text(_tx('Verifikasi akun Exness'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
       const SizedBox(height: 6),
       const Text('Gunakan email yang terdaftar pada Exness. Sistem memeriksa apakah akun berada di bawah IB Gain Family dan membaca rentang saldo melalui Partnership API. Tidak perlu memasukkan password Exness.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12, height: 1.5)),
       const SizedBox(height: 12),
@@ -1218,7 +1226,7 @@ class _AccountPageState extends State<_AccountPage> {
         keyboardType: TextInputType.emailAddress,
         autocorrect: false,
         decoration: InputDecoration(
-          labelText: 'Email akun Exness',
+          labelText: _tx('Email akun Exness'),
           hintText: 'nama@email.com',
           prefixIcon: const Icon(Icons.alternate_email),
           suffixIcon: emailLocked ? const Icon(Icons.lock_outline) : null,
@@ -1268,16 +1276,18 @@ String _date(dynamic value) {
 class _InfoTile extends StatelessWidget {
   final String label, value;
   final double valueFontSize;
-  const _InfoTile({required this.label, required this.value, this.valueFontSize = 17});
+  final Color? valueColor;
+  final bool compact;
+  const _InfoTile({required this.label, required this.value, this.valueFontSize = 17, this.valueColor, this.compact = false});
   @override
   Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minHeight: 82),
-    padding: const EdgeInsets.all(15),
+    constraints: BoxConstraints(minHeight: compact ? 53 : 82),
+    padding: EdgeInsets.all(compact ? 8 : 15),
     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE4E8F0))),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Color(0xFF7A8495), fontWeight: FontWeight.w800, letterSpacing: 1)),
-      const SizedBox(height: 5),
-      Text(value, maxLines: 2, softWrap: true, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: valueFontSize, color: const Color(0xFF17213A), fontWeight: FontWeight.w900, height: 1.12)),
+      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: compact ? 7 : 10, color: Color(0xFF7A8495), fontWeight: FontWeight.w800, letterSpacing: .3)),
+      SizedBox(height: compact ? 2 : 5),
+      Text(value, maxLines: 2, softWrap: true, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 12 : valueFontSize, color: valueColor ?? const Color(0xFF17213A), fontWeight: FontWeight.w900, height: 1.12)),
     ]),
   );
 }
