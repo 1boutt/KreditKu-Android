@@ -13,7 +13,7 @@ const supabaseAnonJwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
 final ValueNotifier<String> _appLanguage = ValueNotifier<String>('IND');
 String _tx(String id) {
  if (_appLanguage.value == 'IND') return id;
- const en = <String,String>{'Sinyal':'Signals','Riwayat':'History','Akun':'Account','Perbarui':'Refresh','Keluar':'Sign out','PUSAT SINYAL':'SIGNAL CENTER','STATISTIK SINYAL LIVE':'LIVE SIGNAL STATISTICS','TOTAL SINYAL':'TOTAL SIGNALS','PROFIT (PIP)':'PROFIT (PIPS)','LOSS (PIP)':'LOSS (PIPS)','NETT PROFIT (PIP)':'NET PROFIT (PIPS)','PROFIT HARGA (%)':'PRICE PROFIT (%)','Riwayat sinyal GFC':'GFC signal history','Akun Gain Family':'Gain Family Account','Email aplikasi':'App email','No. Handphone':'Phone number','Status akses':'Access status','Status verifikasi Exness':'Exness verification status','Rentang saldo akun':'Account balance range','Laporan terakhir':'Last report','Masa trial berakhir':'Trial ends','Langganan berakhir':'Subscription ends','Hubungkan akun Exness':'Connect Exness account','Belum memiliki akun Exness? Daftar melalui salah satu tautan resmi Gain Family berikut. Untuk akses sinyal secara gratis.':'Don’t have an Exness account? Register using one of the official Gain Family links below. For free signal access.','Daftar Exness (Web)':'Register Exness (Web)','Daftar Exness (Mobile)':'Register Exness (Mobile)','Kode Daftar Exness Free sinyal':'Free Signal Exness Registration Code','Verifikasi akun Exness':'Verify Exness account','Email akun Exness':'Exness account email','Perbarui status akun':'Refresh account status','Ketuk setiap sinyal untuk membuka rincian.':'Tap any signal to view details.','Lihat seluruh riwayat sinyal':'View all signal history','Belum ada riwayat sinyal pada periode ini.':'No signal history for this period.','Minggu ini':'This week','Bulan ini':'This month','Pilih periode':'Choose period'};
+ const en = <String,String>{'Sinyal':'Signals','Riwayat':'History','Akun':'Account','Perbarui':'Refresh','Keluar':'Sign out','PUSAT SINYAL':'SIGNAL CENTER','STATISTIK SINYAL LIVE':'LIVE SIGNAL STATISTICS','TOTAL SINYAL':'TOTAL SIGNALS','PROFIT (PIP)':'PROFIT (PIPS)','LOSS (PIP)':'LOSS (PIPS)','NETT PROFIT (PIP)':'NET PROFIT (PIPS)','PROFIT HARGA (%)':'PRICE PROFIT (%)','Riwayat sinyal GFC':'GFC signal history','Akun Gain Family':'Gain Family Account','Email aplikasi':'App email','No. Handphone':'Phone number','Status akses':'Access status','Status verifikasi Exness':'Exness verification status','Rentang saldo akun':'Account balance range','Laporan terakhir':'Last report','Masa trial berakhir':'Trial ends','Langganan berakhir':'Subscription ends','Hubungkan akun Exness':'Connect Exness account','Belum memiliki akun Exness? Daftar melalui salah satu tautan resmi Gain Family berikut. Untuk akses sinyal secara gratis.':'Don’t have an Exness account? Register using one of the official Gain Family links below. For free signal access.','Daftar Exness (Web)':'Register Exness (Web)','Daftar Exness (Mobile)':'Register Exness (Mobile)','Kode Daftar Exness Free sinyal':'Free Signal Exness Registration Code','Verifikasi akun Exness':'Verify Exness account','Email akun Exness':'Exness account email','Perbarui status akun':'Refresh account status','Ketuk setiap sinyal untuk membuka rincian.':'Tap any signal to view details.','Lihat seluruh riwayat sinyal':'View all signal history','Belum ada riwayat sinyal pada periode ini.':'No signal history for this period.','Minggu ini':'This week','Bulan ini':'This month','Pilih periode':'Choose period','BROKER':'BROKER','METODE':'METHOD','Sinyal XAUUSD':'XAUUSD Signals','LEVEL HARGA':'PRICE LEVELS','INFORMASI SINYAL':'SIGNAL INFORMATION','Entry referensi':'Reference entry','Stop Loss':'Stop Loss','Waktu candle sinyal':'Signal candle time','Entry eksekusi forward test':'Forward-test execution entry','Waktu entry eksekusi':'Execution entry time','Harga keluar':'Exit price','Alasan keluar':'Exit reason','Hasil evaluasi (R)':'Evaluation result (R)','TP1 tercapai':'TP1 reached','TP2 tercapai':'TP2 reached','TP3 tercapai':'TP3 reached','CANDLE PEMBENTUK SINYAL':'SIGNAL-FORMING CANDLE','KONFIRMASI GFC H1':'GFC H1 CONFIRMATION','Close H1 hari sebelumnya':'Previous day H1 close','Open H1 pertama':'First H1 open','Close H1 pertama':'First H1 close','Close H1 kedua':'Second H1 close','Open H1 ketiga / Entry':'Third H1 open / Entry','Ukuran pip':'Pip size','Target TP':'TP targets','Sinyal dibuat':'Signal created','Sinyal diperbarui':'Signal updated','Sinyal ditutup':'Signal closed','Timeframe':'Timeframe','Hasil pip':'Pip result','Waktu dibuat':'Created at','Waktu diperbarui':'Updated at','Waktu ditutup':'Closed at','Entry':'Entry','Status':'Status','Metode':'Method','Setup zona':'Zone setup','Risiko harga':'Price risk','Konfluensi H1/H4':'H1/H4 confluence','Versi mesin':'Engine version','BELUM ADA':'NOT AVAILABLE','AKTIF':'ACTIVE','TP1 TERCAPAI':'TP1 REACHED','TP2 TERCAPAI':'TP2 REACHED','TP3 SELESAI':'TP3 COMPLETED','STOP LOSS':'STOP LOSS','DIBATALKAN':'CANCELLED','DITUTUP':'CLOSED'};
  return en[id] ?? id;
 }
 
@@ -355,14 +355,14 @@ class _SignalsPage extends StatelessWidget {
         if (!loading && payload.isNotEmpty && !allowed)
           _Notice(text: _accessMessage(member), icon: Icons.lock_outline),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          const Text('Sinyal XAUUSD', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFF17213A))),
+          Text(_tx('Sinyal XAUUSD'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFF17213A))),
           TextButton(onPressed: onRefresh, child: const Text('Perbarui')),
         ]),
         if (loading) const Center(child: Padding(padding: EdgeInsets.all(28), child: CircularProgressIndicator()))
         else if (signals.isEmpty) const _EmptyCard(message: 'Data sinyal belum tersedia. Perbarui kembali setelah data harga dimuat.')
         else ...signals.map((item) => _SignalCard(data: Map<String, dynamic>.from(item as Map))),
         const SizedBox(height: 18),
-        const Text('Timeframe sinyal', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+        Text(_tx('Timeframe sinyal'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
         const SizedBox(height: 10),
         const Row(children: [
           Expanded(child: _TimeframeChip(value: 'H1', description: 'GFC')),
@@ -866,7 +866,7 @@ class _PriceLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 3),
-    child: Row(children: [Expanded(child: Text(label, style: const TextStyle(color: Color(0xFF6D778A), fontSize: 12))), Text(value?.toString() ?? '-', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13))]),
+    child: Row(children: [Expanded(child: Text(_tx(label), style: const TextStyle(color: Color(0xFF6D778A), fontSize: 12))), Text(value?.toString() ?? '-', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13))]),
   );
 }
 
@@ -1036,7 +1036,7 @@ class _HistoryPageState extends State<_HistoryPage> {
               subtitle: Text('H1 • GFC • ${_dateTime(row['generated_at'])}', style: const TextStyle(fontSize: 10)),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-                  Text(_signalStatus(row['status']), style: TextStyle(color: _signalStatusColor(row['status']), fontSize: 9, fontWeight: FontWeight.w900)),
+                  Text(_tx(_signalStatus(row['status'])), style: TextStyle(color: _signalStatusColor(row['status']), fontSize: 9, fontWeight: FontWeight.w900)),
                   if (result.isNotEmpty) Text(result, style: TextStyle(color: _signalStatusColor(row['status']), fontSize: 10, fontWeight: FontWeight.w800)),
                 ]),
                 const SizedBox(width: 5),
@@ -1284,7 +1284,7 @@ class _InfoTile extends StatelessWidget {
     padding: EdgeInsets.all(compact ? 8 : 15),
     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE4E8F0))),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 7 : 10, color: const Color(0xFF7A8495), fontWeight: FontWeight.w800, letterSpacing: .3)),
+      Text(_tx(label), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 7 : 10, color: const Color(0xFF7A8495), fontWeight: FontWeight.w800, letterSpacing: .3)),
       SizedBox(height: compact ? 2 : 5),
       Text(value, maxLines: 2, softWrap: true, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 12 : valueFontSize, color: valueColor ?? const Color(0xFF17213A), fontWeight: FontWeight.w900, height: 1.12)),
     ]),
@@ -1316,7 +1316,7 @@ class _EmptyCard extends StatelessWidget {
     child: Column(children: [
       const Icon(Icons.sensors_off_rounded, size: 36, color: Color(0xFF9AA5B8)),
       const SizedBox(height: 10),
-      const Text('Belum tersedia', style: TextStyle(fontWeight: FontWeight.w800)),
+      Text(_tx('Belum tersedia'), style: const TextStyle(fontWeight: FontWeight.w800)),
       const SizedBox(height: 6),
       Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF6D778A), height: 1.45, fontSize: 12)),
     ]),
