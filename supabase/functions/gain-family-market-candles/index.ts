@@ -53,6 +53,7 @@ Deno.serve(async(req:Request)=>{
   const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
   if(req.method!=="GET")return json({error:"method_not_allowed"},405);
   let cachedFallback:any[]=[];
+  let fallbackSymbol="XAUUSD",fallbackTimeframe="M15";
   try{
     const token=(req.headers.get("Authorization")??"").replace(/^Bearer\s+/i,"").trim();
     if(!token)return json({error:"Sesi login diperlukan."},401);
