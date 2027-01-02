@@ -31,20 +31,18 @@ Deno.serve(async(req:Request)=>{
     const payload=await get(host,"/v1/market-data/accounts/"+account+"/candles?"+q.toString(),api,key);
     const rows=(Array.isArray(payload?.candles)?payload.candles:[]).flatMap((c:Record<string,unknown>)=>{
      const ms=stampOf(c.time),bid=c.bid as Record<string,unknown>,ask=c.ask as Record<string,unknown>;
-     if(!Number.isFinite(ms)||!bid||!ask||ms+sec*1000>Date.now())return[];
+     if(!Number.isFinite(ms)||!bid||!ask||(ms+sec*1000>Date.now()&&tf!=="H1"))return[];
      const px:Record<string,number>={};for(const k of ["open","high","low","close"]){const b=Number(bid[k]),a=Number(ask[k]);if(!Number.isFinite(b)||!Number.isFinite(a))return[];px[k]=(a+b)/2;}
      if(Object.values(px).some(v=>v<=0))return[];
-     return[{symbol,timeframe:tf,candle_open:new Date(ms).toISOString(),candle_close:new Date(ms+sec*1000).toISOString(),open_price:px.open,high_price:px.high,low_price:px.low,close_price:px.close,tick_count:Number(c.volume??0)||0,source:"exness"}];
+     return[{symbol,timeframe:tf,candle_open:new Date(ms).toISOString(),candle_close:new Date(Math.min(ms+sec*1000,Date.now())).toISOString(),open_price:px.open,high_price:px.high,low_price:px.low,close_price:px.close,tick_count:Number(c.volume??0)||0,source:"exness"}];
     }).sort((a:any,b:any)=>a.candle_open.localeCompare(b.candle_open));
     if(rows.length){const {error}=await db.from("market_candles").upsert(rows,{onConflict:"symbol,timeframe,candle_open"});if(error)throw error;counts[tf]=rows.length;latest[tf]=rows.at(-1).candle_close;}else counts[tf]=0;
    }catch(e){const detail=e instanceof Error?e.message:(typeof e==="string"?e:JSON.stringify(e)??String(e));errors[tf]=detail;if(/HTTP 429|429/.test(detail))break;}
   }
   const stamp=new Date().toISOString();
   await db.from("worker_status").upsert({worker_name:"exness-xauusd",connection_state:Object.keys(latest).length?"connected":"degraded",last_candle_at:latest.M15??null,last_error_code:Object.keys(errors).length?Object.values(errors).join("; ").slice(0,500):null,updated_at:stamp},{onConflict:"worker_name"});
-  const historical=await fetch(url+"/functions/v1/gain-family-historical-backfill",{method:"POST",headers:{"Content-Type":"application/json","x-worker-token":incoming},body:JSON.stringify({source:"scheduled_worker"})}),hist=await historical.json().catch(()=>({error:"invalid_historical_response"}));
-  if(!historical.ok)throw new Error("Historical backfill HTTP "+historical.status);
   const engine=await fetch(url+"/functions/v1/gain-family-signal-engine",{method:"POST",headers:{"Content-Type":"application/json","x-worker-token":incoming},body:JSON.stringify({source:"scheduled_worker"})}),engineBody=await engine.json().catch(()=>({error:"invalid_engine_response"}));
   if(!engine.ok&&engine.status!==409)throw new Error("Signal engine HTTP "+engine.status);
-  return out({ok:true,source:"Supabase scheduled Edge Function",symbol,timeframes_requested:toSync,candles:counts,latest,errors,historical_backfill:hist,signal_engine:engineBody,updated_at:stamp});
+  return out({ok:true,source:"Supabase scheduled Edge Function",symbol,timeframes_requested:toSync,candles:counts,latest,errors,signal_engine:engineBody,updated_at:stamp});
  }catch(e){const message=e instanceof Error?e.message:"unknown";console.error("gain-family-supabase-worker",message);if(message.includes("Exness API HTTP 429"))return out({ok:true,exness_sync:"rate_limited",retry:"next_cron",notice:"Exness rate limited; cached candles remain available."});return out({error:"worker_failed",detail:message},502);}
 });
