@@ -416,16 +416,33 @@ class _MarketChartCard extends StatefulWidget {
 }
 class _MarketChartCardState extends State<_MarketChartCard> {
   List<String> get _timeframes => (widget.config['chart_timeframes'] as List? ?? ['M1','M5','M15','M30','H1','H4','D1']).map((e) => e.toString()).where((e) => ['M1','M5','M15','M30','H1','H4','D1'].contains(e)).toList();
+  static const Map<String, int> _secondsByTimeframe = {'M1':60,'M5':300,'M15':900,'M30':1800,'H1':3600,'H4':14400,'D1':86400};
   String _timeframe = 'M15';
   List<Map<String, dynamic>> _candles = [];
-  bool _loading = true;
+  bool _loading = true, _streamConnected = false, _disposed = false;
   String? _error, _updatedAt;
   Timer? _timer;
+  WebSocket? _socket;
+  int _retrySeconds = 2;
   double _zoom = 1, _pan = 0;
+
   @override
-  void initState() { super.initState(); _load(); _timer = Timer.periodic(Duration(seconds: (int.tryParse(widget.config['chart_refresh_seconds']?.toString() ?? '') ?? 20).clamp(5, 120).toInt()), (_) => _load(silent: true)); }
+  void initState() {
+    super.initState();
+    _load();
+    final refreshSeconds = (int.tryParse(widget.config['chart_refresh_seconds']?.toString() ?? '') ?? 60).clamp(30, 120).toInt();
+    _timer = Timer.periodic(Duration(seconds: refreshSeconds), (_) => _load(silent: true));
+    _connectLiveStream();
+  }
+
   @override
-  void dispose() { _timer?.cancel(); super.dispose(); }
+  void dispose() {
+    _disposed = true;
+    _timer?.cancel();
+    _socket?.close();
+    super.dispose();
+  }
+
   Future<void> _load({bool silent = false}) async {
     final token = Supabase.instance.client.auth.currentSession?.accessToken;
     if (token == null) return;
@@ -446,18 +463,132 @@ class _MarketChartCardState extends State<_MarketChartCard> {
       final data = jsonDecode(body) as Map<String, dynamic>;
       final rows = (data['candles'] as List? ?? []).map((item) => Map<String, dynamic>.from(item as Map)).toList();
       if (!mounted) return;
-      setState(() { _candles = rows; _updatedAt = data['updated_at']?.toString();
+      if (rows.isNotEmpty && _candles.isNotEmpty) {
+        final live = _candles.last;
+        final liveStart = int.tryParse(live['start'].toString()) ?? 0;
+        final historyStart = int.tryParse(rows.last['start'].toString()) ?? 0;
+        if (liveStart >= historyStart) {
+          if (liveStart == historyStart) {
+            rows[rows.length - 1] = {
+              ...rows.last,
+              'high': (double.tryParse(rows.last['high'].toString()) ?? 0) > (double.tryParse(live['high'].toString()) ?? 0) ? rows.last['high'] : live['high'],
+              'low': (double.tryParse(rows.last['low'].toString()) ?? 0) < (double.tryParse(live['low'].toString()) ?? 0) ? rows.last['low'] : live['low'],
+              'close': live['close'],
+              'ticks': live['ticks'] ?? rows.last['ticks'] ?? 0,
+            };
+          } else {
+            rows.add(live);
+          }
+        }
+      }
+      setState(() {
+        _candles = rows.length > 300 ? rows.sublist(rows.length - 300) : rows;
+        _updatedAt = data['updated_at']?.toString();
         _error = rows.isEmpty ? 'Belum ada candle dari Exness untuk timeframe ini.' : null;
-        _loading = false; _pan = 0; });
+        _loading = false;
+        if (!silent) _pan = 0;
+      });
     } catch (e) {
       if (mounted) setState(() { _error = e.toString().replaceFirst('Exception: ', ''); _loading = false; });
-    } finally { client.close(force: true); }
+    } finally {
+      client.close(force: true);
+    }
   }
+
+  Future<void> _connectLiveStream() async {
+    while (!_disposed) {
+      WebSocket? connection;
+      try {
+        final token = Supabase.instance.client.auth.currentSession?.accessToken;
+        if (token == null) {
+          await Future.delayed(const Duration(seconds: 5));
+          continue;
+        }
+        final streamUri = Uri.parse(supabaseUrl.replaceFirst('https://', 'wss://') + '/functions/v1/gain-family-market-stream');
+        connection = await WebSocket.connect(
+          streamUri.toString(),
+          headers: {
+            HttpHeaders.authorizationHeader: 'Bearer $token',
+            'apikey': supabasePublishableKey,
+          },
+        ).timeout(const Duration(seconds: 20));
+        if (_disposed) {
+          await connection.close();
+          break;
+        }
+        _socket = connection;
+        _retrySeconds = 2;
+        if (mounted) setState(() => _streamConnected = true);
+        await for (final message in connection) {
+          if (_disposed) break;
+          _applyLiveTick(message);
+        }
+      } catch (_) {
+        // The REST candle history remains available while the live stream reconnects.
+      } finally {
+        if (identical(_socket, connection)) _socket = null;
+        try { await connection?.close(); } catch (_) {}
+        if (mounted && !_disposed) setState(() => _streamConnected = false);
+      }
+      if (!_disposed) {
+        await Future.delayed(Duration(seconds: _retrySeconds));
+        _retrySeconds = (_retrySeconds * 2).clamp(2, 30);
+      }
+    }
+  }
+
+  void _applyLiveTick(dynamic raw) {
+    try {
+      final message = jsonDecode(raw.toString());
+      if (message is! Map || message['type'] != 'tick') return;
+      final bid = double.tryParse(message['bid'].toString());
+      final ask = double.tryParse(message['ask'].toString());
+      final mid = double.tryParse(message['mid']?.toString() ?? '');
+      final price = mid ?? (bid != null && ask != null ? (bid + ask) / 2 : null);
+      if (price == null || !price.isFinite || price <= 0) return;
+
+      final rawTime = message['timestamp']?.toString();
+      final parsedTime = rawTime == null ? null : DateTime.tryParse(rawTime);
+      final tickTime = (parsedTime ?? DateTime.now()).toUtc();
+      final seconds = _secondsByTimeframe[_timeframe] ?? 900;
+      final tickEpoch = tickTime.millisecondsSinceEpoch ~/ 1000;
+      final candleStart = (tickEpoch ~/ seconds) * seconds;
+      final candles = _candles.map((c) => Map<String, dynamic>.from(c)).toList();
+
+      if (candles.isEmpty) {
+        candles.add({'start': candleStart, 'open': price, 'high': price, 'low': price, 'close': price, 'ticks': 1});
+      } else {
+        final last = candles.last;
+        final lastStart = int.tryParse(last['start'].toString()) ?? 0;
+        if (candleStart < lastStart) return;
+        if (candleStart == lastStart) {
+          final high = double.tryParse(last['high'].toString()) ?? price;
+          final low = double.tryParse(last['low'].toString()) ?? price;
+          last['high'] = high > price ? high : price;
+          last['low'] = low < price ? low : price;
+          last['close'] = price;
+          last['ticks'] = (int.tryParse(last['ticks']?.toString() ?? '') ?? 0) + 1;
+        } else {
+          candles.add({'start': candleStart, 'open': price, 'high': price, 'low': price, 'close': price, 'ticks': 1});
+        }
+      }
+      if (candles.length > 300) candles.removeRange(0, candles.length - 300);
+      if (mounted) setState(() {
+        _candles = candles;
+        _updatedAt = tickTime.toIso8601String();
+        _error = null;
+      });
+    } catch (_) {
+      // Ignore acknowledgements, keep-alives, and malformed frames.
+    }
+  }
+
   void _changeTimeframe(String value) {
     if (_timeframe == value) return;
     setState(() { _timeframe = value; _candles = []; _loading = true; _error = null; _zoom = 1; _pan = 0; });
     _load();
   }
+
   @override
   Widget build(BuildContext context) {
     final last = _candles.isEmpty ? null : _candles.last;
@@ -467,8 +598,9 @@ class _MarketChartCardState extends State<_MarketChartCard> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           const Expanded(child: Text('CHART XAUUSD', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: .7))),
-          const Icon(Icons.circle, color: Color(0xFF16845B), size: 8), const SizedBox(width: 5),
-          const Text('EXNESS', style: TextStyle(fontSize: 10, color: Color(0xFF16845B), fontWeight: FontWeight.w900)),
+          Icon(Icons.circle, color: _streamConnected ? const Color(0xFF16845B) : const Color(0xFFB78127), size: 8),
+          const SizedBox(width: 5),
+          Text(_streamConnected ? 'LIVE' : 'EXNESS', style: TextStyle(fontSize: 10, color: _streamConnected ? const Color(0xFF16845B) : const Color(0xFFB78127), fontWeight: FontWeight.w900)),
           IconButton(onPressed: _loading ? null : () => _load(), icon: const Icon(Icons.refresh, size: 19), tooltip: 'Perbarui chart'),
         ]),
         if (last != null) Text('Harga terakhir ' + _price(last['close']) + ' • ' + _timeframe,
@@ -497,7 +629,7 @@ class _MarketChartCardState extends State<_MarketChartCard> {
           const Expanded(child: Text('Geser chart untuk melihat histori • Cubit untuk zoom', style: TextStyle(fontSize: 10, color: Color(0xFF7A8495)))),
           Text(_dateTime(_updatedAt), style: const TextStyle(fontSize: 10, color: Color(0xFF7A8495))),
         ]),
-        const Text('Sumber: Exness Trading API • TF tinggi dapat diagregasi dari TF lebih rendah.', style: TextStyle(fontSize: 10, color: Color(0xFF7A8495))),
+        const Text('Live tick Exness Trading API • TF tinggi dapat diagregasi dari TF lebih rendah.', style: TextStyle(fontSize: 10, color: Color(0xFF7A8495))),
       ]),
     );
   }
