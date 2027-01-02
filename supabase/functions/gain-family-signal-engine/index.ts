@@ -30,10 +30,13 @@ function findZones(c:Candle[],tf:string,lookback=160):Zone[]{
 }
 function rejection(c:Candle,z:Zone){return z.type==="DEMAND"?c.low_price<=z.proximal&&c.low_price>=z.distal&&c.close_price>z.proximal&&c.close_price>c.open_price:c.high_price>=z.proximal&&c.high_price<=z.distal&&c.close_price<z.proximal&&c.close_price<c.open_price;}
 function targets(entry:number,risk:number,direction:"BUY"|"SELL",opposing:Zone[]){
- const candidates=opposing.map(z=>direction==="BUY"?z.proximal:z.proximal).filter(v=>direction==="BUY"?v>entry:v<entry).sort((a,b)=>direction==="BUY"?a-b:b-a);
- const dist=candidates.length?Math.abs(candidates[0]-entry):Infinity;
- const t1R=Number.isFinite(dist)&&dist>risk*.9?Math.min(1.5,dist/risk*.9):1;
- return [t1R,Math.max(2,t1R+.5),Math.max(3,t1R+1)].map((r,i)=>({price:direction==="BUY"?entry+r*risk:entry-r*risk,r_multiple:r,level:"TP"+(i+1)}));
+ const candidates=opposing.map(z=>z.proximal).filter(v=>direction==="BUY"?v>entry:v<entry).sort((a,b)=>direction==="BUY"?a-b:b-a);
+ if(!candidates.length)return [1,2,3].map((r,i)=>({price:direction==="BUY"?entry+r*risk:entry-r*risk,r_multiple:r,level:"TP"+(i+1)}));
+ const cap=Math.min(3,Math.abs(candidates[0]-entry)/risk*.9);
+ if(cap<1.2)return [];
+ const t3=cap,t2=Math.min(2,t3*.75),t1=Math.min(1,t2*.75);
+ if(t1<.65)return [];
+ return [t1,t2,t3].map((r,i)=>({price:direction==="BUY"?entry+r*risk:entry-r*risk,r_multiple:r,level:"TP"+(i+1)}));
 }
 Deno.serve(async(req:Request)=>{
  const json=(v:unknown,s=200)=>new Response(JSON.stringify(v),{status:s,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
@@ -66,7 +69,7 @@ Deno.serve(async(req:Request)=>{
   const {data:existing,error:existingErr}=await db.from("signals").select("id,rationale_internal").eq("timeframe",entryTf).eq("strategy_code","SUPPLY_DEMAND_V1").order("generated_at",{ascending:false}).limit(1);if(existingErr)throw existingErr;
   const already=(existing?.[0]?.rationale_internal?.signal_bar_at===last.candle_open);
   let created=null;
-  if(zone&&direction&&risk>0&&!already&&(active??[]).length===0){
+  if(zone&&direction&&risk>0&&tp.length===3&&!already&&(active??[]).length===0){
    const sameH1=h1zones.filter(z=>z.type===zone.type&&entry>=Math.min(z.proximal,z.distal)-riskAtr*2&&entry<=Math.max(z.proximal,z.distal)+riskAtr*2).length>0;
    const sameH4=h4zones.filter(z=>z.type===zone.type&&entry>=Math.min(z.proximal,z.distal)-riskAtr*3&&entry<=Math.max(z.proximal,z.distal)+riskAtr*3).length>0;
    const row={symbol,direction,timeframe:entryTf,entry_price:entry,stop_loss:sl,take_profits:tp,status:"active",strategy_code:"SUPPLY_DEMAND_V1",generated_at:last.candle_close,rationale_internal:{setup:"SUPPLY_DEMAND_RETEST_REJECTION",zone_type:zone.type,zone,signal_bar:{open:last.open_price,high:last.high_price,low:last.low_price,close:last.close_price},signal_bar_at:last.candle_open,entry_basis:"M15 closed-candle rejection",entry_timeframe:entryTf,confirmation_timeframe:confirmTf,trend_timeframe:trendTf,higher_timeframe_confluence:{[confirmTf]:sameH1,[trendTf]:sameH4},opposing_zones:allOpposing.slice(0,5),risk_distance:risk,sl_buffer:buffer,source:"Exness candles in Supabase",engine_version:"supply-demand-1.0.0",is_historical:false}};

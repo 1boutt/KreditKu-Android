@@ -26,7 +26,15 @@ function findZones(c:Candle[],tf:string,lookback=140):Zone[]{
  return out.sort((a,b)=>Date.parse(b.formed_at)-Date.parse(a.formed_at)).slice(0,25);
 }
 function rejection(c:Candle,z:Zone){return z.type==="DEMAND"?c.low_price<=z.proximal&&c.low_price>=z.distal&&c.close_price>z.proximal&&c.close_price>c.open_price:c.high_price>=z.proximal&&c.high_price<=z.distal&&c.close_price<z.proximal&&c.close_price<c.open_price;}
-function buildTargets(entry:number,risk:number,direction:"BUY"|"SELL",opposing:Zone[]){const xs=opposing.map(z=>z.proximal).filter(v=>direction==="BUY"?v>entry:v<entry).sort((a,b)=>direction==="BUY"?a-b:b-a),distance=xs.length?Math.abs(xs[0]-entry):Infinity;const r1=Number.isFinite(distance)&&distance>risk*.9?Math.min(1.5,distance/risk*.9):1;return [r1,Math.max(2,r1+.5),Math.max(3,r1+1)].map((r,i)=>({price:direction==="BUY"?entry+r*risk:entry-r*risk,r_multiple:r,level:"TP"+(i+1)}));}
+function buildTargets(entry:number,risk:number,direction:"BUY"|"SELL",opposing:Zone[]){
+ const xs=opposing.map(z=>z.proximal).filter(v=>direction==="BUY"?v>entry:v<entry).sort((a,b)=>direction==="BUY"?a-b:b-a);
+ if(!xs.length)return [1,2,3].map((r,i)=>({price:direction==="BUY"?entry+r*risk:entry-r*risk,r_multiple:r,level:"TP"+(i+1)}));
+ const cap=Math.min(3,Math.abs(xs[0]-entry)/risk*.9);
+ if(cap<1.2)return [];
+ const t3=cap,t2=Math.min(2,t3*.75),t1=Math.min(1,t2*.75);
+ if(t1<.65)return [];
+ return [t1,t2,t3].map((r,i)=>({price:direction==="BUY"?entry+r*risk:entry-r*risk,r_multiple:r,level:"TP"+(i+1)}));
+}
 Deno.serve(async(req:Request)=>{
  const json=(v:unknown,s=200)=>new Response(JSON.stringify(v),{status:s,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
  if(req.method!=="POST")return json({error:"method_not_allowed"},405);
@@ -54,7 +62,7 @@ Deno.serve(async(req:Request)=>{
    const hZones=[...findZones(h1Before,confirmTf),...findZones(h4Before,trendTf)],opposing=hZones.concat(zones).filter(z=>z.type!==(zone.type));
    const nearZone=(z:Zone)=>entry>=Math.min(z.proximal,z.distal)-risk*2&&entry<=Math.max(z.proximal,z.distal)+risk*2;
    const confluence={[confirmTf]:hZones.some(z=>z.timeframe===confirmTf&&z.type===zone.type&&nearZone(z)),[trendTf]:hZones.some(z=>z.timeframe===trendTf&&z.type===zone.type&&nearZone(z))};
-   const tps=buildTargets(entry,risk,direction,opposing);
+   const tps=buildTargets(entry,risk,direction,opposing);if(tps.length!==3)continue;
    let tp1=false,tp2=false,tp3=false,closedAt=m15.at(-1)!.candle_close,exitPrice=m15.at(-1)!.close_price,exitReason="BACKTEST_WINDOW_END",resolvedAt=m15.length-1;
    let realizedR=0;
    for(let j=i+1;j<m15.length;j++){
