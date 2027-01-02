@@ -21,7 +21,7 @@ Deno.serve(async(req:Request)=>{
   const cfg=cfgRow.config??{},symbol=String(cfg.signal_symbol??cfg.market_symbol??"XAUUSD"),configured=Array.isArray(cfg.chart_timeframes)?cfg.chart_timeframes.map((x:unknown)=>String(x).toUpperCase()).filter((x:string)=>x in TF):Object.keys(TF);
   const {data:latestKnown,error:latestErr}=await db.from("market_candles").select("candle_close").eq("symbol",symbol).order("candle_close",{ascending:false}).limit(1).maybeSingle();if(latestErr)throw latestErr;
   const nowMs=Date.now(),knownMs=latestKnown?.candle_close?Date.parse(latestKnown.candle_close):0,utc=new Date(nowMs),day=utc.getUTCDay(),hour=utc.getUTCHours(),likelyMarketOpen=(day>=1&&day<=4)||(day===5&&hour<22)||(day===0&&hour>=21),anchorMs=likelyMarketOpen?nowMs:(knownMs>0?knownMs:nowMs);
-  const secondary=configured.filter((x:string)=>x!=="M15"),slot=Math.floor(nowMs/120000)%Math.max(1,secondary.length),toSync=[...(configured.includes("M15")?["M15"]:[]),...(secondary[slot]?[secondary[slot]]:[])];
+  const secondary=configured.filter((x:string)=>x!=="M15"&&x!=="H1"),slot=Math.floor(nowMs/120000)%Math.max(1,secondary.length),toSync=[...new Set([...(configured.includes("M15")?["M15"]:[]),"H1",...(secondary[slot]?[secondary[slot]]:[])])];
   const key=await keyFor(privateKey),gateway=origin(discovery),disc=await get(gateway,"/v1/trading/access-point?account_id="+encodeURIComponent(account),api,key),host=origin(String(disc.access_point??""));
   const counts:Record<string,number>={},latest:Record<string,string>={},errors:Record<string,string>={};
   for(const tf of toSync){
