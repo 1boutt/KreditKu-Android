@@ -1034,15 +1034,14 @@ class _HistoryPageState extends State<_HistoryPage> {
               childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
               title: Text('${row['symbol'] ?? 'XAUUSD'} • ${row['direction'] ?? '-'}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
               subtitle: Text('H1 • GFC • ${_dateTime(row['generated_at'])}', style: const TextStyle(fontSize: 10)),
-              trailing: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
-                children: [
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
                   Text(_signalStatus(row['status']), style: TextStyle(color: _signalStatusColor(row['status']), fontSize: 9, fontWeight: FontWeight.w900)),
                   if (result.isNotEmpty) Text(result, style: TextStyle(color: _signalStatusColor(row['status']), fontSize: 10, fontWeight: FontWeight.w800)),
-                ],
-              ),
+                ]),
+                const SizedBox(width: 5),
+                const Icon(Icons.chevron_right_rounded, color: Color(0xFF8A93A3), size: 20),
+              ]),
               children: [
                 _PriceLine(label: 'Timeframe', value: row['timeframe']),
                 _PriceLine(label: 'Metode', value: 'GFC (Gain Family Candle)'),
