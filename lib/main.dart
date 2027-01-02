@@ -216,7 +216,7 @@ class _GainHomePageState extends State<GainHomePage> {
     super.initState();
     _refresh();
     _pollTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-      if (mounted && !_loading) _refresh();
+      if (mounted && !_loading) _refresh(showLoading: false);
     });
   }
 
@@ -226,8 +226,8 @@ class _GainHomePageState extends State<GainHomePage> {
     super.dispose();
   }
 
-  Future<void> _refresh() async {
-    setState(() { _loading = true; _error = null; });
+  Future<void> _refresh({bool showLoading = true}) async {
+    if (showLoading) setState(() { _loading = true; _error = null; });
     try {
       final response = await Supabase.instance.client.functions.invoke(
         'gain-family-api',
@@ -235,7 +235,7 @@ class _GainHomePageState extends State<GainHomePage> {
       );
       if (response.status < 200 || response.status >= 300) throw Exception('Server mengembalikan status ${response.status}');
       final data = Map<String, dynamic>.from(response.data as Map);
-      if (mounted) setState(() { _payload = data; _loading = false; });
+      if (mounted) setState(() { _payload = data; _loading = false; _error = null; });
     } catch (_) {
       if (mounted) setState(() { _error = 'Belum dapat mengambil data server. Tarik untuk mencoba kembali.'; _loading = false; });
     }
@@ -331,42 +331,9 @@ class _SignalsPage extends StatelessWidget {
         Row(children: const [
           Expanded(child: _InfoTile(label: 'BROKER', value: 'Exness')),
           SizedBox(width: 10),
-          Expanded(child: _InfoTile(label: 'METODE', value: 'GFC (Gain Family Candle)')),
+          Expanded(child: _InfoTile(label: 'METODE', value: 'GFC (Gain Family Candle)', valueFontSize: 11)),
         ]),
         const SizedBox(height: 14),
-        if (payload['performance'] is Map)
-          Builder(builder: (context) {
-            final stats = Map<String, dynamic>.from(payload['performance'] as Map);
-            return Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE4E8F0))),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('STATISTIK SINYAL LIVE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: Color(0xFF6D778A), letterSpacing: .8)),
-                const SizedBox(height: 10),
-                Row(children: [
-                  Expanded(child: _InfoTile(label: 'TOTAL SINYAL', value: '${stats['total'] ?? 0}')),
-                  const SizedBox(width: 7),
-                  Expanded(child: _InfoTile(label: 'BUY', value: '${stats['buy_total'] ?? 0}')),
-                  const SizedBox(width: 7),
-                  Expanded(child: _InfoTile(label: 'SELL', value: '${stats['sell_total'] ?? 0}')),
-                ]),
-                const SizedBox(height: 7),
-                Row(children: [
-                  Expanded(child: _InfoTile(label: 'PROFIT (PIP)', value: '${stats['profit_pips'] ?? 0}')),
-                  const SizedBox(width: 7),
-                  Expanded(child: _InfoTile(label: 'LOSS (PIP)', value: '${stats['loss_pips'] ?? 0}')),
-                  const SizedBox(width: 7),
-                  Expanded(child: _InfoTile(label: 'NETT PROFIT (PIP)', value: '${stats['net_profit_pips'] ?? 0}')),
-                ]),
-                const SizedBox(height: 7),
-                Row(children: [
-                  Expanded(child: _InfoTile(label: 'PROFIT HARGA (%)', value: '${stats['profit_percent'] ?? 0}%')),
-                  const SizedBox(width: 7),
-                  Expanded(child: _InfoTile(label: 'PROFIT FACTOR', value: '${stats['profit_factor'] ?? 0}')),
-                ]),
-              ]),
-            );
-          }),
         const SizedBox(height: 20),
         if (error != null) _Notice(text: error!, icon: Icons.warning_amber_rounded),
         if (!loading && payload.isNotEmpty && !allowed)
@@ -590,7 +557,7 @@ class _SignalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final buy = data['direction'] == 'BUY';
     final color = buy ? const Color(0xFF16845B) : const Color(0xFFC44848);
-    final tp = _takeProfitSummary(data['take_profits']);
+    final targets = data['take_profits'] as List? ?? [];
     return Container(
       margin: const EdgeInsets.only(bottom: 11),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE4E8F0))),
@@ -614,9 +581,9 @@ class _SignalCard extends StatelessWidget {
               Text(_strategyLabel(data['strategy_code']), style: const TextStyle(color: Color(0xFF6D778A), fontWeight: FontWeight.w700, fontSize: 11)),
             ]),
             const SizedBox(height: 10),
-            _PriceLine(label: 'Entry', value: data['entry_price']),
-            _PriceLine(label: 'Stop Loss', value: data['stop_loss']),
-            _PriceLine(label: 'TP1 • TP2 • TP3', value: tp.isEmpty ? '-' : tp),
+            _PriceLine(label: 'Entry', value: _price(data['entry_price'])),
+            _PriceLine(label: 'Stop Loss', value: _price(data['stop_loss'])),
+            for (var i = 0; i < targets.length; i++) _PriceLine(label: 'TP${i + 1}', value: targets[i] is Map ? _price(targets[i]['price']) : _price(targets[i])),
             const SizedBox(height: 8),
             Text('Dibuat: ${_dateTime(data['generated_at'])}', style: const TextStyle(fontSize: 10, color: Color(0xFF8A93A3))),
             const Align(alignment: Alignment.centerRight, child: Text('Ketuk untuk rincian lengkap  ›', style: TextStyle(color: Color(0xFF8A93A3), fontSize: 10))),
@@ -766,6 +733,41 @@ class _PriceLine extends StatelessWidget {
   );
 }
 
+class _PerformancePanel extends StatelessWidget {
+  final Map<String, dynamic> stats;
+  const _PerformancePanel({required this.stats});
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE4E8F0))),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('STATISTIK SINYAL LIVE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: Color(0xFF6D778A), letterSpacing: .8)),
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(child: _InfoTile(label: 'TOTAL SINYAL', value: '${stats['total'] ?? 0}')),
+        const SizedBox(width: 7),
+        Expanded(child: _InfoTile(label: 'BUY', value: '${stats['buy_total'] ?? 0}')),
+        const SizedBox(width: 7),
+        Expanded(child: _InfoTile(label: 'SELL', value: '${stats['sell_total'] ?? 0}')),
+      ]),
+      const SizedBox(height: 7),
+      Row(children: [
+        Expanded(child: _InfoTile(label: 'PROFIT (PIP)', value: '${stats['profit_pips'] ?? 0}')),
+        const SizedBox(width: 7),
+        Expanded(child: _InfoTile(label: 'LOSS (PIP)', value: '${stats['loss_pips'] ?? 0}')),
+        const SizedBox(width: 7),
+        Expanded(child: _InfoTile(label: 'NETT PROFIT (PIP)', value: '${stats['net_profit_pips'] ?? 0}')),
+      ]),
+      const SizedBox(height: 7),
+      Row(children: [
+        Expanded(child: _InfoTile(label: 'PROFIT HARGA (%)', value: '${stats['profit_percent'] ?? 0}%')),
+        const SizedBox(width: 7),
+        Expanded(child: _InfoTile(label: 'PROFIT FACTOR', value: '${stats['profit_factor'] ?? 0}')),
+      ]),
+    ]),
+  );
+}
+
 class _HistoryPage extends StatefulWidget {
   final Map<String, dynamic> payload;
   final bool loading;
@@ -776,7 +778,7 @@ class _HistoryPage extends StatefulWidget {
 
 class _HistoryPageState extends State<_HistoryPage> {
   String _period = 'Semua';
-  DateTime? _selectedDate;
+  DateTimeRange? _range;
 
   List<dynamic> _filteredRows(List<dynamic> rows) {
     final now = DateTime.now();
@@ -785,9 +787,10 @@ class _HistoryPageState extends State<_HistoryPage> {
       final raw = row['generated_at']?.toString();
       final date = raw == null ? null : DateTime.tryParse(raw)?.toLocal();
       if (date == null) return false;
-      if (_period == 'Tanggal') {
-        final selected = _selectedDate;
-        return selected != null && date.year == selected.year && date.month == selected.month && date.day == selected.day;
+      if (_period == 'Rentang' && _range != null) {
+        final start = DateTime(_range!.start.year, _range!.start.month, _range!.start.day);
+        final end = DateTime(_range!.end.year, _range!.end.month, _range!.end.day, 23, 59, 59);
+        return !date.isBefore(start) && !date.isAfter(end);
       }
       if (_period == 'Minggu ini') {
         final start = DateTime(now.year, now.month, now.day).subtract(Duration(days: now.weekday - DateTime.monday));
@@ -801,36 +804,67 @@ class _HistoryPageState extends State<_HistoryPage> {
     }).toList();
   }
 
-  Future<void> _chooseDate() async {
+  void _togglePeriod(String period) {
+    setState(() {
+      if (_period == period) {
+        _period = 'Semua';
+        _range = null;
+      } else {
+        _period = period;
+      }
+    });
+  }
+
+  Future<void> _chooseRange() async {
     final now = DateTime.now();
-    final selected = await showDatePicker(
+    final selected = await showDateRangePicker(
       context: context,
-      initialDate: _selectedDate ?? now,
       firstDate: DateTime(2020),
       lastDate: DateTime(now.year + 1, 12, 31),
+      initialDateRange: _range,
+      helpText: 'PILIH PERIODE RIWAYAT',
+      saveText: 'TERAPKAN',
     );
-    if (selected != null && mounted) setState(() { _selectedDate = selected; _period = 'Tanggal'; });
+    if (!mounted) return;
+    if (selected == null) {
+      if (_period == 'Rentang') setState(() { _period = 'Semua'; _range = null; });
+      return;
+    }
+    setState(() { _range = selected; _period = 'Rentang'; });
+  }
+
+  String _resultPips(Map<String, dynamic> row) {
+    final status = row['status']?.toString().toLowerCase();
+    if (status == 'sl') return '-800 pip';
+    if (status == 'tp1') return '+2000 pip';
+    if (status == 'tp2') return '+4000 pip';
+    if (status == 'tp3') return '+6000 pip';
+    return '';
   }
 
   @override
   Widget build(BuildContext context) {
     final rows = _filteredRows(widget.payload['history'] as List? ?? []);
+    final stats = Map<String, dynamic>.from(widget.payload['performance'] as Map? ?? {});
+    final rangeLabel = _range == null ? 'Pilih periode' : '${_date(_range!.start.toIso8601String())} – ${_date(_range!.end.toIso8601String())}';
     return ListView(
       padding: const EdgeInsets.all(18),
       children: [
         const Text('Riwayat sinyal GFC', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
         const Text('GFC • Gain Family Candle • XAUUSD H1', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12)),
         const SizedBox(height: 14),
+        _PerformancePanel(stats: stats),
+        const SizedBox(height: 14),
         Wrap(spacing: 7, runSpacing: 7, children: [
-          ChoiceChip(label: Text(_selectedDate == null ? 'Pilih tanggal' : _date(_selectedDate!.toIso8601String())), selected: _period == 'Tanggal', onSelected: (_) => _chooseDate()),
-          ChoiceChip(label: const Text('Minggu ini'), selected: _period == 'Minggu ini', onSelected: (_) => setState(() => _period = 'Minggu ini')),
-          ChoiceChip(label: const Text('Bulan ini'), selected: _period == 'Bulan ini', onSelected: (_) => setState(() => _period = 'Bulan ini')),
+          ChoiceChip(label: Text(rangeLabel), selected: _period == 'Rentang', onSelected: (_) => _chooseRange()),
+          ChoiceChip(label: const Text('Minggu ini'), selected: _period == 'Minggu ini', onSelected: (_) => _togglePeriod('Minggu ini')),
+          ChoiceChip(label: const Text('Bulan ini'), selected: _period == 'Bulan ini', onSelected: (_) => _togglePeriod('Bulan ini')),
         ]),
         const SizedBox(height: 12),
         Text('Lihat seluruh riwayat sinyal (${rows.length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFF17213A))),
         const Text('Ketuk setiap sinyal untuk membuka rincian.', style: TextStyle(fontSize: 10, color: Color(0xFF7A8495))),
         const SizedBox(height: 8),
-        if (widget.loading) const Center(child: CircularProgressIndicator())
+        if (widget.loading) const Center(child: Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator()))
         else if (rows.isEmpty) const _EmptyCard(message: 'Belum ada riwayat sinyal pada periode ini.')
         else ...rows.map((item) {
           final row = Map<String, dynamic>.from(item as Map);
@@ -838,6 +872,7 @@ class _HistoryPageState extends State<_HistoryPage> {
           final first = Map<String, dynamic>.from(rationale['first_h1'] as Map? ?? {});
           final second = Map<String, dynamic>.from(rationale['second_h1'] as Map? ?? {});
           final targets = row['take_profits'] as List? ?? [];
+          final result = _resultPips(row);
           return Container(
             margin: const EdgeInsets.only(bottom: 7),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE4E8F0))),
@@ -852,6 +887,7 @@ class _HistoryPageState extends State<_HistoryPage> {
                 _PriceLine(label: 'Timeframe', value: row['timeframe']),
                 _PriceLine(label: 'Metode', value: 'GFC (Gain Family Candle)'),
                 _PriceLine(label: 'Status', value: _signalStatus(row['status'])),
+                if (result.isNotEmpty) _PriceLine(label: 'Hasil pip', value: result),
                 _PriceLine(label: 'Entry', value: _price(row['entry_price'])),
                 _PriceLine(label: 'Stop Loss', value: _price(row['stop_loss'])),
                 for (var i = 0; i < targets.length; i++) _PriceLine(label: 'TP${i + 1}', value: targets[i] is Map ? _price(targets[i]['price']) : _price(targets[i])),
@@ -1078,15 +1114,17 @@ String _date(dynamic value) {
 
 class _InfoTile extends StatelessWidget {
   final String label, value;
-  const _InfoTile({required this.label, required this.value});
+  final double valueFontSize;
+  const _InfoTile({required this.label, required this.value, this.valueFontSize = 17});
   @override
   Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minHeight: 82),
     padding: const EdgeInsets.all(15),
     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE4E8F0))),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: const TextStyle(fontSize: 10, color: Color(0xFF7A8495), fontWeight: FontWeight.w800, letterSpacing: 1)),
-      const SizedBox(height: 6),
-      Text(value, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF17213A))),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Color(0xFF7A8495), fontWeight: FontWeight.w800, letterSpacing: 1)),
+      const SizedBox(height: 5),
+      Text(value, maxLines: 2, softWrap: true, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: valueFontSize, color: const Color(0xFF17213A), fontWeight: FontWeight.w900, height: 1.12)),
     ]),
   );
 }
