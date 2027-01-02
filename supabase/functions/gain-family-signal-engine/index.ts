@@ -11,7 +11,7 @@ Deno.serve(async(req:Request)=>{
   const url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(!url||!service)return json({error:"supabase_not_configured"},503);
   const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}}),db=admin.schema("gain_family"),incoming=req.headers.get("x-worker-token")??"";
   if(incoming){const {data:r,error}=await db.from("worker_runtime").select("worker_token").eq("id",true).maybeSingle();if(error)throw error;if(!r?.worker_token||r.worker_token!==incoming)return json({error:"worker_unauthorized"},401);}
-  else{const token=(req.headers.get("Authorization")??"").replace(/^Bearer\\s+/i,"").trim();if(!token)return json({error:"login_required"},401);const {data,error}=await admin.auth.getUser(token);if(error||!data.user)return json({error:"invalid_session"},401);}
+  else{const token=(req.headers.get("Authorization")??"").replace(/^Bearer\s+/i,"").trim();if(!token)return json({error:"login_required"},401);const {data,error}=await admin.auth.getUser(token);if(error||!data.user)return json({error:"invalid_session"},401);}
   const {data:cfgRow,error:cfgErr}=await db.from("app_config").select("config").eq("config_key","main").single();if(cfgErr)throw cfgErr;
   const cfg=(cfgRow.config??{}) as Record<string,unknown>,symbol=String(cfg.signal_symbol??"XAUUSD"),pip=Number(cfg.gfc_pip_size)||0.01;
   const {data:candles,error}=await db.from("market_candles").select("candle_open,candle_close,open_price,high_price,low_price,close_price").eq("symbol",symbol).eq("timeframe","H1").order("candle_open",{ascending:true}).limit(2000);
