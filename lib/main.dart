@@ -752,23 +752,77 @@ class _PriceLine extends StatelessWidget {
   );
 }
 
-class _HistoryPage extends StatelessWidget {
+class _HistoryPage extends StatefulWidget {
  final Map<String,dynamic> payload; final bool loading;
  const _HistoryPage({required this.payload,required this.loading});
+ @override State<_HistoryPage> createState()=>_HistoryPageState();
+}
+class _HistoryPageState extends State<_HistoryPage> {
+ Map<String,dynamic> _backtest={};
+ List<dynamic> _trades=[];
+ bool _backtestLoading=true;
+ String? _backtestError;
+ @override void initState(){super.initState();_loadBacktest();}
+ Future<void> _loadBacktest() async {
+  try {
+   final response=await Supabase.instance.client.functions.invoke('gain-family-backtest',method:HttpMethod.get);
+   if(response.status<200||response.status>=300) {
+    final body=response.data;
+    throw Exception(body is Map?(body['error']?.toString()??'Backtest belum tersedia.'):'Backtest belum tersedia.');
+   }
+   final data=Map<String,dynamic>.from(response.data as Map);
+   if(!mounted)return;
+   setState(()=>{_backtest=Map<String,dynamic>.from(data['backtest'] as Map? ?? {}),_trades=data['trades'] as List? ?? [],_backtestError=null,_backtestLoading=false});
+  } catch(e) {if(mounted)setState(()=>{_backtestError=e.toString().replaceFirst('Exception: ',''),_backtestLoading=false});}
+ }
  @override Widget build(BuildContext context){
-  final rows=(payload['history'] as List? ?? []);final stats=Map<String,dynamic>.from(payload['performance'] as Map? ?? {});
+  final rows=(widget.payload['history'] as List? ?? []);
+  final stats=Map<String,dynamic>.from(widget.payload['performance'] as Map? ?? {});
   Widget metric(String label,String value,Color color)=>Expanded(child:Container(padding:const EdgeInsets.all(11),decoration:BoxDecoration(color:const Color(0xFFF4F6FA),borderRadius:BorderRadius.circular(11)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:const TextStyle(fontSize:9,color:Color(0xFF6D778A),fontWeight:FontWeight.w800)),const SizedBox(height:5),Text(value,style:TextStyle(fontSize:15,color:color,fontWeight:FontWeight.w900))])));
+  Widget panelTitle(String s)=>Text(s,style:const TextStyle(fontSize:11,color:Color(0xFF6D778A),fontWeight:FontWeight.w900,letterSpacing:.8));
+  final bt=_backtest;
   return ListView(padding:const EdgeInsets.all(18),children:[
    const Text('Riwayat sinyal GFC',style:TextStyle(fontSize:21,fontWeight:FontWeight.w900)),
    const Text('GFC • Gain Family Candle • XAUUSD H1',style:TextStyle(color:Color(0xFF6D778A),fontSize:12)),
    const SizedBox(height:14),
    Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFE4E8F0))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    const Text('STATISTIK SINYAL GFC',style:TextStyle(fontSize:11,color:Color(0xFF6D778A),fontWeight:FontWeight.w900,letterSpacing:.8)),const SizedBox(height:10),
+    panelTitle('STATISTIK SINYAL LIVE'),const SizedBox(height:10),
     Row(children:[metric('TOTAL SINYAL','${stats['total']??0}',const Color(0xFF17213A)),const SizedBox(width:7),metric('KENA TP','${stats['total_tp']??0}',const Color(0xFF16845B)),const SizedBox(width:7),metric('KENA SL','${stats['total_sl']??0}',const Color(0xFFC44848))]),
     const SizedBox(height:7),Row(children:[metric('PROFIT (PIP)','${stats['profit_pips']??0}',const Color(0xFF16845B)),const SizedBox(width:7),metric('PROFIT HARGA (%)','${stats['profit_percent']??0}%',const Color(0xFF16845B))])
    ])),
+   const SizedBox(height:14),
+   Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFE4E8F0))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Row(children:[Expanded(child:panelTitle('BACKTEST HISTORIS GFC')),IconButton(onPressed:_backtestLoading?null:_loadBacktest,icon:const Icon(Icons.refresh_rounded,size:18),tooltip:'Perbarui backtest')]),
+    const Text('Simulasi dari candle H1 tersimpan • terpisah dari hasil sinyal live',style:TextStyle(fontSize:10,color:Color(0xFF7A8495))),
+    const SizedBox(height:10),
+    if(_backtestLoading)const Center(child:Padding(padding:EdgeInsets.all(16),child:CircularProgressIndicator()))
+    else if(_backtestError!=null)Text(_backtestError!,style:const TextStyle(color:Color(0xFFC44848),fontSize:12))
+    else if(bt.isEmpty)const Text('Data candle belum cukup untuk backtest.',style:TextStyle(color:Color(0xFF6D778A),fontSize:12))
+    else ...[
+     Text('Periode: ${_dateTime(bt['period_start'])} — ${_dateTime(bt['period_end'])}',style:const TextStyle(fontSize:10,color:Color(0xFF7A8495))),
+     const SizedBox(height:10),
+     Row(children:[metric('TOTAL SETUP','${bt['total_signals']??0}',const Color(0xFF17213A)),const SizedBox(width:7),metric('WIN RATE','${bt['win_rate_percent']??0}%',const Color(0xFF16845B)),const SizedBox(width:7),metric('NET PROFIT','${bt['net_profit_pips']??0} pip',const Color(0xFF16845B))]),
+     const SizedBox(height:7),
+     Row(children:[metric('BUY / SELL','${bt['buy_signals']??0} / ${bt['sell_signals']??0}',const Color(0xFF17213A)),const SizedBox(width:7),metric('TP3 / SL','${bt['tp3_hits']??0} / ${bt['sl_hits']??0}',const Color(0xFF16845B)),const SizedBox(width:7),metric('MAX DRAWDOWN','${bt['max_drawdown_pips']??0} pip',const Color(0xFFC44848))]),
+     const SizedBox(height:7),
+     Row(children:[metric('TP1 / TP2','${bt['tp1_hits']??0} / ${bt['tp2_hits']??0}',const Color(0xFF16845B)),const SizedBox(width:7),metric('PROFIT FACTOR','${bt['profit_factor']??'-'}',const Color(0xFF17213A)),const SizedBox(width:7),metric('AVG / TRADE','${bt['average_pips_per_closed_trade']??0} pip',const Color(0xFF17213A))]),
+     const SizedBox(height:10),
+     const Text('Aturan yang diuji',style:TextStyle(fontSize:11,fontWeight:FontWeight.w900,color:Color(0xFF17213A))),
+     const Text('BUY jika Close H1 kedua > Close H1 pertama; SELL jika lebih rendah. Entry pada Open H1 ketiga. SL pada Close H1 pertama dengan buffer 1 pip. TP1/TP2/TP3: 20/40/60 pip.',style:TextStyle(fontSize:11,color:Color(0xFF526078),height:1.45)),
+     const SizedBox(height:7),
+     const Text('Catatan: simulasi memakai candle OHLC, SL diprioritaskan bila SL dan TP tersentuh dalam candle yang sama. TP1/TP2 adalah milestone; hasil akhir dihitung pada TP3 atau SL, tanpa simulasi partial close. Belum termasuk spread, komisi, swap, dan slippage.',style:TextStyle(fontSize:10,color:Color(0xFF7A8495),height:1.45)),
+    ]
+   ])),
+   const SizedBox(height:14),
+   if(!_backtestLoading&&_trades.isNotEmpty)...[
+    const Text('DETAIL TRANSAKSI BACKTEST',style:TextStyle(fontSize:12,fontWeight:FontWeight.w900,color:Color(0xFF17213A))),
+    const SizedBox(height:8),
+    ..._trades.take(50).map((item){final t=Map<String,dynamic>.from(item as Map);final win=t['status']=='TP3';final open=t['status']=='OPEN';return Container(margin:const EdgeInsets.only(bottom:7),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(12),border:Border.all(color:const Color(0xFFE4E8F0))),child:ListTile(dense:true,title:Text('${t['direction']} • ${t['day']}',style:const TextStyle(fontWeight:FontWeight.w800,fontSize:12)),subtitle:Text('Entry ${_price(t['entry'])} • SL ${_price(t['stop_loss'])} • TP3 ${_price(t['tp3'])}',style:const TextStyle(fontSize:10)),trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.end,children:[Text(t['status'].toString(),style:TextStyle(fontSize:10,fontWeight:FontWeight.w900,color:open?const Color(0xFFB78127):win?const Color(0xFF16845B):const Color(0xFFC44848))),Text('${t['realized_pips']} pip',style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700))])));})
+   ],
    const SizedBox(height:16),
-   if(loading)const Center(child:CircularProgressIndicator()) else if(rows.isEmpty)const _EmptyCard(message:'Belum ada riwayat GFC. Sinyal yang selesai akan tercatat di sini.'),
+   const Text('RIWAYAT SINYAL LIVE',style:TextStyle(fontSize:12,fontWeight:FontWeight.w900,color:Color(0xFF17213A))),
+   const SizedBox(height:8),
+   if(widget.loading)const Center(child:CircularProgressIndicator()) else if(rows.isEmpty)const _EmptyCard(message:'Belum ada riwayat GFC live.'),
    ...rows.map((item){final row=Map<String,dynamic>.from(item as Map);return Container(margin:const EdgeInsets.only(bottom:8),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(13),border:Border.all(color:const Color(0xFFE4E8F0))),child:ListTile(onTap:()=>_showSignalDetails(context,row),title:Text('${row['symbol']??'XAUUSD'} • ${row['direction']??'-'}',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('H1 • GFC • ${_dateTime(row['generated_at'])}'),trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.end,children:[Text(_signalStatus(row['status']),style:TextStyle(color:_signalStatusColor(row['status']),fontSize:10,fontWeight:FontWeight.w900)),Text(row['entry_price']?.toString()??'-',style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700))])));})
   ]);
  }
