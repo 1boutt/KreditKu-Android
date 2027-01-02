@@ -93,7 +93,8 @@ Deno.serve(async(req:Request)=>{
     const {data:latestKnown,error:latestError}=await db.from("market_candles").select("candle_close").eq("symbol",symbol).order("candle_close",{ascending:false}).limit(1).maybeSingle();
     if(latestError)throw latestError;
     const knownMs=latestKnown?.candle_close?Date.parse(latestKnown.candle_close):0;
-    const anchorMs=knownMs>0&&nowMs-knownMs>6*3600000?knownMs:nowMs;
+    const utc=new Date(nowMs),day=utc.getUTCDay(),hour=utc.getUTCHours(),likelyMarketOpen=(day>=1&&day<=4)||(day===5&&hour<22)||(day===0&&hour>=21);
+    const anchorMs=likelyMarketOpen?nowMs:(knownMs>0?knownMs:nowMs);
     const params=new URLSearchParams({instrument:symbol,price_type:"both",timeframe,from:new Date(anchorMs-limit*seconds*1000).toISOString(),count:String(limit)});
     const payload=await exnessGet(accessPoint,"/v1/market-data/accounts/"+accountId+"/candles?"+params.toString(),apiKey,key);
     const rows=Array.isArray(payload?.candles)?payload.candles:[];
