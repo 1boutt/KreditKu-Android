@@ -856,7 +856,7 @@ class _HistoryPageState extends State<_HistoryPage> {
         _PerformancePanel(stats: stats),
         const SizedBox(height: 14),
         Wrap(spacing: 7, runSpacing: 7, children: [
-          ChoiceChip(label: Text(rangeLabel), selected: _period == 'Rentang', onSelected: (_) => _chooseRange()),
+          ChoiceChip(label: Text(rangeLabel), selected: _period == 'Rentang', onSelected: (_) { if (_period == 'Rentang') { setState(() { _period = 'Semua'; _range = null; }); } else { _chooseRange(); } }),
           ChoiceChip(label: const Text('Minggu ini'), selected: _period == 'Minggu ini', onSelected: (_) => _togglePeriod('Minggu ini')),
           ChoiceChip(label: const Text('Bulan ini'), selected: _period == 'Bulan ini', onSelected: (_) => _togglePeriod('Bulan ini')),
         ]),
@@ -882,7 +882,15 @@ class _HistoryPageState extends State<_HistoryPage> {
               childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
               title: Text('${row['symbol'] ?? 'XAUUSD'} • ${row['direction'] ?? '-'}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
               subtitle: Text('H1 • GFC • ${_dateTime(row['generated_at'])}', style: const TextStyle(fontSize: 10)),
-              trailing: Text(_signalStatus(row['status']), style: TextStyle(color: _signalStatusColor(row['status']), fontSize: 9, fontWeight: FontWeight.w900)),
+              trailing: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(_signalStatus(row['status']), style: TextStyle(color: _signalStatusColor(row['status']), fontSize: 9, fontWeight: FontWeight.w900)),
+                  if (result.isNotEmpty) Text(result, style: TextStyle(color: _signalStatusColor(row['status']), fontSize: 10, fontWeight: FontWeight.w800)),
+                ],
+              ),
               children: [
                 _PriceLine(label: 'Timeframe', value: row['timeframe']),
                 _PriceLine(label: 'Metode', value: 'GFC (Gain Family Candle)'),
