@@ -532,7 +532,7 @@ class _MarketChartCardState extends State<_MarketChartCard> {
       }
       if (!_disposed) {
         await Future.delayed(Duration(seconds: _retrySeconds));
-        _retrySeconds = (_retrySeconds * 2).clamp(2, 30);
+        _retrySeconds = (_retrySeconds * 2).clamp(2, 30).toInt();
       }
     }
   }
