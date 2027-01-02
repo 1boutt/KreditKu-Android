@@ -331,7 +331,7 @@ class _SignalsPage extends StatelessWidget {
         Row(children: const [
           Expanded(child: _InfoTile(label: 'BROKER', value: 'Exness')),
           SizedBox(width: 10),
-          Expanded(child: _InfoTile(label: 'METODE', value: 'Supply & Demand')),
+          Expanded(child: _InfoTile(label: 'METODE', value: 'GFC (Gain Family Candle)')),
         ]),
         const SizedBox(height: 14),
         if (payload['performance'] is Map)
@@ -365,14 +365,10 @@ class _SignalsPage extends StatelessWidget {
         else if (signals.isEmpty) const _EmptyCard(message: 'Data sinyal belum tersedia. Perbarui kembali setelah data harga dimuat.')
         else ...signals.map((item) => _SignalCard(data: Map<String, dynamic>.from(item as Map))),
         const SizedBox(height: 18),
-        const Text('Timeframe analisis', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+        const Text('Timeframe sinyal', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
         const SizedBox(height: 10),
         const Row(children: [
-          Expanded(child: _TimeframeChip(value: 'H4', description: 'Arah utama')),
-          SizedBox(width: 8),
-          Expanded(child: _TimeframeChip(value: 'H1', description: 'Konfirmasi')),
-          SizedBox(width: 8),
-          Expanded(child: _TimeframeChip(value: 'M15', description: 'Area entry')),
+          Expanded(child: _TimeframeChip(value: 'H1', description: 'GFC')),
         ]),
         const SizedBox(height: 18),
         const Text('Sinyal adalah informasi analisis pasar, bukan jaminan keuntungan. Selalu gunakan manajemen risiko.', style: TextStyle(color: Color(0xFF7A8495), fontSize: 11, height: 1.45)),
@@ -630,8 +626,8 @@ class _SignalBadge extends StatelessWidget {
 }
 
 String _strategyLabel(dynamic value) {
-  if (value?.toString() == 'SUPPLY_DEMAND_V1') return 'Supply & Demand';
-  return value?.toString() ?? 'Supply & Demand';
+  if (value?.toString() == 'GFC_V1') return 'GFC (Gain Family Candle)';
+  return 'GFC (Gain Family Candle)';
 }
 
 String _takeProfitSummary(dynamic value) {
@@ -735,16 +731,14 @@ void _showSignalDetails(BuildContext context, Map<String, dynamic> data) {
           _PriceLine(label: 'Low', value: (rationale['signal_bar'] as Map?)?['low']),
           _PriceLine(label: 'Close', value: (rationale['signal_bar'] as Map?)?['close']),
           const Divider(height: 26),
-          const Text('ZONA SUPPLY & DEMAND', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB78127), letterSpacing: 1)),
-          _PriceLine(label: 'Tipe zona', value: rationale['zone_type'] ?? (rationale['zone'] as Map?)?['type']),
-          _PriceLine(label: 'Harga proximal', value: (rationale['zone'] as Map?)?['proximal']),
-          _PriceLine(label: 'Harga distal', value: (rationale['zone'] as Map?)?['distal']),
-          _PriceLine(label: 'Zona terbentuk', value: _dateTime((rationale['zone'] as Map?)?['formed_at'])),
-          _PriceLine(label: 'Base mulai', value: _dateTime((rationale['zone'] as Map?)?['base_start'])),
-          _PriceLine(label: 'Base selesai', value: _dateTime((rationale['zone'] as Map?)?['base_end'])),
-          _PriceLine(label: 'Departure', value: _dateTime((rationale['zone'] as Map?)?['departure_at'])),
-          _PriceLine(label: 'Zona HTF', value: _zoneSummary(rationale['higher_timeframe_zones'])),
-          _PriceLine(label: 'Zona lawan', value: _zoneSummary(rationale['opposing_zones'])),
+          const Text('KONFIRMASI GFC H1', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB78127), letterSpacing: 1)),
+          _PriceLine(label: 'Close H1 hari sebelumnya', value: rationale['previous_day_close']),
+          _PriceLine(label: 'Open H1 pertama', value: (rationale['first_h1'] as Map?)?['open']),
+          _PriceLine(label: 'Close H1 pertama', value: (rationale['first_h1'] as Map?)?['close']),
+          _PriceLine(label: 'Close H1 kedua', value: (rationale['second_h1'] as Map?)?['close']),
+          _PriceLine(label: 'Open H1 ketiga / Entry', value: rationale['third_h1_open']),
+          _PriceLine(label: 'Ukuran pip', value: rationale['pip_size']),
+          _PriceLine(label: 'Target TP', value: '20 / 40 / 60 pip'),
           _PriceLine(label: 'Sinyal dibuat', value: _dateTime(data['generated_at'])),
           _PriceLine(label: 'Sinyal diperbarui', value: _dateTime(data['updated_at'])),
           _PriceLine(label: 'Sinyal ditutup', value: _dateTime(data['closed_at'])),
@@ -768,36 +762,25 @@ class _PriceLine extends StatelessWidget {
 }
 
 class _HistoryPage extends StatelessWidget {
-  final Map<String, dynamic> payload;
-  final bool loading;
-  const _HistoryPage({required this.payload, required this.loading});
-  @override
-  Widget build(BuildContext context) {
-    final rows = (payload['history'] as List? ?? []);
-    return ListView(padding: const EdgeInsets.all(18), children: [
-      const Text('Riwayat sinyal', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
-      const Text('Pergerakan harga setelah level entry pada setiap setup.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12)),
-      const SizedBox(height: 14),
-      if (loading) const Center(child: CircularProgressIndicator())
-      else if (rows.isEmpty) const _EmptyCard(message: 'Belum ada sinyal yang selesai. Sinyal yang ditutup akan otomatis masuk ke riwayat.'),
-      ...rows.map((item) {
-        final row = Map<String, dynamic>.from(item as Map);
-        return Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13), border: Border.all(color: const Color(0xFFE4E8F0))),
-          child: ListTile(
-            onTap: () => _showSignalDetails(context, row),
-            title: Text('${row['symbol'] ?? 'XAUUSD'} • ${row['direction'] ?? '-'}', style: const TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: Text('${row['timeframe'] ?? '-'} • ${_strategyLabel(row['strategy_code'])} • ${row['is_historical'] == true ? 'Backtest' : 'Live'} • ${_dateTime(row['generated_at'])}'),
-            trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(_signalStatus(row['status']), style: TextStyle(color: _signalStatusColor(row['status']), fontSize: 10, fontWeight: FontWeight.w900)),
-              Text(row['entry_price']?.toString() ?? '-', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-            ]),
-          ),
-        );
-      }),
-    ]);
-  }
+ final Map<String,dynamic> payload; final bool loading;
+ const _HistoryPage({required this.payload,required this.loading});
+ @override Widget build(BuildContext context){
+  final rows=(payload['history'] as List? ?? []);final stats=Map<String,dynamic>.from(payload['performance'] as Map? ?? {});
+  Widget metric(String label,String value,Color color)=>Expanded(child:Container(padding:const EdgeInsets.all(11),decoration:BoxDecoration(color:const Color(0xFFF4F6FA),borderRadius:BorderRadius.circular(11)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:const TextStyle(fontSize:9,color:Color(0xFF6D778A),fontWeight:FontWeight.w800)),const SizedBox(height:5),Text(value,style:TextStyle(fontSize:15,color:color,fontWeight:FontWeight.w900))])));
+  return ListView(padding:const EdgeInsets.all(18),children:[
+   const Text('Riwayat sinyal GFC',style:TextStyle(fontSize:21,fontWeight:FontWeight.w900)),
+   const Text('GFC • Gain Family Candle • XAUUSD H1',style:TextStyle(color:Color(0xFF6D778A),fontSize:12)),
+   const SizedBox(height:14),
+   Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFE4E8F0))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    const Text('STATISTIK SINYAL GFC',style:TextStyle(fontSize:11,color:Color(0xFF6D778A),fontWeight:FontWeight.w900,letterSpacing:.8)),const SizedBox(height:10),
+    Row(children:[metric('TOTAL SINYAL','${stats['total']??0}',const Color(0xFF17213A)),const SizedBox(width:7),metric('KENA TP','${stats['total_tp']??0}',const Color(0xFF16845B)),const SizedBox(width:7),metric('KENA SL','${stats['total_sl']??0}',const Color(0xFFC44848))]),
+    const SizedBox(height:7),Row(children:[metric('PROFIT (PIP)','${stats['profit_pips']??0}',const Color(0xFF16845B)),const SizedBox(width:7),metric('PROFIT (%)','${stats['profit_percent']??0}%',const Color(0xFF16845B))])
+   ])),
+   const SizedBox(height:16),
+   if(loading)const Center(child:CircularProgressIndicator()) else if(rows.isEmpty)const _EmptyCard(message:'Belum ada riwayat GFC. Sinyal yang selesai akan tercatat di sini.'),
+   ...rows.map((item){final row=Map<String,dynamic>.from(item as Map);return Container(margin:const EdgeInsets.only(bottom:8),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(13),border:Border.all(color:const Color(0xFFE4E8F0))),child:ListTile(onTap:()=>_showSignalDetails(context,row),title:Text('${row['symbol']??'XAUUSD'} • ${row['direction']??'-'}',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('H1 • GFC • ${_dateTime(row['generated_at'])}'),trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.end,children:[Text(_signalStatus(row['status']),style:TextStyle(color:_signalStatusColor(row['status']),fontSize:10,fontWeight:FontWeight.w900)),Text(row['entry_price']?.toString()??'-',style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700))])));})
+  ]);
+ }
 }
 
 class _AccountPage extends StatefulWidget {
