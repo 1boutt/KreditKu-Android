@@ -642,15 +642,6 @@ String _takeProfitSummary(dynamic value) {
   }).join(' • ');
 }
 
-String _zoneSummary(dynamic value) {
-  final rows = value as List? ?? [];
-  if (rows.isEmpty) return '-';
-  return rows.take(4).map((item) {
-    if (item is! Map) return item.toString();
-    return '${item['timeframe'] ?? '-'} ${item['type'] ?? '-'} @ ${_price(item['proximal'])}';
-  }).join(' • ');
-}
-
 String _signalStatus(dynamic value) {
   switch (value?.toString().toLowerCase()) {
     case 'active': return 'AKTIF';
