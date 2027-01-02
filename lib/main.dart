@@ -316,38 +316,31 @@ class _SignalsPage extends StatelessWidget {
     final allowed = payload['access_allowed'] == true;
     final state = member['access_state']?.toString() ?? 'pending';
     return Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
-        child: Row(children: const [
-          Expanded(child: _InfoTile(label: 'BROKER', value: 'Exness')),
-          SizedBox(width: 10),
-          Expanded(child: _InfoTile(label: 'METODE', value: 'GFC (Gain Family Candle)', valueFontSize: 11)),
+      Container(
+        width: double.infinity,
+        margin: const EdgeInsets.fromLTRB(18, 12, 18, 0),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), gradient: const LinearGradient(colors: [Color(0xFF101B35), Color(0xFF24385F)])),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_tx('PUSAT SINYAL'), style: const TextStyle(color: Color(0xFFF2BD55), fontWeight: FontWeight.w800, letterSpacing: 1.1, fontSize: 9)),
+          const SizedBox(height: 10),
+          const Text('XAUUSD', style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
+          const Text('Gold / US Dollar', style: TextStyle(color: Color(0xFFD5DCEB))),
+          const SizedBox(height: 14),
+          Row(children: [
+            Icon(_workerIsLive(worker, config) ? Icons.cloud_done : Icons.cloud_off, color: const Color(0xFFF2BD55), size: 17),
+            const SizedBox(width: 7),
+            Expanded(child: Text(_workerLabel(worker['connection_state']?.toString(), worker['last_tick_at'], config), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12))),
+          ]),
+          const SizedBox(height: 5),
+          Text('Harga terakhir: ${_price(worker['last_mid'])}  •  Bid ${_price(worker['last_bid'])} / Ask ${_price(worker['last_ask'])}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+          Text('Tick terakhir: ${_dateTime(worker['last_tick_at'])}', style: const TextStyle(color: Color(0xFFD5DCEB), fontSize: 10)),
         ]),
       ),
       Expanded(child: RefreshIndicator(onRefresh: () async => onRefresh(), child: ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
       children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), gradient: const LinearGradient(colors: [Color(0xFF101B35), Color(0xFF24385F)])),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_tx('PUSAT SINYAL'), style: const TextStyle(color: Color(0xFFF2BD55), fontWeight: FontWeight.w800, letterSpacing: 1.1, fontSize: 9)),
-            const SizedBox(height: 10),
-            const Text('XAUUSD', style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
-            const Text('Gold / US Dollar • Exness', style: TextStyle(color: Color(0xFFD5DCEB))),
-            const SizedBox(height: 14),
-            Row(children: [
-              Icon(_workerIsLive(worker, config) ? Icons.cloud_done : Icons.cloud_off, color: const Color(0xFFF2BD55), size: 17),
-              const SizedBox(width: 7),
-              Expanded(child: Text(_workerLabel(worker['connection_state']?.toString(), worker['last_tick_at'], config), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12))),
-            ]),
-            const SizedBox(height: 5),
-            Text('Harga terakhir: ${_price(worker['last_mid'])}  •  Bid ${_price(worker['last_bid'])} / Ask ${_price(worker['last_ask'])}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
-            Text('Tick terakhir: ${_dateTime(worker['last_tick_at'])}', style: const TextStyle(color: Color(0xFFD5DCEB), fontSize: 10)),
-          ]),
-        ),
-        const SizedBox(height: 14),
         _MarketChartCard(config: Map<String, dynamic>.from(payload['config'] as Map? ?? {})),
         const SizedBox(height: 14),
         const SizedBox(height: 20),
@@ -1081,7 +1074,8 @@ class _AccountPage extends StatefulWidget {
 }
 
 class _AccountPageState extends State<_AccountPage> {
-  final _exnessEmail = TextEditingController();
+  final _brokerEmail = TextEditingController();
+  String _selectedBroker = 'exness';
   bool _consent = false;
   bool _emailInitialized = false;
   bool _busy = false;
@@ -1090,7 +1084,7 @@ class _AccountPageState extends State<_AccountPage> {
 
   @override
   void dispose() {
-    _exnessEmail.dispose();
+    _brokerEmail.dispose();
     super.dispose();
   }
 
@@ -1117,10 +1111,10 @@ class _AccountPageState extends State<_AccountPage> {
   }
 
   Future<void> _verifyExness() async {
-    final email = _exnessEmail.text.trim().toLowerCase();
+    final email = _brokerEmail.text.trim().toLowerCase();
     if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
       setState(() {
-        _message = 'Masukkan email yang terdaftar pada akun Exness.';
+        _message = 'Masukkan email yang terdaftar pada akun ${_selectedBroker == 'exness' ? 'Exness' : 'RoboForex'}.';
         _messageColor = Colors.red;
       });
       return;
@@ -1176,7 +1170,7 @@ class _AccountPageState extends State<_AccountPage> {
     final emailLocked = member['exness_email_locked'] == true ||
         (member['ib_verified'] == true && savedExnessEmail != null && savedExnessEmail.isNotEmpty);
     if (!_emailInitialized && savedExnessEmail != null && savedExnessEmail.isNotEmpty) {
-      _exnessEmail.text = savedExnessEmail;
+      _brokerEmail.text = savedExnessEmail;
       _emailInitialized = true;
     }
     return ListView(padding: const EdgeInsets.all(18), children: [
@@ -1185,15 +1179,15 @@ class _AccountPageState extends State<_AccountPage> {
       _AccountRow(title: _tx('Email aplikasi'), value: email, icon: Icons.email_outlined),
       _AccountRow(title: _tx('No. Handphone'), value: Supabase.instance.client.auth.currentUser?.phone ?? '-', icon: Icons.phone_android_outlined),
       _AccountRow(title: _tx('Status akses'), value: member['access_state']?.toString() ?? 'Belum diperiksa', icon: Icons.verified_user_outlined),
-      _AccountRow(title: _tx('Status verifikasi Exness'), value: _ibStatus(status), icon: Icons.link_rounded),
+      _AccountRow(title: _tx('Status akses sinyal'), value: _ibStatus(status), icon: Icons.link_rounded),
       _AccountRow(title: _tx('Rentang saldo akun'), value: _balanceBand(member['exness_balance_band']), icon: Icons.account_balance_wallet_outlined),
       _AccountRow(title: _tx('Laporan terakhir'), value: _dateTime(member['exness_report_checked_at']), icon: Icons.update_rounded),
       _AccountRow(title: _tx('Masa trial berakhir'), value: _date(member['trial_ends_at']), icon: Icons.hourglass_bottom),
       _AccountRow(title: _tx('Langganan berakhir'), value: _date(member['subscription_expires_at']), icon: Icons.workspace_premium_outlined),
       const SizedBox(height: 14),
-      Text(_tx('Hubungkan akun Exness'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+      Text(_tx('Daftar Untuk sinyal gratis'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
       const SizedBox(height: 8),
-      Text(_tx('Belum memiliki akun Exness? Daftar melalui salah satu tautan resmi Gain Family berikut.'), style: const TextStyle(color: Color(0xFF6D778A), fontSize: 12, height: 1.45)),
+      const Text('Belum memiliki akun sinyal gratis? Daftar pada salah satu tautan di bawah untuk akses sinyal gratis gain family.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12, height: 1.45)),
       const SizedBox(height: 10),
       OutlinedButton.icon(
         onPressed: () { final link = Uri.tryParse(config['exness_web_signup_url']?.toString() ?? ''); if (link != null && link.hasScheme) launchUrl(link, mode: LaunchMode.externalApplication); },
@@ -1207,7 +1201,12 @@ class _AccountPageState extends State<_AccountPage> {
         label: Text(_tx('Daftar Exness (Mobile)')),
       ),
       const SizedBox(height: 4),
-      _AccountRow(title: _tx('Kode Daftar Exness Free sinyal'), value: config['exness_referral_code']?.toString() ?? '-', icon: Icons.tag),
+      const SizedBox(height: 6),
+      OutlinedButton.icon(
+        onPressed: () => launchUrl(Uri.parse('https://rinfinity.com/a/ctpub'), mode: LaunchMode.externalApplication),
+        icon: const Icon(Icons.language),
+        label: const Text('Daftar RoboForex'),
+      ),
       const SizedBox(height: 12),
       Container(
         padding: const EdgeInsets.all(12),
@@ -1215,21 +1214,43 @@ class _AccountPageState extends State<_AccountPage> {
         child: const Text('Sudah memiliki akun Exness tetapi belum berada di bawah IB Gain Family? Hubungi Exness Support dan ajukan perpindahan IB/partner ke Gain Family. Tautan pendaftaran biasa tidak otomatis memindahkan akun lama. Setelah perpindahan dikonfirmasi Exness, kembali ke aplikasi dan lakukan verifikasi.', style: TextStyle(fontSize: 12, height: 1.5, color: Color(0xFF34415A))),
       ),
       const SizedBox(height: 18),
-      Text(_tx('Verifikasi akun Exness'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-      const SizedBox(height: 6),
-      const Text('Gunakan email yang terdaftar pada Exness. Sistem memeriksa apakah akun berada di bawah IB Gain Family dan membaca rentang saldo melalui Partnership API. Tidak perlu memasukkan password Exness.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12, height: 1.5)),
+      const SizedBox(height: 18),
+      InkWell(
+        onTap: () => setState(() => _message = null),
+        child: const Text('Verifikasi sinyal gratis', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+      ),
+      const SizedBox(height: 8),
+      DropdownButtonFormField<String>(
+        value: _selectedBroker,
+        decoration: const InputDecoration(labelText: 'Pilih broker', prefixIcon: Icon(Icons.account_balance_outlined), border: OutlineInputBorder()),
+        items: const [
+          DropdownMenuItem(value: 'exness', child: Text('Exness')),
+          DropdownMenuItem(value: 'roboforex', child: Text('RoboForex')),
+        ],
+        onChanged: _busy ? null : (value) {
+          if (value == null) return;
+          setState(() { _selectedBroker = value; _message = null; });
+        },
+      ),
+      const SizedBox(height: 8),
+      Text(
+        _selectedBroker == 'exness'
+          ? 'Gunakan email yang terdaftar pada Exness. Sistem memeriksa afiliasi IB Gain Family dan rentang saldo melalui Partnership API. Tidak perlu memasukkan password Exness.'
+          : 'Gunakan email yang terdaftar pada RoboForex. Pemeriksaan afiliasi RoboForex akan tersedia setelah integrasi verifikasi broker diaktifkan.',
+        style: const TextStyle(color: Color(0xFF6D778A), fontSize: 12, height: 1.5),
+      ),
       const SizedBox(height: 12),
       TextField(
-        controller: _exnessEmail,
-        enabled: !emailLocked && !_busy,
+        controller: _brokerEmail,
+        enabled: !emailLocked && !_busy && _selectedBroker == 'exness',
         keyboardType: TextInputType.emailAddress,
         autocorrect: false,
         decoration: InputDecoration(
-          labelText: _tx('Email akun Exness'),
+          labelText: _selectedBroker == 'exness' ? 'Email akun Exness' : 'Email akun RoboForex',
           hintText: 'nama@email.com',
           prefixIcon: const Icon(Icons.alternate_email),
-          suffixIcon: emailLocked ? const Icon(Icons.lock_outline) : null,
-          helperText: emailLocked ? 'Email terkunci karena afiliasi IB sudah terverifikasi.' : member['ib_verified'] == true ? 'Afiliasi lama sudah tercatat. Masukkan email yang sama persis dengan verifikasi sebelumnya untuk menyinkronkan data.' : null,
+          suffixIcon: emailLocked && _selectedBroker == 'exness' ? const Icon(Icons.lock_outline) : null,
+          helperText: _selectedBroker == 'exness' && emailLocked ? 'Email terkunci karena afiliasi IB sudah terverifikasi.' : null,
           border: const OutlineInputBorder(),
         ),
       ),
@@ -1238,16 +1259,16 @@ class _AccountPageState extends State<_AccountPage> {
         value: _consent,
         onChanged: _busy ? null : (value) => setState(() => _consent = value ?? false),
         controlAffinity: ListTileControlAffinity.leading,
-        title: const Text('Saya menyetujui pemeriksaan afiliasi dan laporan akun Exness oleh Gain Family.', style: TextStyle(fontSize: 12, height: 1.35)),
+        title: Text('Saya menyetujui pemeriksaan afiliasi dan laporan akun ${_selectedBroker == 'exness' ? 'Exness' : 'RoboForex'} oleh Gain Family.', style: const TextStyle(fontSize: 12, height: 1.35)),
       ),
       if (_message != null) Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Text(_message!, style: TextStyle(color: _messageColor, fontSize: 12, fontWeight: FontWeight.w700)),
       ),
       FilledButton.icon(
-        onPressed: (_busy || emailLocked) ? null : _verifyExness,
+        onPressed: (_busy || emailLocked || _selectedBroker != 'exness') ? null : _verifyExness,
         icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.verified_user_outlined),
-        label: Text(_busy ? 'Memeriksa akun...' : emailLocked ? 'Afiliasi IB sudah terverifikasi' : 'Verifikasi akun Exness'),
+        label: Text(_busy ? 'Memeriksa akun...' : _selectedBroker == 'exness' ? (emailLocked ? 'Afiliasi IB sudah terverifikasi' : 'Verifikasi sinyal gratis') : 'Verifikasi RoboForex belum tersedia'),
         style: FilledButton.styleFrom(backgroundColor: const Color(0xFF101B35), padding: const EdgeInsets.symmetric(vertical: 14)),
       ),
       const SizedBox(height: 8),
