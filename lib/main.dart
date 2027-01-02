@@ -297,7 +297,12 @@ class _SignalsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final member = Map<String, dynamic>.from(payload['member'] as Map? ?? {});
-    final signals = (payload['signals'] as List? ?? []);
+    // Halaman Sinyal hanya menampilkan posisi yang masih aktif.
+    // Semua status terminal tetap tersedia pada payload history.
+    final signals = (payload['signals'] as List? ?? []).where((item) {
+      final status = (item is Map ? item['status'] : null)?.toString().trim().toLowerCase();
+      return status == 'active' || status == 'open' || status == 'pending' || status == 'running';
+    }).toList();
     final worker = Map<String, dynamic>.from(payload['worker'] as Map? ?? {});
     final config = Map<String, dynamic>.from(payload['config'] as Map? ?? {});
     final allowed = payload['access_allowed'] == true;
