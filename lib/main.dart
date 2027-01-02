@@ -1287,7 +1287,7 @@ class _AccountPageState extends State<_AccountPage> {
       const SizedBox(height: 8),
       OutlinedButton.icon(onPressed: widget.onRefresh, icon: const Icon(Icons.sync), label: const Text('Perbarui status akun')),
       const SizedBox(height: 12),
-      const Text('Peringatan Risiko: CFD adalah instrumen keuangan yang kompleks dan memerlukan pengetahuan serta pemahaman yang mendalam. Instrumen ini dapat mengalami fluktuasi harga yang ekstrem sehingga nilainya dapat menjadi tidak bernilai. Aktivitas membeli dan menjual instrumen ini memiliki risiko inheren yang dapat mengakibatkan kerugian yang melebihi potensi keuntungan.\nTransaksi CFD dapat mengakibatkan kerugian tanpa batas yang melebihi jumlah dana yang Anda setorkan kepada broker ini. Anda disarankan untuk mempertimbangkan kondisi keuangan Anda dengan cermat sebelum melakukan investasi.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 11, height: 1.5)),
+      RichText(text: const TextSpan(style: TextStyle(color: Color(0xFF6D778A), fontSize: 11, height: 1.5), children: [TextSpan(text: 'Peringatan Risiko: ', style: TextStyle(fontWeight: FontWeight.w900)), TextSpan(text: 'CFD adalah instrumen keuangan yang kompleks dan memerlukan pengetahuan serta pemahaman yang mendalam. Instrumen ini dapat mengalami fluktuasi harga yang ekstrem sehingga nilainya dapat menjadi tidak bernilai. Aktivitas membeli dan menjual instrumen ini memiliki risiko inheren yang dapat mengakibatkan kerugian yang melebihi potensi keuntungan.\nTransaksi CFD dapat mengakibatkan kerugian tanpa batas yang melebihi jumlah dana yang Anda setorkan kepada broker ini. Anda disarankan untuk mempertimbangkan kondisi keuangan Anda dengan cermat sebelum melakukan investasi.')])),
     ]);
   }
 }
