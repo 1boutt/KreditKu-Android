@@ -120,16 +120,21 @@ Deno.serve(async(req:Request)=>{
   }catch(error){
     console.error("gain-family-market-candles:",error instanceof Error?error.message:"unknown");
     if(cachedFallback.length)return json({symbol:cachedFallback.at(-1)?.symbol??fallbackSymbol,timeframe:fallbackTimeframe,source:"Supabase cached Exness candles",cached:true,stale:true,updated_at:cachedFallback.at(-1)?.candle_close,warning:"Data Exness sedang tidak dapat diperbarui; menampilkan candle tersimpan.",stored:cachedFallback.length,candles:cachedFallback.map((c:any)=>({start:Math.floor(Date.parse(c.candle_open)/1000),open:Number(c.open_price),high:Number(c.high_price),low:Number(c.low_price),close:Number(c.close_price),ticks:Number(c.tick_count??0)}))});
+    console.error("Market candle fetch failed:",error instanceof Error?error.message:"unknown");
     const aggregateSource:Record<string,{tf:string,ratio:number}>={M5:{tf:"M1",ratio:5},M15:{tf:"M5",ratio:3},M30:{tf:"M15",ratio:2},H1:{tf:"M15",ratio:4},H4:{tf:"H1",ratio:4},D1:{tf:"H4",ratio:6}};
     const source=aggregateSource[fallbackTimeframe];
     if(source){
       const {data:base,error:baseError}=await db.from("market_candles").select("candle_open,candle_close,open_price,high_price,low_price,close_price,tick_count").eq("symbol",fallbackSymbol).eq("timeframe",source.tf).order("candle_open",{ascending:false}).limit(limit*source.ratio+source.ratio);
-      if(baseError)throw baseError;
+      if(baseError){console.error("Candle aggregation read failed:",baseError.message);return json({error:"Data candle cadangan tidak dapat dibaca.",timeframe:fallbackTimeframe},502);}
       const groups=new Map<number,any[]>();
       for(const x of (base??[]).reverse()){const ms=Date.parse(x.candle_open),key=Math.floor(ms/(seconds*1000))*seconds*1000;if(!groups.has(key))groups.set(key,[]);groups.get(key)!.push(x);}
       const aggregate=[...groups.entries()].filter(([,xs])=>xs.length===source.ratio).sort((a,b)=>a[0]-b[0]).slice(-limit).map(([ms,xs])=>({symbol:fallbackSymbol,timeframe:fallbackTimeframe,candle_open:new Date(ms).toISOString(),candle_close:new Date(ms+seconds*1000).toISOString(),open_price:xs[0].open_price,high_price:Math.max(...xs.map(x=>Number(x.high_price))),low_price:Math.min(...xs.map(x=>Number(x.low_price))),close_price:xs.at(-1).close_price,tick_count:xs.reduce((s,x)=>s+Number(x.tick_count??0),0),source:"exness_aggregate_"+source.tf}));
-      if(aggregate.length){const {error:saveError}=await db.from("market_candles").upsert(aggregate,{onConflict:"symbol,timeframe,candle_open"});if(saveError)throw saveError;return json({symbol:fallbackSymbol,timeframe:fallbackTimeframe,source:"Supabase aggregated Exness candles",cached:true,stale:true,updated_at:aggregate.at(-1)?.candle_close,aggregated_from:source.tf,stored:aggregate.length,candles:aggregate.map((x:any)=>({start:Math.floor(Date.parse(x.candle_open)/1000),open:Number(x.open_price),high:Number(x.high_price),low:Number(x.low_price),close:Number(x.close_price),ticks:Number(x.tick_count)}))});}
+      if(aggregate.length){
+        const {error:saveError}=await db.from("market_candles").upsert(aggregate,{onConflict:"symbol,timeframe,candle_open"});
+        if(saveError)console.error("Candle aggregation cache write failed:",saveError.message);
+        return json({symbol:fallbackSymbol,timeframe:fallbackTimeframe,source:"Supabase aggregated Exness candles",cached:true,stale:true,updated_at:aggregate.at(-1)?.candle_close,aggregated_from:source.tf,stored:aggregate.length,candles:aggregate.map((x:any)=>({start:Math.floor(Date.parse(x.candle_open)/1000),open:Number(x.open_price),high:Number(x.high_price),low:Number(x.low_price),close:Number(x.close_price),ticks:Number(x.tick_count)}))});
+      }
     }
-    return json({error:"Data candle Exness belum tersedia untuk timeframe ini. Coba lagi saat data pasar tersedia."},502);
+    return json({symbol:fallbackSymbol,timeframe:fallbackTimeframe,source:"No fresh Exness candles",cached:false,stale:true,warning:"Data timeframe ini sedang belum tersedia dari Exness dan cache candle masih kosong.",stored:0,candles:[]},200);
   }
 });
