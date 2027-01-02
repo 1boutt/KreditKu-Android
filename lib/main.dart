@@ -772,8 +772,8 @@ class _HistoryPageState extends State<_HistoryPage> {
    }
    final data=Map<String,dynamic>.from(response.data as Map);
    if(!mounted)return;
-   setState(()=>{_backtest=Map<String,dynamic>.from(data['backtest'] as Map? ?? {}),_trades=data['trades'] as List? ?? [],_backtestError=null,_backtestLoading=false});
-  } catch(e) {if(mounted)setState(()=>{_backtestError=e.toString().replaceFirst('Exception: ',''),_backtestLoading=false});}
+   setState(() { _backtest=Map<String,dynamic>.from(data['backtest'] as Map? ?? {}); _trades=data['trades'] as List? ?? []; _backtestError=null; _backtestLoading=false; });
+  } catch(e) {if(mounted)setState(() { _backtestError=e.toString().replaceFirst('Exception: ',''); _backtestLoading=false; });}
  }
  @override Widget build(BuildContext context){
   final rows=(widget.payload['history'] as List? ?? []);
