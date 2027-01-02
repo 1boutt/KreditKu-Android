@@ -611,18 +611,6 @@ String _strategyLabel(dynamic value) {
   return 'GFC (Gain Family Candle)';
 }
 
-String _takeProfitSummary(dynamic value) {
-  final rows = value as List? ?? [];
-  return rows.asMap().entries.map((entry) {
-    final item = entry.value;
-    if (item is Map) {
-      final r = item['r_multiple'];
-      return 'TP${entry.key + 1}: ${_price(item['price'])}${r == null ? '' : ' (${r}R)'}';
-    }
-    return 'TP${entry.key + 1}: ${item}';
-  }).join(' • ');
-}
-
 String _signalStatus(dynamic value) {
   switch (value?.toString().toLowerCase()) {
     case 'active': return 'AKTIF';
