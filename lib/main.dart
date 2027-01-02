@@ -1164,7 +1164,6 @@ class _AccountPageState extends State<_AccountPage> {
   Widget build(BuildContext context) {
     final member = Map<String, dynamic>.from(widget.payload['member'] as Map? ?? {});
     final config = Map<String, dynamic>.from(widget.payload['config'] as Map? ?? {});
-    final minimumBand = int.tryParse(config['minimum_balance_band']?.toString() ?? '') ?? 3;
     final email = Supabase.instance.client.auth.currentUser?.email ?? '-';
     final status = member['exness_verification_status'];
     final savedExnessEmail = member['exness_email']?.toString();
