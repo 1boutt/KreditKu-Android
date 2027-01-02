@@ -13,10 +13,11 @@ The original branch remains unchanged. The Gain Family APK uses a new Android ap
 ## Product scope
 - Broker: Exness only (initial release)
 - Instrument: XAUUSD only
-- Signal engine: BBMA Oma Ally, executed in cloud infrastructure
-- Analysis timeframes: H4 trend/context, H1 confirmation, M15 entry confirmation
-- Member signal fields: pair, BUY/SELL, entry, stop loss, take-profit levels, timeframe, signal timestamp, and status
-- Eligibility: IB affiliation, current trading balance of at least USD 10, and active subscription
+- Signal engine: Supply & Demand zones (base, displacement, retest and rejection), executed in Supabase for live signals and historical backtests
+- Signal timeframes: M15 entry, H1 confirmation and H4 context/confluence
+- Chart timeframes: M1, M5, M15, M30, H1, H4 and D1; higher timeframes may be aggregated from real lower-timeframe Exness candles
+- Member signal fields: pair, BUY/SELL, Supply/Demand zone type and proximal/distal prices, entry, stop loss beyond the zone, TP levels, timeframe, live/backtest label, signal timestamp, and outcome/history
+- Eligibility: verified Gain Family IB affiliation and Exness-reported balance band of at least USD 50 for unlimited signal access, subject to server-side trial/subscription rules
 - Trial: up to 7 days for users who are not yet eligible; server-side expiry and enforcement
 
 ## Security and integration boundaries
@@ -31,6 +32,6 @@ The original branch remains unchanged. The Gain Family APK uses a new Android ap
 1. New Gain Family Flutter client shell and independent Android identity.
 2. Gain Family backend schema, authentication, membership/IB checks, trial and subscription enforcement.
 3. Secure Exness Trading API Read-only connection in cloud; WebSocket XAUUSD ticks and candle aggregation.
-4. Document and test the BBMA ruleset, then implement the engine and backtest/forward-test it.
+4. Detect Supply & Demand zones from closed Exness candles; use the same zone/retest/rejection rules for live signals and historical backtests, including SL/TP evaluation.
 5. Realtime signal delivery, push notifications, signal lifecycle and history.
 6. Signed APK build and release after CI and device testing.
