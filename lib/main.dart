@@ -346,9 +346,9 @@ class _SignalsPage extends StatelessWidget {
                 Row(children: [
                   Expanded(child: _InfoTile(label: 'TOTAL', value: '${stats['total'] ?? 0}')),
                   const SizedBox(width: 7),
-                  Expanded(child: _InfoTile(label: 'WIN RATE', value: '${stats['win_rate'] ?? 0}%')),
+                  Expanded(child: _InfoTile(label: 'KENA TP', value: '${stats['total_tp'] ?? 0}')),
                   const SizedBox(width: 7),
-                  Expanded(child: _InfoTile(label: 'NET R', value: '${stats['net_r'] ?? 0}')),
+                  Expanded(child: _InfoTile(label: 'KENA SL', value: '${stats['total_sl'] ?? 0}')),
                 ]),
               ]),
             );
@@ -765,7 +765,7 @@ class _HistoryPage extends StatelessWidget {
    Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFE4E8F0))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     const Text('STATISTIK SINYAL GFC',style:TextStyle(fontSize:11,color:Color(0xFF6D778A),fontWeight:FontWeight.w900,letterSpacing:.8)),const SizedBox(height:10),
     Row(children:[metric('TOTAL SINYAL','${stats['total']??0}',const Color(0xFF17213A)),const SizedBox(width:7),metric('KENA TP','${stats['total_tp']??0}',const Color(0xFF16845B)),const SizedBox(width:7),metric('KENA SL','${stats['total_sl']??0}',const Color(0xFFC44848))]),
-    const SizedBox(height:7),Row(children:[metric('PROFIT (PIP)','${stats['profit_pips']??0}',const Color(0xFF16845B)),const SizedBox(width:7),metric('PROFIT (%)','${stats['profit_percent']??0}%',const Color(0xFF16845B))])
+    const SizedBox(height:7),Row(children:[metric('PROFIT (PIP)','${stats['profit_pips']??0}',const Color(0xFF16845B)),const SizedBox(width:7),metric('PROFIT HARGA (%)','${stats['profit_percent']??0}%',const Color(0xFF16845B))])
    ])),
    const SizedBox(height:16),
    if(loading)const Center(child:CircularProgressIndicator()) else if(rows.isEmpty)const _EmptyCard(message:'Belum ada riwayat GFC. Sinyal yang selesai akan tercatat di sini.'),
