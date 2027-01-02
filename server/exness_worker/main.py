@@ -844,31 +844,9 @@ def run():
                         h4_history = list(history["H4"])
                     log.info("Saved closed %s candle for %s", timeframe, SYMBOL)
 
-                    # The trading entry is M15 only. H1 confirms direction and
-                    # H4 defines the dominant trend; neither higher timeframe
-                    # is allowed to publish its own entry signal.
-                    if timeframe != "M15":
-                        continue
-                    higher = [trend_of(h1_history), trend_of(h4_history)]
-                    if None in higher or higher[0] not in ("BUY", "SELL") or higher[0] != higher[1]:
-                        continue
-                    higher_trend = higher[0]
-
-                    candidates = evaluate_bbma_all("M15", timeframe_history, higher_trend)
-                    for candidate in candidates:
-                        log.info(
-                            "BBMA FORWARD TEST CANDIDATE %s %s status=%s entry=%s sl=%s tp=%s setup=%s",
-                            timeframe, candidate["direction"], candidate["status"],
-                            candidate.get("entry"), candidate.get("stop_loss"),
-                            candidate.get("take_profits"), candidate["setup"],
-                        )
-                        new_candidates.append(candidate)
-                        if candidate.get("status") == "RESEARCH_CANDIDATE":
-                            published = db.publish_candidate(candidate)
-                            if published.get("published"):
-                                log.info("LIVE EKSPERIMENTAL SIGNAL PUBLISHED id=%s %s %s %s",
-                                         published.get("signal_id"), timeframe,
-                                         candidate["direction"], candidate["setup"])
+                    # Candle feed only. Signal generation is handled exclusively
+                    # by the Supabase GFC (Gain Family Candle) H1 engine.
+                    # Do not publish BBMA research candidates from this worker.
                 # The tick that closes the signal candle is the first quote of the
                 # next bar. Simulated entries use ask for BUY and bid for SELL.
                 paper_result = db.paper_tick(
