@@ -302,9 +302,18 @@ class _SignalsPage extends StatelessWidget {
     final config = Map<String, dynamic>.from(payload['config'] as Map? ?? {});
     final allowed = payload['access_allowed'] == true;
     final state = member['access_state']?.toString() ?? 'pending';
-    return RefreshIndicator(onRefresh: () async => onRefresh(), child: ListView(
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
+        child: Row(children: const [
+          Expanded(child: _InfoTile(label: 'BROKER', value: 'Exness')),
+          SizedBox(width: 10),
+          Expanded(child: _InfoTile(label: 'METODE', value: 'GFC (Gain Family Candle)', valueFontSize: 11)),
+        ]),
+      ),
+      Expanded(child: RefreshIndicator(onRefresh: () async => onRefresh(), child: ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
       children: [
         Container(
           padding: const EdgeInsets.all(20),
@@ -328,12 +337,6 @@ class _SignalsPage extends StatelessWidget {
         const SizedBox(height: 14),
         _MarketChartCard(config: Map<String, dynamic>.from(payload['config'] as Map? ?? {})),
         const SizedBox(height: 14),
-        Row(children: const [
-          Expanded(child: _InfoTile(label: 'BROKER', value: 'Exness')),
-          SizedBox(width: 10),
-          Expanded(child: _InfoTile(label: 'METODE', value: 'GFC (Gain Family Candle)', valueFontSize: 11)),
-        ]),
-        const SizedBox(height: 14),
         const SizedBox(height: 20),
         if (error != null) _Notice(text: error!, icon: Icons.warning_amber_rounded),
         if (!loading && payload.isNotEmpty && !allowed)
@@ -355,7 +358,8 @@ class _SignalsPage extends StatelessWidget {
         const Text('Sinyal adalah informasi analisis pasar, bukan jaminan keuntungan. Selalu gunakan manajemen risiko.', style: TextStyle(color: Color(0xFF7A8495), fontSize: 11, height: 1.45)),
         Text('Status akses: $state', style: const TextStyle(color: Color(0xFF9AA5B8), fontSize: 10)),
       ],
-    ));
+    ))),
+    ]);
   }
 }
 
@@ -845,14 +849,20 @@ class _HistoryPageState extends State<_HistoryPage> {
     final rows = _filteredRows(widget.payload['history'] as List? ?? []);
     final stats = Map<String, dynamic>.from(widget.payload['performance'] as Map? ?? {});
     final rangeLabel = _range == null ? 'Pilih periode' : '${_date(_range!.start.toIso8601String())} – ${_date(_range!.end.toIso8601String())}';
-    return ListView(
-      padding: const EdgeInsets.all(18),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Riwayat sinyal GFC', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+          const Text('GFC • Gain Family Candle • XAUUSD H1', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12)),
+          const SizedBox(height: 14),
+          _PerformancePanel(stats: stats),
+          const SizedBox(height: 12),
+        ]),
+      ),
+      Expanded(child: ListView(
+      padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
       children: [
-        const Text('Riwayat sinyal GFC', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
-        const Text('GFC • Gain Family Candle • XAUUSD H1', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12)),
-        const SizedBox(height: 14),
-        _PerformancePanel(stats: stats),
-        const SizedBox(height: 14),
         Wrap(spacing: 7, runSpacing: 7, children: [
           ChoiceChip(label: Text(rangeLabel), selected: _period == 'Rentang', onSelected: (_) { if (_period == 'Rentang') { setState(() { _period = 'Semua'; _range = null; }); } else { _chooseRange(); } }),
           ChoiceChip(label: const Text('Minggu ini'), selected: _period == 'Minggu ini', onSelected: (_) => _togglePeriod('Minggu ini')),
@@ -913,7 +923,8 @@ class _HistoryPageState extends State<_HistoryPage> {
           );
         }),
       ],
-    );
+    )),
+    ]);
   }
 }
 
