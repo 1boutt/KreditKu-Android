@@ -22,12 +22,12 @@ Deno.serve(async(req:Request)=>{
   const first=today[0],second=today[1],third=today[2],prev=prior.at(-1)!;
   const buy=second.close_price>first.close_price,sell=second.close_price<first.close_price;
   if(!buy&&!sell)return json({ok:true,strategy:"GFC",created_signal:null,reason:"no_directional_confirmation",reference:{previous_day_close:prev.close_price,first_h1_open:first.open_price,first_h1_close:first.close_price,second_h1_close:second.close_price}});
-  const direction=buy?"BUY":"SELL",entry=third.open_price,sl=buy?first.close_price-pip:first.close_price+pip,sign=buy?1:-1;
+  const direction=buy?"BUY":"SELL",entry=third.open_price,sl=buy?entry-pip*800:entry+pip*800,sign=buy?1:-1;
   const tps=[20,40,60].map((distance,i)=>({level:"TP"+(i+1),price_distance:distance,price:entry+sign*distance}));
   const {data:existing,error:existingErr}=await db.from("signals").select("id").eq("strategy_code","GFC_V1").eq("timeframe","H1").eq("rationale_internal->>trade_day",day).limit(1);if(existingErr)throw existingErr;
   let created=null;
   if(!existing?.length){
-   const row={symbol,direction,timeframe:"H1",entry_price:entry,stop_loss:sl,take_profits:tps,status:"active",strategy_code:"GFC_V1",generated_at:third.candle_open,rationale_internal:{strategy_name:"GFC (Gain Family Candle)",trade_day:day,previous_day_close:prev.close_price,first_h1:{open:first.open_price,high:first.high_price,low:first.low_price,close:first.close_price,at:first.candle_open},second_h1:{open:second.open_price,high:second.high_price,low:second.low_price,close:second.close_price,at:second.candle_open},third_h1_open:third.open_price,signal_bar_at:third.candle_open,entry_rule:"Entry at open of third H1 candle after second H1 candle closes beyond first H1 close",pip_size:pip,tp_price_distance:[20,40,60],source:"Exness H1 candles",is_historical:false}};
+   const row={symbol,direction,timeframe:"H1",entry_price:entry,stop_loss:sl,take_profits:tps,status:"active",strategy_code:"GFC_V1",generated_at:third.candle_open,rationale_internal:{strategy_name:"GFC (Gain Family Candle)",trade_day:day,previous_day_close:prev.close_price,first_h1:{open:first.open_price,high:first.high_price,low:first.low_price,close:first.close_price,at:first.candle_open},second_h1:{open:second.open_price,high:second.high_price,low:second.low_price,close:second.close_price,at:second.candle_open},third_h1_open:third.open_price,signal_bar_at:third.candle_open,entry_rule:"Entry at open of third H1 candle after second H1 candle closes beyond first H1 close",pip_size:pip,stop_loss_pips:800,tp_price_distance:[20,40,60],source:"Exness H1 candles",is_historical:false}};
    const {data,error}=await db.from("signals").insert(row).select().single();if(error)throw error;created=data;
   }
   const {data:open,error:openErr}=await db.from("signals").select("id,direction,status,entry_price,stop_loss,take_profits,tp1_hit,tp2_hit,tp3_hit,rationale_internal,generated_at").eq("strategy_code","GFC_V1").in("status",["active","tp1","tp2"]);
@@ -39,6 +39,6 @@ Deno.serve(async(req:Request)=>{
    else if(hit[0]){status="tp1";patch={...patch,status,tp1_hit:true,exit_price:t[0].price,exit_reason:"TP1"};}
    if(status!==s.status){if(status==="sl"||status==="tp3"){const exit=Number(patch.exit_price),entryPrice=Number(s.entry_price),pips=Number(((isBuy?exit-entryPrice:entryPrice-exit)/pip).toFixed(1));patch.rationale_internal={...(s.rationale_internal??{}),realized_pips:pips,realized_percent:Number((pips*pip/entryPrice*100).toFixed(4))};}const {error}=await db.from("signals").update(patch).eq("id",s.id);if(error)throw error;updated++;}
   }
-  return json({ok:true,strategy:"GFC_V1",strategy_name:"GFC (Gain Family Candle)",symbol,day,previous_day_close:prev.close_price,first_h1_close:first.close_price,second_h1_close:second.close_price,entry:third.open_price,direction,stop_loss:sl,take_profits:tps,created_signal:created,updated_signals:updated});
+  return json({ok:true,strategy:"GFC_V1",strategy_name:"GFC (Gain Family Candle)",symbol,day,previous_day_close:prev.close_price,first_h1_close:first.close_price,second_h1_close:second.close_price,entry:third.open_price,direction,stop_loss:sl,stop_loss_pips:800,take_profits:tps,created_signal:created,updated_signals:updated});
  }catch(e){console.error("gain-family-signal-engine",e instanceof Error?e.message:"unknown");return json({error:"gfc_engine_error",detail:e instanceof Error?e.message:"unknown"},500);}
 });
