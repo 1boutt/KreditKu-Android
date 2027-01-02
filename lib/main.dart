@@ -1076,6 +1076,7 @@ class _AccountPage extends StatefulWidget {
 class _AccountPageState extends State<_AccountPage> {
   final _brokerEmail = TextEditingController();
   String _selectedBroker = 'exness';
+  String? _signupBroker;
   bool _consent = false;
   bool _emailInitialized = false;
   bool _busy = false;
@@ -1102,9 +1103,9 @@ class _AccountPageState extends State<_AccountPage> {
 
   String _ibStatus(dynamic value) {
     switch (value?.toString()) {
-      case 'verified': return 'IB terverifikasi • saldo memenuhi syarat USD 50+';
-      case 'below_threshold': return 'IB terverifikasi • saldo di bawah USD 50';
-      case 'pending_report': return 'IB terverifikasi • menunggu laporan saldo';
+      case 'verified': return 'Terverifikasi sinyal gratis';
+      case 'below_threshold': return 'Terverifikasi sinyal gratis';
+      case 'pending_report': return 'Terverifikasi sinyal gratis';
       case 'not_affiliated': return 'Belum terhubung ke IB Gain Family';
       default: return 'Belum diverifikasi';
     }
@@ -1178,40 +1179,56 @@ class _AccountPageState extends State<_AccountPage> {
       const SizedBox(height: 14),
       _AccountRow(title: _tx('Email aplikasi'), value: email, icon: Icons.email_outlined),
       _AccountRow(title: _tx('No. Handphone'), value: Supabase.instance.client.auth.currentUser?.phone ?? '-', icon: Icons.phone_android_outlined),
-      _AccountRow(title: _tx('Status akses'), value: member['access_state']?.toString() ?? 'Belum diperiksa', icon: Icons.verified_user_outlined),
+      _AccountRow(title: _tx('Status akses'), value: status?.toString() == 'verified' ? 'Unlimited' : (member['access_state']?.toString() == 'active' ? 'Unlimited' : member['access_state']?.toString() ?? 'Belum diperiksa'), icon: Icons.verified_user_outlined),
       _AccountRow(title: _tx('Status akses sinyal'), value: _ibStatus(status), icon: Icons.link_rounded),
       _AccountRow(title: _tx('Rentang saldo akun'), value: _balanceBand(member['exness_balance_band']), icon: Icons.account_balance_wallet_outlined),
       _AccountRow(title: _tx('Laporan terakhir'), value: _dateTime(member['exness_report_checked_at']), icon: Icons.update_rounded),
       _AccountRow(title: _tx('Masa trial berakhir'), value: _date(member['trial_ends_at']), icon: Icons.hourglass_bottom),
-      _AccountRow(title: _tx('Langganan berakhir'), value: _date(member['subscription_expires_at']), icon: Icons.workspace_premium_outlined),
+      _AccountRow(title: _tx('Langganan berakhir'), value: status?.toString() == 'verified' ? 'Unlimited' : _date(member['subscription_expires_at']), icon: Icons.workspace_premium_outlined),
       const SizedBox(height: 14),
       Text(_tx('Daftar Untuk sinyal gratis'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
       const SizedBox(height: 8),
       const Text('Belum memiliki akun sinyal gratis? Daftar pada salah satu tautan di bawah untuk akses sinyal gratis gain family.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12, height: 1.45)),
       const SizedBox(height: 10),
-      OutlinedButton.icon(
-        onPressed: () { final link = Uri.tryParse(config['exness_web_signup_url']?.toString() ?? ''); if (link != null && link.hasScheme) launchUrl(link, mode: LaunchMode.externalApplication); },
-        icon: const Icon(Icons.language),
-        label: Text(_tx('Daftar Exness (Web)')),
+      ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+        leading: const Icon(Icons.language_rounded, color: Color(0xFFB78127)),
+        title: const Text('Pilih broker untuk daftar', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+        subtitle: const Text('Ketuk untuk memilih broker', style: TextStyle(fontSize: 11)),
+        children: [
+          RadioListTile<String>(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            value: 'exness',
+            groupValue: _signupBroker,
+            onChanged: (value) => setState(() => _signupBroker = value),
+            title: const Text('Exness'),
+          ),
+          RadioListTile<String>(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            value: 'roboforex',
+            groupValue: _signupBroker,
+            onChanged: (value) => setState(() => _signupBroker = value),
+            title: const Text('RoboForex'),
+          ),
+        ],
       ),
-      const SizedBox(height: 6),
-      OutlinedButton.icon(
-        onPressed: () { final link = Uri.tryParse(config['exness_mobile_signup_url']?.toString() ?? ''); if (link != null && link.hasScheme) launchUrl(link, mode: LaunchMode.externalApplication); },
-        icon: const Icon(Icons.phone_android),
-        label: Text(_tx('Daftar Exness (Mobile)')),
-      ),
-      const SizedBox(height: 6),
-      OutlinedButton.icon(
-        onPressed: () => launchUrl(Uri.parse('https://rinfinity.com/a/ctpub'), mode: LaunchMode.externalApplication),
-        icon: const Icon(Icons.language),
-        label: const Text('Daftar RoboForex'),
-      ),
-      const SizedBox(height: 12),
-      Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: const Color(0xFFEFF3F9), borderRadius: BorderRadius.circular(12)),
-        child: const Text('Sudah memiliki akun Exness tetapi belum berada di bawah IB Gain Family? Hubungi Exness Support dan ajukan perpindahan IB/partner ke Gain Family. Tautan pendaftaran biasa tidak otomatis memindahkan akun lama. Setelah perpindahan dikonfirmasi Exness, kembali ke aplikasi dan lakukan verifikasi.', style: TextStyle(fontSize: 12, height: 1.5, color: Color(0xFF34415A))),
-      ),
+      if (_signupBroker != null) ...[
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () {
+            final raw = _signupBroker == 'exness'
+                ? config['exness_web_signup_url']?.toString() ?? ''
+                : 'https://rinfinity.com/a/ctpub';
+            final link = Uri.tryParse(raw);
+            if (link != null && link.hasScheme) launchUrl(link, mode: LaunchMode.externalApplication);
+          },
+          icon: const Icon(Icons.open_in_new_rounded),
+          label: Text(_signupBroker == 'exness' ? 'Daftar Exness' : 'Daftar RoboForex'),
+        ),
+      ],
       const SizedBox(height: 18),
       PopupMenuButton<String>(
         enabled: !_busy,
@@ -1256,7 +1273,7 @@ class _AccountPageState extends State<_AccountPage> {
         value: _consent,
         onChanged: _busy ? null : (value) => setState(() => _consent = value ?? false),
         controlAffinity: ListTileControlAffinity.leading,
-        title: Text('Saya menyetujui pemeriksaan afiliasi dan laporan akun ${_selectedBroker == 'exness' ? 'Exness' : 'RoboForex'} oleh Gain Family.', style: const TextStyle(fontSize: 12, height: 1.35)),
+        title: const Text('Saya menyetujui pemeriksaan verifikasi untuk akses sinyal gratis pada Gain Family.', style: TextStyle(fontSize: 12, height: 1.35)),
       ),
       if (_message != null) Padding(
         padding: const EdgeInsets.only(bottom: 8),
@@ -1271,7 +1288,7 @@ class _AccountPageState extends State<_AccountPage> {
       const SizedBox(height: 8),
       OutlinedButton.icon(onPressed: widget.onRefresh, icon: const Icon(Icons.sync), label: const Text('Perbarui status akun')),
       const SizedBox(height: 12),
-      Text('Akses tanpa batas mensyaratkan afiliasi IB Gain Family dan rentang saldo minimal sesuai pengaturan server (band $minimumBand ke atas). Jika saldo turun di bawah batas, akses tanpa batas dihentikan pada pemeriksaan otomatis berikutnya. Data Partnership API berupa rentang saldo berkala, bukan nominal pasti atau saldo real-time.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 11, height: 1.5)),
+      const Text('Peringatan Risiko: CFD adalah instrumen keuangan yang kompleks dan memerlukan pengetahuan serta pemahaman yang mendalam. Instrumen ini dapat mengalami fluktuasi harga yang ekstrem sehingga nilainya dapat menjadi tidak bernilai. Aktivitas membeli dan menjual instrumen ini memiliki risiko inheren yang dapat mengakibatkan kerugian yang melebihi potensi keuntungan.\nTransaksi CFD dapat mengakibatkan kerugian tanpa batas yang melebihi jumlah dana yang Anda setorkan kepada broker ini. Anda disarankan untuk mempertimbangkan kondisi keuangan Anda dengan cermat sebelum melakukan investasi.', style: TextStyle(color: Color(0xFF6D778A), fontSize: 11, height: 1.5)),
     ]);
   }
 }
