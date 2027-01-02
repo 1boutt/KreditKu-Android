@@ -242,16 +242,22 @@ Deno.serve(async (req: Request) => {
       member = data as Record<string, unknown>;
     }
     let signals: unknown[] = [], history: unknown[] = [];
+    let performance = { total: 0, total_tp: 0, total_sl: 0, profit_pips: 0, profit_percent: 0 };
     if (allowed) {
-      const [activeResult, historyResult] = await Promise.all([
-        db.from("signals").select("id,symbol,direction,timeframe,entry_price,stop_loss,take_profits,status,strategy_code,generated_at,closed_at,updated_at,execution_entry_price,execution_entry_at,exit_price,exit_reason,realized_r,tp1_hit,tp2_hit,tp3_hit,rationale_internal")
-          .in("status", ["active", "tp1", "tp2", "tp3"]).order("generated_at", { ascending: false }).limit(50),
-        db.from("signals").select("id,symbol,direction,timeframe,entry_price,stop_loss,take_profits,status,strategy_code,generated_at,closed_at,exit_price,exit_reason,realized_r,tp1_hit,tp2_hit,tp3_hit,rationale_internal")
-          .in("status", ["sl", "closed", "cancelled", "tp3"]).order("generated_at", { ascending: false }).limit(100),
+      const [activeResult, historyResult, allResult] = await Promise.all([
+        db.from("signals").select("id,symbol,direction,timeframe,entry_price,stop_loss,take_profits,status,strategy_code,generated_at,closed_at,updated_at,exit_price,exit_reason,tp1_hit,tp2_hit,tp3_hit,rationale_internal").eq("strategy_code", "GFC_V1").in("status", ["active", "tp1", "tp2", "tp3"]).order("generated_at", { ascending: false }).limit(50),
+        db.from("signals").select("id,symbol,direction,timeframe,entry_price,stop_loss,take_profits,status,strategy_code,generated_at,closed_at,exit_price,exit_reason,tp1_hit,tp2_hit,tp3_hit,rationale_internal").eq("strategy_code", "GFC_V1").in("status", ["sl", "closed", "cancelled", "tp1", "tp2", "tp3"]).order("generated_at", { ascending: false }).limit(300),
+        db.from("signals").select("status,tp1_hit,tp2_hit,tp3_hit,rationale_internal").eq("strategy_code", "GFC_V1").limit(5000),
       ]);
       if (activeResult.error) throw activeResult.error;
       if (historyResult.error) throw historyResult.error;
-      signals = (activeResult.data ?? []).map((row: any) => ({ ...row, is_historical: false, setup: row.rationale_internal?.setup ?? null, zone_type: row.rationale_internal?.zone_type ?? null, zone: row.rationale_internal?.zone ?? null, higher_timeframe_confluence: row.rationale_internal?.higher_timeframe_confluence ?? null })); history = (historyResult.data ?? []).map((row: any) => ({ ...row, is_historical: row.rationale_internal?.is_historical === true, setup: row.rationale_internal?.setup ?? null, zone_type: row.rationale_internal?.zone_type ?? null, zone: row.rationale_internal?.zone ?? null, higher_timeframe_confluence: row.rationale_internal?.higher_timeframe_confluence ?? null, signal_bar_at: row.rationale_internal?.signal_bar_at ?? row.generated_at, outcome: row.rationale_internal?.outcome ?? row.exit_reason ?? row.status, source: row.rationale_internal?.source ?? "live" }));
+      if (allResult.error) throw allResult.error;
+      signals = (activeResult.data ?? []).map((row: any) => ({ ...row, is_historical: false, strategy_name: "GFC (Gain Family Candle)" }));
+      history = (historyResult.data ?? []).map((row: any) => ({ ...row, is_historical: row.rationale_internal?.is_historical === true, strategy_name: "GFC (Gain Family Candle)", outcome: row.exit_reason ?? row.status }));
+      const all = allResult.data ?? [];
+      const pips = all.reduce((sum: number, row: any) => sum + Number(row.rationale_internal?.realized_pips ?? 0), 0);
+      const pct = all.reduce((sum: number, row: any) => sum + Number(row.rationale_internal?.realized_percent ?? 0), 0);
+      performance = { total: all.length, total_tp: all.filter((r: any) => r.tp1_hit === true || r.tp2_hit === true || r.tp3_hit === true || ["tp1","tp2","tp3"].includes(r.status)).length, total_sl: all.filter((r: any) => r.status === "sl").length, profit_pips: Number(pips.toFixed(1)), profit_percent: Number(pct.toFixed(4)) };
     }
     const { data: worker } = await db.from("worker_status").select("connection_state,last_tick_at,last_candle_at,updated_at,last_mid,last_bid,last_ask")
       .eq("worker_name", "exness-xauusd").maybeSingle();
@@ -264,7 +270,7 @@ Deno.serve(async (req: Request) => {
         exness_equity_band: member.exness_equity_band, exness_report_checked_at: member.exness_report_checked_at,
         balance_usd: null, trial_ends_at: member.trial_ends_at, subscription_expires_at: member.subscription_expires_at,
       },
-      access_allowed: allowed, signals, history, worker: worker ?? { connection_state: "not_configured" }, config,
+      access_allowed: allowed, signals, history, performance, worker: worker ?? { connection_state: "not_configured" }, config,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown";
