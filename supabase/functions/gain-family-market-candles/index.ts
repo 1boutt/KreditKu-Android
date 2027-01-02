@@ -113,6 +113,7 @@ Deno.serve(async(req:Request)=>{
       if(saveError)throw saveError;
       await db.from("worker_status").upsert({worker_name:"exness-xauusd",connection_state:"connected",last_candle_at:storedRows[storedRows.length-1].candle_close,last_tick_at:new Date().toISOString(),last_error_code:null,updated_at:new Date().toISOString()},{onConflict:"worker_name"});
     }
+    if(!candles.length&&cachedFallback.length)return json({symbol:cachedFallback.at(-1)?.symbol??fallbackSymbol,timeframe:fallbackTimeframe,source:"Supabase cached Exness candles",cached:true,stale:true,warning:"Exness mengembalikan candle kosong untuk sesi ini; menampilkan histori tersimpan.",stored:cachedFallback.length,candles:cachedFallback.map((x:any)=>({start:Math.floor(Date.parse(x.candle_open)/1000),open:Number(x.open_price),high:Number(x.high_price),low:Number(x.low_price),close:Number(x.close_price),ticks:Number(x.tick_count??0)}))});
     return json({symbol,timeframe,source:"Exness Trading API",cached:false,stale:false,updated_at:new Date().toISOString(),stored:storedRows.length,candles});
   }catch(error){
     console.error("gain-family-market-candles:",error instanceof Error?error.message:"unknown");
