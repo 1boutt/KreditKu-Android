@@ -823,11 +823,21 @@ class _HistoryPageState extends State<_HistoryPage> {
 
   String _resultPips(Map<String, dynamic> row) {
     final status = row['status']?.toString().toLowerCase();
-    if (status == 'sl') return '-800 pip';
-    if (status == 'tp1') return '+2000 pip';
-    if (status == 'tp2') return '+4000 pip';
-    if (status == 'tp3') return '+6000 pip';
-    return '';
+    final rationale = Map<String, dynamic>.from(row['rationale_internal'] as Map? ?? {});
+    final pipSize = double.tryParse((rationale['pip_size'] ?? row['pip_size'] ?? 0.01).toString()) ?? 0.01;
+    final entry = double.tryParse((row['entry_price'] ?? '').toString());
+    if (pipSize <= 0 || entry == null) return '';
+    if (status == 'sl') {
+      final stop = double.tryParse((row['stop_loss'] ?? '').toString());
+      return stop == null ? '' : '-${((entry - stop).abs() / pipSize).round()} pip';
+    }
+    final index = status == 'tp1' ? 0 : status == 'tp2' ? 1 : status == 'tp3' ? 2 : -1;
+    if (index < 0) return '';
+    final targets = row['take_profits'] as List? ?? [];
+    if (index >= targets.length) return '';
+    final target = targets[index];
+    final price = double.tryParse((target is Map ? target['price'] : target).toString());
+    return price == null ? '' : '+${((price - entry).abs() / pipSize).round()} pip';
   }
 
   @override
@@ -852,8 +862,7 @@ class _HistoryPageState extends State<_HistoryPage> {
         Text('Lihat seluruh riwayat sinyal (${rows.length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFF17213A))),
         const Text('Ketuk setiap sinyal untuk membuka rincian.', style: TextStyle(fontSize: 10, color: Color(0xFF7A8495))),
         const SizedBox(height: 8),
-        if (widget.loading) const Center(child: Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator()))
-        else if (rows.isEmpty) const _EmptyCard(message: 'Belum ada riwayat sinyal pada periode ini.')
+        if (rows.isEmpty && !widget.loading) const _EmptyCard(message: 'Belum ada riwayat sinyal pada periode ini.')
         else ...rows.map((item) {
           final row = Map<String, dynamic>.from(item as Map);
           final rationale = Map<String, dynamic>.from(row['rationale_internal'] as Map? ?? {});
