@@ -762,7 +762,9 @@ class _HistoryPageState extends State<_HistoryPage> {
  List<dynamic> _trades=[];
  bool _backtestLoading=true;
  String? _backtestError;
- @override void initState(){super.initState();_loadBacktest();}
+ Timer? _backtestTimer;
+ @override void initState(){super.initState();_loadBacktest();_backtestTimer=Timer.periodic(const Duration(minutes:5),(_){if(mounted&&!_backtestLoading)_loadBacktest();});}
+ @override void dispose(){_backtestTimer?.cancel();super.dispose();}
  Future<void> _loadBacktest() async {
   try {
    final response=await Supabase.instance.client.functions.invoke('gain-family-backtest',method:HttpMethod.get);
