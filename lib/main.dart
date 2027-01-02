@@ -822,7 +822,6 @@ class _HistoryPageState extends State<_HistoryPage> {
         const Text('GFC • Gain Family Candle • XAUUSD H1', style: TextStyle(color: Color(0xFF6D778A), fontSize: 12)),
         const SizedBox(height: 14),
         Wrap(spacing: 7, runSpacing: 7, children: [
-          ChoiceChip(label: const Text('Semua'), selected: _period == 'Semua', onSelected: (_) => setState(() => _period = 'Semua')),
           ChoiceChip(label: Text(_selectedDate == null ? 'Pilih tanggal' : _date(_selectedDate!.toIso8601String())), selected: _period == 'Tanggal', onSelected: (_) => _chooseDate()),
           ChoiceChip(label: const Text('Minggu ini'), selected: _period == 'Minggu ini', onSelected: (_) => setState(() => _period = 'Minggu ini')),
           ChoiceChip(label: const Text('Bulan ini'), selected: _period == 'Bulan ini', onSelected: (_) => setState(() => _period = 'Bulan ini')),
