@@ -414,7 +414,7 @@ String _workerLabel(String? state, dynamic rawTick, Map<String, dynamic> config)
 String _price(dynamic value) {
   if (value == null) return '-';
   final number = value is num ? value.toDouble() : double.tryParse(value.toString());
-  return number == null ? '-' : number.toStringAsFixed(2);
+  return number == null ? '-' : number.toStringAsFixed(3);
 }
 
 
